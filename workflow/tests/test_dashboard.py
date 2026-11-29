@@ -219,7 +219,7 @@ class DashboardTests(unittest.TestCase):
             self.assertNotIn("LOCAL_KEY_MUST_NOT_REACH_BROWSER", json.dumps(workspace))
             self.assertEqual(self.request("GET", "/.secrets/openai.key")[0], 404)
         for payload in ({"output": "/tmp/arbitrary"}, {"api_key": "secret"}, {"rounds": True},
-                        {"rounds": 21}, {"max_output_tokens": 1000000}, {"trials": 11},
+                        {"rounds": 46}, {"max_output_tokens": 1000000}, {"trials": 11},
                         {"kind": "compare", "seed": 2**31 - 1, "trials": 2},
                         {"kind": "shell"}, {"model": "$(touch marker)"}):
             with self.subTest(payload=payload):

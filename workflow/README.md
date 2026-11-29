@@ -79,7 +79,7 @@ Then explicitly request a live attempt:
 python -m workflow.response_call run --backend openai --model gpt-4o-mini --rounds 3
 ~~~
 
-Defaults: ten feedback rounds, 16,000 output tokens per call, **zero simulator calls**, seed 2026. Runs continue after verification by default, with a hard cap of ten iterations. Select early stopping explicitly when desired. A completed run may still contain unfinished proofs; inspect its verification status. Provider errors, refusals and truncated responses preserve available records.
+Defaults: 45 feedback rounds, 16,000 output tokens per call, **zero simulator calls**, seed 2026. Runs continue after verification by default, with a hard cap of 45 iterations. Select early stopping explicitly when desired. A completed run may still contain unfinished proofs; inspect its verification status. Provider errors, refusals and truncated responses preserve available records.
 
 ## Verification contract
 
@@ -172,7 +172,7 @@ python -m workflow.response_call review "workflow/runs/<run-id>" "<completed-rev
 python -m workflow.response_call compare --backend demo --trials 1 --rounds 2
 ~~~
 
-Paired trials share target, model, seed and caps. Multi-agent mode spends calls on critiques; single-agent mode can spend them on more proposals. Both arms continue after success by default; use --stop-on-verified for early stopping. No arm exceeds ten iterations. Compare actual calls, tokens, checker time, failures and formal success. A few descriptive trials do not establish multi-agent superiority. The trial seed labels paired trials and is not sent to the model; reproducible model sampling is not guaranteed.
+Paired trials share target, model, seed and caps. Multi-agent mode spends calls on critiques; single-agent mode can spend them on more proposals. Both arms continue after success by default; use --stop-on-verified for early stopping. No arm exceeds 45 iterations. Compare actual calls, tokens, checker time, failures and formal success. A few descriptive trials do not establish multi-agent superiority. The trial seed labels paired trials and is not sent to the model; reproducible model sampling is not guaranteed.
 
 ## Dashboard
 
@@ -182,7 +182,7 @@ python -m workflow.dashboard --port 8766
 
 Open **http://127.0.0.1:8766**, or use VS Code's **Workflow: management dashboard** task. The dashboard shows Lean availability, formalization milestones, target selection, attempt history, compiler errors, axiom audits, source, reviews and exports. Historical SymPy runs remain archived finite checks and are never relabelled as Lean results.
 
-The server is local-only, with one worker, at most four queued/active jobs and a one-hour timeout. Cancellation preserves records; restarted unfinished jobs are interrupted and never automatically retried. Use --data-dir for a different run collection. API keys remain on the server, loaded from private local configuration or its environment.
+The server is local-only, with one worker, at most four queued/active jobs and a four-hour timeout. Cancellation preserves records; restarted unfinished jobs are interrupted and never automatically retried. Use --data-dir for a different run collection. API keys remain on the server, loaded from private local configuration or its environment.
 
 Mathematical prose uses locally bundled [KaTeX](https://katex.org/docs/autorender.html): $…$, \(…\), $$…$$, \[…\], aligned equations and matrices. Lean source, ordinary code, raw JSON and exports retain literal text. Long equations scroll within their panels. See [web/](web/).
 
@@ -220,12 +220,12 @@ Browser jobs and synthetic reviews use temporary directories. Screenshots go und
 
 The [frozen q contract](q_problem.json) fixes first positive-time passage observations, known graph/masses/conductances, admissible nonnegative potential, and a finite observation horizon. It is a non-executable research reference. No campaign transfers results to hidden-q research.
 
-The dashboard's **Benchmark** library exposes all public packets and the frozen contract. **Launch experiment** now supports a full five-task development suite, per-role OpenAI model identifiers (CA/repair, SA, optional verification adviser), output allowance, ten iterations, and two budget policies. Save/load launch settings in your browser; launch and cancel campaigns through the persisted job queue. API keys remain server-side. Blank author/skeptic overrides inherit the default model; a blank adviser disables that extra model call. Models must support the existing structured-output API and the chosen output allowance. Other providers are not yet implemented.
+The dashboard's **Benchmark** library exposes all public packets and the frozen contract. **Launch experiment** now supports a full five-task development suite, per-role OpenAI model identifiers (CA/repair, SA, optional verification adviser), output allowance, up to 45 iterations, and two budget policies. Save/load launch settings in your browser; launch and cancel campaigns through the persisted job queue. API keys remain server-side. Blank author/skeptic overrides inherit the default model; a blank adviser disables that extra model call. Models must support the existing structured-output API and the chosen output allowance. OpenRouter is also supported through its OpenAI-compatible endpoint with a separate credential.
 
 - **Iterations:** each arm gets up to the specified number of attempts. Different roles mean different call counts.
 - **Calls:** both arms receive the same call ceiling, `(2 + adviser_enabled) * rounds`; the single-agent arm can use more attempts.
 
-Both policies continue refinement after success by default and report actual usage. Neither can exceed ten iterations; --stop-on-verified restores optional early stopping. Neither guarantees equal monetary cost. The CLI retains call matching by default for compatibility; the frontend defaults to ten equal iterations. The model output allowance is configurable up to 131,072 tokens; provider-specific limits still apply. Prose accepts up to 200,000 characters. The executable Lean proof body remains bounded to 16,000 characters with the existing compiler limits and tactic allowlist.
+Both policies continue refinement after success by default and report actual usage. Neither can exceed 45 iterations; --stop-on-verified restores optional early stopping. Neither guarantees equal monetary cost. The CLI retains call matching by default for compatibility; the frontend defaults to 45 equal iterations. The model output allowance is configurable up to 131,072 tokens; provider-specific limits still apply. Prose accepts up to 200,000 characters. The executable Lean proof body remains bounded to 16,000 characters with the existing compiler limits and tactic allowlist.
 
 ### Development suite and review status
 
@@ -275,11 +275,11 @@ This is a different model/configuration from the earlier gpt-4o-mini pilot, so a
 
 ## Continued refinement after verification
 
-All runs have a hard ceiling of **10 iterations**, including single-agent call-matched baselines. By default, success does not terminate the loop. CA/repair continues auditing the explanation, simplifying the proof or proposing independently checked alternatives; SA and the optional verification adviser continue participating in each iteration. Repeating a valid proof is recorded but is not labelled new mathematical progress. Provider errors, cancellation and the dashboard wall-clock limit can still stop a run before the cap.
+All runs have a hard ceiling of **45 iterations**, including single-agent call-matched baselines. By default, success does not terminate the loop. CA/repair continues auditing the explanation, simplifying the proof or proposing independently checked alternatives; SA and the optional verification adviser continue participating in each iteration. Repeating a valid proof is recorded but is not labelled new mathematical progress. Provider errors, cancellation and the dashboard wall-clock limit can still stop a run before the cap.
 
 The first accepted certificate is retained in `verified-proof.lean` and `verified-checkpoint.json`. Every later repair receives this checkpoint. The ordinary `proof.lean` and latest verification record still describe the latest attempt, including failures; they cannot overwrite the retained successful proof. Run summaries distinguish `has_verified_proof` / `verified_iteration` from the latest score. Comparison success counts include a verified proof from any iteration, while the final score still describes the last attempt.
 
-The frontend's **After a verified proof** selector defaults to **Continue reviewing and refining**. Choose **Stop on first verified proof**, or pass `--stop-on-verified` in the CLI, to use the previous early-stop behavior. `--rounds` accepts 1 through 10; call matching may grant the single-agent baseline more attempts than the selected rounds, but never more than ten.
+The frontend's **After a verified proof** selector defaults to **Continue reviewing and refining**. Choose **Stop on first verified proof**, or pass `--stop-on-verified` in the CLI, to use the previous early-stop behavior. `--rounds` accepts 1 through 45; call matching may grant the single-agent baseline more attempts than the selected rounds, but never more than 45.
 
 
 ## Inspect CA revisions
@@ -289,3 +289,28 @@ In run details, select iteration 2 or later and click **Compare revisions** on t
 The comparison shows the recorded role, call ID, model, and checker outcome on both sides. It marks which proposal fields changed, typesets the two written proofs side by side, and highlights exact added/removed Lean lines with old/new line numbers. Expand **Highlight exact prose changes** for a textual diff or **Feedback supplied to this revision** for the recorded request feedback. Claimed repairs remain explicitly labelled as agent assertions. Unchanged prose or certificates are called out; neither textual changes nor self-reported repairs are credited as mathematical progress.
 
 CA names the author role. Later `Repair` actions are fresh model calls using that role's configured model, previous proposal, feedback, ledger, and any retained verified checkpoint. The UI compares saved outputs without rewriting them or launching additional model calls. Historical actions without request input display that limitation instead of reconstructing missing context.
+
+
+The expanded iteration budget defaults to 45 and remains a hard per-run ceiling. With CA, SA and the optional verification adviser enabled, a 45-iteration multi-agent run permits at most 135 model calls. It is not a token or dollar cap: per-call output allowances, accumulated input context and model choice still affect cost. The dashboard allows up to four hours per job; errors, cancellation or timeouts may stop earlier. Existing saved configurations are unchanged.
+
+Progress cards distinguish **Proof search** from **Refinement after verification**. A newly verified theorem or supporting milestone is mathematical evidence. Repeated valid certificates and wording-only refinements are not counted as additional mathematical progress. More iterations give an unfinished argument more opportunities for repair; they do not guarantee convergence or make an already solved calibration theorem harder.
+
+
+## OpenRouter and experiment continuation
+
+Choose **OpenRouter** in the launch form or pass `--backend openrouter`. Use provider-qualified model identifiers, for example `openai/gpt-5.1`, for every configured role. Requests go only to `https://openrouter.ai/api/v1` using the separate OpenRouter credential; this backend never reads or falls back to the saved OpenAI key. Structured outputs are validated locally, and routing requires provider support for the requested parameters. API-reported cost is retained when supplied; missing cost metadata is unknown, not zero. OpenRouter requests may incur charges.
+
+```bash
+python -m workflow.response_call configure-openrouter
+python -m workflow.response_call check-openrouter
+```
+
+Credentials are stored in the ignored `.secrets/openrouter.key` with owner-only permissions. `OPENROUTER_API_KEY` is used only when no private project key exists. The key is never sent to the frontend or included in run logs. When configured, the frontend prefers OpenRouter for new live launch forms.
+
+A stopped experiment can continue in a **new** run without rewriting its original evidence:
+
+```bash
+python -m workflow.response_call run --backend openrouter --model openai/gpt-5.1 --verifier-model openai/gpt-5.1 --reasoning-effort high --budget-policy iterations --rounds 35 --resume-from workflow/runs/PARENT_RUN
+```
+
+The example permits 35 additional iterations after a ten-iteration parent, for a cumulative ceiling of 45. Continuation rechecks the saved formal certificate and supporting milestones in Lean before model calls, supplies the prior proposal and feedback to Repair, and continues iteration numbering. Parent and new-provider usage remain separate. The manifest records the parent run, provider, and source proposal hash. Dashboard jobs support the same operation through `resume_run_id`; the run view links to the parent. Continuation is not a paired experiment and is not supported by the suite/compare commands.

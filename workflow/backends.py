@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from .credentials import openai_api_key
+from .credentials import openai_api_key, openrouter_api_key
 from .schemas import Critique, Proposal, VerificationAdvice
 
 
@@ -39,6 +39,38 @@ class OpenAIBackend:
                     ("content", "tool_calls", "additional_kwargs", "response_metadata")},
             "usage": raw.usage_metadata,
         }
+
+
+class OpenRouterBackend(OpenAIBackend):
+    """OpenAI-compatible protocol, routed exclusively through OpenRouter."""
+    name = "openrouter"
+
+    def __init__(self, model: str, max_output_tokens: int, seed: int, reasoning_effort: str = ""):
+        from langchain.chat_models import init_chat_model
+        key = openrouter_api_key()
+        if not key:
+            raise ValueError("No OpenRouter API key configured. OpenAI fallback is disabled.")
+        if "/" not in model:
+            raise ValueError("OpenRouter requires a provider/model identifier, such as openai/gpt-5.1.")
+        extra_body = {"provider": {"require_parameters": True}}
+        if reasoning_effort:
+            extra_body["reasoning"] = {"effort": reasoning_effort}
+        self.model = init_chat_model(
+            model, model_provider="openai", base_url="https://openrouter.ai/api/v1",
+            api_key=key, max_tokens=max_output_tokens, timeout=600, max_retries=0,
+            use_responses_api=False, extra_body=extra_body,
+        )
+
+    def invoke(self, stage: str, schema: type[BaseModel], messages: list[dict]) -> dict:
+        try:
+            result = super().invoke(stage, schema, messages)
+            metadata = result["raw"].get("response_metadata") or {}
+            result["billing"] = {"provider": "openrouter", "cost_usd": (metadata.get("token_usage") or {}).get("cost")}
+            return result
+        except Exception as exc:
+            status = getattr(exc, "status_code", None)
+            suffix = f" (HTTP {status})" if type(status) is int else ""
+            raise RuntimeError("OpenRouter request failed" + suffix + "; no OpenAI fallback was attempted.") from None
 
 
 class DemoBackend:

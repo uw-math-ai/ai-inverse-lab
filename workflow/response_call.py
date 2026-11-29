@@ -14,10 +14,10 @@ if __package__ in (None, ""):
 
 from .benchmarks import BENCHMARK_IDS, DEFAULT_BENCHMARK_ID, load_benchmark
 from .agent_evaluation import evaluate_actions, progress, summarize_agents
-from .credentials import check_openai_key, configure_openai, openai_api_key
+from .credentials import check_openai_key, configure_openai, openai_api_key, check_openrouter_key, configure_openrouter, openrouter_api_key
 from .evaluation import aggregate_runs, proposal_digest, score_iteration, validate_review
 from .records import utc_now, write_json, write_jsonl
-from .runtime import RunConfig, run_workflow
+from .runtime import DEFAULT_ITERATIONS, RunConfig, run_workflow
 from .verification import lean_status, verify
 from .research_suite import SUITE_BENCHMARK_IDS, SUITE_ID
 from .ledger import trajectory_metrics
@@ -122,15 +122,16 @@ def _comparison_report(aggregate: dict, run_paths: list[Path]) -> str:
 
 
 def _add_run_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--backend", choices=("demo", "openai"), default="demo")
+    parser.add_argument("--backend", choices=("demo", "openai", "openrouter"), default="demo")
     parser.add_argument("--model", default="gpt-4o-mini")
     parser.add_argument("--ca-model", default="")
+    parser.add_argument("--resume-from", type=Path, help="Continue from a saved run in a separate, auditable run.")
     parser.add_argument("--stop-on-verified", action="store_true", help="Optionally stop when Lean first verifies the target; otherwise continue refinement.")
     parser.add_argument("--reasoning-effort", choices=("", "none", "low", "medium", "high"), default="")
     parser.add_argument("--sa-model", default="")
     parser.add_argument("--verifier-model", default="", help="Optional independent verifier adviser model.")
     parser.add_argument("--budget-policy", choices=("calls", "iterations"), default="calls")
-    parser.add_argument("--rounds", type=int, default=10, help="Iteration target; calls policy gives the single agent an equal call budget.")
+    parser.add_argument("--rounds", type=int, default=DEFAULT_ITERATIONS, help="Iteration target; calls policy gives the single agent an equal call budget.")
     parser.add_argument("--max-output-tokens", type=int, default=16000)
     parser.add_argument("--max-simulator-calls", type=int, default=0)
     parser.add_argument("--benchmark", choices=BENCHMARK_IDS, default=DEFAULT_BENCHMARK_ID)
@@ -143,12 +144,14 @@ def _config(args: argparse.Namespace) -> RunConfig:
                      model=args.model, rounds=args.rounds, max_output_tokens=args.max_output_tokens,
                      max_simulator_calls=args.max_simulator_calls, seed=args.seed,
                      benchmark_id=args.benchmark, ca_model=args.ca_model, sa_model=args.sa_model,
-                     verifier_model=args.verifier_model, budget_policy=args.budget_policy, reasoning_effort=args.reasoning_effort, stop_on_verified=args.stop_on_verified)
+                     verifier_model=args.verifier_model, budget_policy=args.budget_policy, reasoning_effort=args.reasoning_effort, stop_on_verified=args.stop_on_verified, resume_from=str(args.resume_from.resolve()) if args.resume_from else None)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("configure-openrouter", help="Privately configure a separate OpenRouter key.")
+    commands.add_parser("check-openrouter", help="Check OpenRouter credentials without model generation.")
     setup = commands.add_parser("configure-openai", help="Privately enter, check, and save an OpenAI API key.")
     setup.add_argument("--model", default="gpt-4o-mini")
     check = commands.add_parser("check-openai", help="Check API credentials and model metadata without generating tokens.")
@@ -187,6 +190,15 @@ def main(argv: list[str] | None = None) -> int:
     arguments = sys.argv[1:] if argv is None else argv
     args = parser.parse_args(arguments or ["run"])
     try:
+        if args.command == "configure-openrouter":
+            return configure_openrouter()
+        if args.command == "check-openrouter":
+            key = openrouter_api_key()
+            if not key:
+                raise ValueError("No OpenRouter key configured; OpenAI fallback is disabled.")
+            success, message = check_openrouter_key(key)
+            print(message)
+            return 0 if success else 1
         if args.command == "suite-check":
             from .suite_references import check_suite
             result = check_suite()
@@ -196,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
             if not 1 <= args.trials <= 10:
                 raise ValueError("trials must be in [1, 10].")
             base = _config(args)
+            if base.resume_from:
+                raise ValueError("Continuation is supported only by the run command, not suite/compare.")
             if base.seed + args.trials - 1 > 2**31 - 1:
                 raise ValueError("Seed plus trials exceeds the supported range.")
             from .suite_references import check_suite
@@ -272,6 +286,8 @@ def main(argv: list[str] | None = None) -> int:
             if not 1 <= args.trials <= 100:
                 raise ValueError("trials must be in [1, 100].")
             base = _config(args)
+            if base.resume_from:
+                raise ValueError("Continuation is supported only by the run command, not suite/compare.")
             directory = args.output / ("comparison-" + uuid4().hex[:12])
             directory.mkdir(parents=True, exist_ok=False)
             runs, paths = [], []

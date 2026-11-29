@@ -80,7 +80,7 @@
     if (!$("#run-search", root)) {
       root.innerHTML = `${heading("Runs & reviews", "Inspect every attempt, follow the evidence, and record an independent review.")}<section class="card"><div class="card-header"><div><p class="eyebrow">Full experiment history</p><h2 class="card-title">All research runs</h2></div><span id="run-count" class="muted"></span></div><div class="toolbar">
         <label class="field search-field"><span class="sr-only">Search runs</span><input id="run-search" data-filter="search" type="search" placeholder="Search by run, model, or benchmark" value="${h(state.filters.search)}"></label>
-        ${[["mode", "All workflows", ["single", "multi"]], ["status", "All statuses", ["queued", "running", "completed", "failed", "cancelled", "interrupted"]], ["backend", "All backends", ["demo", "openai"]]].map(([key, label, values]) => `<label class="field"><span class="sr-only">${h(label)}</span><select data-filter="${key}"><option value="">${h(label)}</option>${values.map(value => `<option value="${value}" ${state.filters[key] === value ? "selected" : ""}>${h(human(value))}</option>`).join("")}</select></label>`).join("")}
+        ${[["mode", "All workflows", ["single", "multi"]], ["status", "All statuses", ["queued", "running", "completed", "failed", "cancelled", "interrupted"]], ["backend", "All backends", ["demo", "openai", "openrouter"]]].map(([key, label, values]) => `<label class="field"><span class="sr-only">${h(label)}</span><select data-filter="${key}"><option value="">${h(label)}</option>${values.map(value => `<option value="${value}" ${state.filters[key] === value ? "selected" : ""}>${h(human(value))}</option>`).join("")}</select></label>`).join("")}
         </div>${runTable([], "run-table-body")}<div id="run-empty"></div></section>`;
     }
     const runs = (state.workspace.runs || []).filter(run => {
@@ -140,21 +140,22 @@
     const settings = state.workspace?.settings || {};
     const defaults = settings.defaults || {};
     const dialog = $("#launch-dialog");
+    const preferRouter = settings.openrouter_key_configured === true;
     dialog.innerHTML = `<form id="launch-form"><header class="dialog-header"><div><p class="eyebrow">New experiment</p><h2 id="launch-title">Configure a research run</h2></div>${button("×", "close-launch", 'aria-label="Close launch dialog"', "icon-button")}</header><div class="dialog-body"><div class="form-grid">
       <label class="field"><span>Experiment</span><select name="kind"><option value="run" ${kind === "run" ? "selected" : ""}>One research run</option><option value="compare" ${kind === "compare" ? "selected" : ""}>Paired comparison</option><option value="suite" ${kind === "suite" ? "selected" : ""}>Full benchmark suite · paired trials</option></select></label>
       <label class="field" id="launch-mode-field"><span>Workflow</span><select name="mode"><option value="multi">Multi-agent feedback loop</option><option value="single">Single-agent baseline</option></select></label>
       <label class="field" id="launch-target-field"><span>Mathematical target</span><select name="benchmark_id">${(state.workspace.benchmarks || [state.workspace.benchmark]).filter(Boolean).map(item => `<option value="${h(item.id)}" ${item.id === defaults.benchmark_id ? "selected" : ""}>${h(item.short_title || item.title)}${item.formalization === "formalization_pending" ? " · formalization pending" : ""}</option>`).join("")}</select></label>
-      <label class="field"><span>Backend</span><select name="backend"><option value="demo">Scripted demo · no API usage</option><option value="openai" ${settings.api_key_configured ? "" : "disabled"} ${defaults.backend === "openai" && settings.api_key_configured ? "selected" : ""}>OpenAI model</option></select></label>
-      <label class="field"><span>Model</span><input name="model" value="${h(defaults.model || "gpt-4o-mini")}" maxlength="200" required></label>
+      <label class="field"><span>Backend</span><select name="backend"><option value="demo">Scripted demo · no API usage</option><option value="openai" ${settings.api_key_configured ? "" : "disabled"} ${defaults.backend === "openai" && settings.api_key_configured ? "selected" : ""}>OpenAI direct</option><option value="openrouter" ${preferRouter ? "selected" : "disabled"}>OpenRouter</option></select></label>
+      <label class="field"><span>Model</span><input name="model" value="${h(preferRouter ? "openai/gpt-5.1" : defaults.model || "gpt-4o-mini")}" maxlength="200" required></label>
       <label class="field"><span>CA / repair model override</span><input name="ca_model" maxlength="120" placeholder="Use default model"></label>
       <label class="field"><span>SA model override</span><input name="sa_model" maxlength="120" placeholder="Use default model"></label>
       <label class="field"><span>Verification adviser model</span><input name="verifier_model" maxlength="120" placeholder="Blank = Lean checker only"><small>Optional model prediction before the compiler check; never a proof certificate.</small></label>
       <label class="field"><span>After a verified proof</span><select name="stop_on_verified"><option value="false">Continue reviewing and refining</option><option value="true">Stop on first verified proof</option></select><small>Verified proofs are retained even if a later revision fails.</small></label>
       <label class="field"><span>Reasoning effort</span><select name="reasoning_effort"><option value="">Model default</option><option value="none">None</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small>Choose only for models that support reasoning settings.</small></label>
       <label class="field"><span>Comparison budget policy</span><select name="budget_policy"><option value="iterations">Equal iteration limits</option><option value="calls">Equal model-call caps</option></select><small>Equal iterations allow different call counts. Neither policy guarantees equal token cost.</small></label>
-      ${numberField("rounds", "Iteration limit", 10, [1, 10], "Hard maximum: ten iterations per run, including call-matched baselines.")}${numberField("max_output_tokens", "Output tokens per call", 16000, [256, 131072], "Choose a value supported by every selected model. Truncation is recorded as a run failure.")}${numberField("max_simulator_calls", "Simulator call cap", 0, [0, 80], "Zero keeps this run focused on Lean proofs.")}${numberField("seed", "Random seed", 2026, [0, 2147483647])}
+      ${numberField("rounds", "Iteration limit", 45, [1, 45], "Hard maximum: 45 iterations per run, including call-matched baselines.")}${numberField("max_output_tokens", "Output tokens per call", 16000, [256, 131072], "Choose a value supported by every selected model. Truncation is recorded as a run failure.")}${numberField("max_simulator_calls", "Simulator call cap", 0, [0, 80], "Zero keeps this run focused on Lean proofs.")}${numberField("seed", "Random seed", 2026, [0, 2147483647])}
       <div id="launch-trials-field">${numberField("trials", "Paired trials", 3, [1, 10], "Each trial launches one run of each workflow.")}</div></div>
-      <p class="notice" id="launch-estimate"></p><p class="notice">Lean checks each attempt. By default the team continues refinement after success, up to ten iterations. The first verified certificate is saved separately from later revisions.</p><p class="notice notice-warning" id="launch-backend-note"></p><p class="muted">${settings.api_key_configured ? "An OpenAI API key is configured on this server." : "No OpenAI API key is configured. Scripted demo runs are available."}</p><p class="error-state" id="launch-error" role="alert"></p></div><footer class="dialog-footer">${button("Load saved settings", "load-settings")}${button("Save settings", "save-settings")}${button("Cancel", "close-launch")}<button class="button primary" type="submit">Launch experiment</button></footer></form>`;
+      <p class="notice" id="launch-estimate"></p><p class="notice">Lean checks each attempt. By default the team continues refinement after success, up to 45 iterations. The first verified certificate is saved separately from later revisions.</p><p class="notice notice-warning" id="launch-backend-note"></p><p class="muted">${preferRouter ? "OpenRouter is configured with a separate server-side key. OpenRouter requests do not use the saved OpenAI key." : settings.api_key_configured ? "An OpenAI API key is configured on this server." : "No live API key is configured. Scripted demo runs are available."}</p><p class="error-state" id="launch-error" role="alert"></p></div><footer class="dialog-footer">${button("Load saved settings", "load-settings")}${button("Save settings", "save-settings")}${button("Cancel", "close-launch")}<button class="button primary" type="submit">Launch experiment</button></footer></form>`;
     dialog.setAttribute("aria-labelledby", "launch-title");
     updateLaunchFields();
     dialog.showModal();
@@ -171,7 +172,7 @@
     const runs = paired ? Number(form.elements.trials.value) * 2 * (suite ? state.workspace.suite.benchmark_ids.length : 1) : 1;
     const cap = (2 + Boolean(form.elements.verifier_model.value.trim())) * Number(form.elements.rounds.value);
     $("#launch-estimate").textContent = `${runs} planned runs · at most ${runs * cap} model calls · ${form.elements.budget_policy.value === "iterations" ? "equal iteration limits" : "equal call caps"}. ${form.elements.stop_on_verified.value === "true" ? "Stops at the first verified proof." : "Continues refinement after proof success."} Suite jobs validate reference proofs first. Hidden-q research is excluded.`;
-    $("#launch-backend-note").textContent = form.elements.backend.value === "demo" ? "Demo runs are scripted software checks. They do not measure a model’s mathematical ability." : "This experiment uses your configured OpenAI account. Actual input and output tokens are recorded; API usage may incur cost.";
+    $("#launch-backend-note").textContent = form.elements.backend.value === "demo" ? "Demo runs are scripted software checks. They do not measure a model’s mathematical ability." : form.elements.backend.value === "openrouter" ? "This experiment is routed and billed through OpenRouter. It may incur charges. Direct OpenAI fallback is disabled." : "This experiment uses your configured OpenAI account. Actual input and output tokens are recorded; API usage may incur cost.";
   }
   async function launch(form) {
     const values = Object.fromEntries(new FormData(form));
@@ -251,7 +252,14 @@
     const rows = evaluationRows();
     const count = role => rows.filter(row => row.role === role && row.call_status === "completed").length;
     const paired = state.workspace?.runs?.find(run => run.mode === "multi" && run.pair_id && run.pair_id === state.detail.summary?.pair_id);
-    return `<section class="notice execution-summary"><strong>${single ? "Single-agent baseline · SA is intentionally disabled" : "Multi-agent team · CA and SA participate in each completed iteration"}</strong><p>${single ? "This comparison arm tests self-revision without a separate skeptic. Open its paired team run to inspect SA." : "CA proposes or repairs the proof. SA critiques it. The verification agent advises; the Lean checker independently checks the submitted code."}</p><div class="tag-list">${badge(`CA / repair: ${count("CA") + count("Repair")} completed calls`)}${badge(single ? "SA: disabled by baseline design" : `SA: ${count("SA")} completed calls`)}${badge(`Verification agent: ${count("VA")} completed calls`)}</div>${single && paired ? button("Open paired CA + SA run", "open-run", `data-id="${h(paired.id)}"`) : ""}</section>`;
+    const continuation = state.detail.summary?.continuation || state.detail.manifest?.continuation;
+    const liveCalls = rows.filter(row => row.call_status === "completed");
+    const knownCosts = liveCalls.filter(row => typeof row.usage?.cost_usd === "number");
+    const billing = state.detail.summary?.billing || (state.detail.run?.backend === "openrouter" ? {
+      provider: "openrouter", reported_cost_usd: knownCosts.length ? knownCosts.reduce((sum, row) => sum + row.usage.cost_usd, 0) : null,
+      missing_cost_calls: liveCalls.length - knownCosts.length,
+    } : null);
+    return `${continuation ? `<p class="notice">Continuation after iteration ${number(continuation.after_iteration)} of ${h(continuation.run_id)} (${h(continuation.parent_backend)}). These new calls use ${h(state.detail.run?.backend)}. ${button("Inspect previous run", "open-run", `data-id="${h(continuation.run_id)}"`)}</p>` : ""}${billing?.provider === "openrouter" ? `<p class="muted">OpenRouter-reported cost for recorded calls: ${typeof billing.reported_cost_usd === "number" ? "$" + billing.reported_cost_usd.toFixed(4) : "not supplied"}${billing.missing_cost_calls ? ` · missing cost metadata for ${billing.missing_cost_calls} calls` : ""}.</p>` : ""}<section class="notice execution-summary"><strong>${single ? "Single-agent baseline · SA is intentionally disabled" : "Multi-agent team · CA and SA participate in each completed iteration"}</strong><p>${single ? "This comparison arm tests self-revision without a separate skeptic. Open its paired team run to inspect SA." : "CA proposes or repairs the proof. SA critiques it. The verification agent advises; the Lean checker independently checks the submitted code."}</p><div class="tag-list">${badge(`CA / repair: ${count("CA") + count("Repair")} completed calls`)}${badge(single ? "SA: disabled by baseline design" : `SA: ${count("SA")} completed calls`)}${badge(`Verification agent: ${count("VA")} completed calls`)}</div>${single && paired ? button("Open paired CA + SA run", "open-run", `data-id="${h(paired.id)}"`) : ""}</section>`;
   }
   function previousRecord(record) {
     return (state.detail?.records || []).filter(item => item.iteration < record.iteration).sort((a, b) => b.iteration - a.iteration)[0];
@@ -303,7 +311,10 @@
   }
   function revisionsPanel(record) {
     const earlier = (state.detail.records || []).filter(item => item.iteration < record.iteration).sort((a,b)=>a.iteration-b.iteration);
-    if (!earlier.length) return empty("Initial CA proposal", "This is the first recorded attempt. Select iteration 2 or later to compare revisions.");
+    if (!earlier.length) {
+      const continuation = state.detail.summary?.continuation || state.detail.manifest?.continuation;
+      return continuation ? empty("First revision in this continuation", `This continues after iteration ${continuation.after_iteration} of ${continuation.run_id}. Use Inspect previous run above for the parent attempt; subsequent revisions can be compared here.`) : empty("Initial CA proposal", "This is the first recorded attempt. Select iteration 2 or later to compare revisions.");
+    }
     const prior = earlier.find(item => item.iteration === state.revisionBase) || earlier.at(-1);
     const before = prior.proposal || {}, after = record.proposal || {};
     const oldAction = authorAction(prior), newAction = authorAction(record);
@@ -429,7 +440,7 @@
   function progressPanel(record) {
     const evidence = record?.progress_evidence;
     if (!evidence) return "";
-    return `<section class="notice proof-progress"><strong>Evidence of progress</strong><p>${h(evidence.stage)}</p><ul><li>Lean compiler reached: ${yesNo(evidence.reached_lean)}</li><li>New verified supporting results: ${number(evidence.new_verified_milestones?.length || 0)}</li><li>Full target verified: ${yesNo(evidence.target_verified)}</li></ul>${evidence.same_certificate_as_previous ? '<p class="notice-warning">The formal certificate is unchanged from the previous iteration. No formal progress is established by rewritten prose.</p>' : ""}<p class="muted">${h(evidence.note)}</p></section>`;
+    return `<section class="notice proof-progress"><strong>Evidence of progress</strong>${evidence.phase ? `<p>${evidence.phase === "post_verification_refinement" ? "Refinement after verification — the target has already been proved." : "Proof search — developing a checked solution."}</p>` : ""}<p>${h(evidence.stage)}</p>${evidence.earlier_verified_proof_retained && !evidence.target_verified ? '<p class="notice-warning">This revision did not verify. The earlier verified proof is retained.</p>' : ""}<ul><li>Lean compiler reached: ${yesNo(evidence.reached_lean)}</li><li>New verified supporting results: ${number(evidence.new_verified_milestones?.length || 0)}</li><li>Full target verified: ${yesNo(evidence.target_verified)}</li></ul>${evidence.same_certificate_as_previous ? '<p class="notice-warning">The formal certificate is unchanged from the previous iteration. No formal progress is established by rewritten prose.</p>' : ""}<p class="muted">${h(evidence.note)}</p></section>`;
   }
   function ledgerPanel(record) {
     const ledger = record.ledger;
@@ -609,7 +620,16 @@
   document.addEventListener("change", event => {
     if (event.target.id === "revision-baseline") { state.revisionBase = Number(event.target.value); renderRunDetail(); return; }
     if (event.target.id === "benchmark-selector") { state.benchmarkID = event.target.value; renderView(); }
-    if (event.target.closest("#launch-form")) updateLaunchFields();
+    if (event.target.closest("#launch-form")) {
+      const form = $("#launch-form");
+      if (event.target.name === "backend" && event.target.value === "openrouter") {
+        for (const key of ["model", "ca_model", "sa_model", "verifier_model"]) {
+          const field = form.elements[key];
+          if (field.value && !field.value.includes("/") && /^(gpt-|o[0-9])/.test(field.value)) field.value = "openai/" + field.value;
+        }
+      }
+      updateLaunchFields();
+    }
     const key = event.target.dataset.filter;
     if (key && state.filters[key] !== event.target.value) { state.filters[key] = event.target.value; renderRuns(); }
   });

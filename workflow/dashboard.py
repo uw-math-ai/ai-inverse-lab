@@ -26,11 +26,11 @@ from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 
 from .benchmarks import BENCHMARK_IDS, DEFAULT_BENCHMARK_ID, load_benchmark
-from .credentials import openai_key_configured
+from .credentials import openai_key_configured, openrouter_key_configured
 from .evaluation import aggregate_runs
 from .records import utc_now, write_json
 from .response_call import apply_review, reviewed_summary
-from .runtime import MAX_ITERATIONS, RunConfig
+from .runtime import DEFAULT_ITERATIONS, MAX_ITERATIONS, RunConfig
 from .ledger import describe_verification
 from .research_suite import frozen_problem, SUITE_ID, SUITE_BENCHMARK_IDS
 from .verification import lean_status
@@ -43,7 +43,7 @@ MAX_REQUEST_BYTES = 256 * 1024
 MAX_JSON_BYTES = 16 * 1024 * 1024
 MAX_TAIL_BYTES = 8 * 1024 * 1024
 MAX_PENDING_JOBS = 4
-JOB_TIMEOUT_SECONDS = 3600
+JOB_TIMEOUT_SECONDS = 4 * 3600
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}\Z")
 MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,119}\Z")
 RUN_FILES = ("report.md", "summary.json", "events.jsonl", "iterations.jsonl", "manifest.json",
@@ -70,7 +70,7 @@ STATIC_TYPES = {
     ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf",
     ".md": "text/plain; charset=utf-8", "": "text/plain; charset=utf-8",
 }
-DEFAULTS = {"backend": "demo", "model": "gpt-4o-mini", "rounds": 10,
+DEFAULTS = {"backend": "demo", "model": "gpt-4o-mini", "rounds": DEFAULT_ITERATIONS,
             "max_output_tokens": 16000, "max_simulator_calls": 0, "seed": 2026,
             "benchmark_id": "bench-two-measurements", "ca_model": "", "sa_model": "", "verifier_model": "", "budget_policy": "iterations", "reasoning_effort": "", "stop_on_verified": False}
 LIMITS = {"rounds": {"min": 1, "max": MAX_ITERATIONS}, "max_output_tokens": {"min": 256, "max": 131072},
@@ -377,6 +377,8 @@ class DashboardStore:
                                 "suite_id": load_benchmark(key).get("suite_id") }
                                for key in BENCHMARK_IDS],
                 "settings": {"api_key_configured": openai_key_configured(),
+                             "openrouter_key_configured": openrouter_key_configured(),
+                             "preferred_live_backend": "openrouter" if openrouter_key_configured() else "openai",
                              "defaults": deepcopy(DEFAULTS), "limits": deepcopy(LIMITS), "lean": lean_status()},
                 "runs": sorted((data["run"] for data in runs.values()), key=lambda run: run["created_at"], reverse=True),
                 "jobs": sorted(jobs, key=lambda job: job["created_at"], reverse=True),
@@ -454,7 +456,7 @@ class DashboardStore:
         write_json(destination, job)
 
     def _validate_job(self, payload: dict) -> dict:
-        allowed = {"kind", "mode", "backend", "model", "rounds", "max_output_tokens", "max_simulator_calls", "seed", "trials", "benchmark_id", "ca_model", "sa_model", "verifier_model", "budget_policy", "reasoning_effort", "stop_on_verified"}
+        allowed = {"kind", "mode", "backend", "model", "rounds", "max_output_tokens", "max_simulator_calls", "seed", "trials", "benchmark_id", "ca_model", "sa_model", "verifier_model", "budget_policy", "reasoning_effort", "stop_on_verified", "resume_run_id"}
         if not isinstance(payload, dict) or set(payload) - allowed:
             raise APIError("Only documented job configuration fields are allowed.")
         kind = payload.get("kind", "run")
@@ -466,14 +468,22 @@ class DashboardStore:
             raise APIError("model must be a model identifier of at most 120 characters.")
         if type(config["trials"]) is not int or not 1 <= config["trials"] <= 10:
             raise APIError("trials must be an integer from 1 to 10.")
+        if config.get("resume_run_id"):
+            if kind != "run" or not _valid_id(config["resume_run_id"]):
+                raise APIError("Continuation requires a run job and a valid saved run ID.")
+            runs, _ = self.catalog()
+            if config["resume_run_id"] not in runs:
+                raise APIError("Continuation source run was not found.", 404)
         try:
-            RunConfig(**{key: value for key, value in config.items() if key != "trials"})
+            RunConfig(**{key: value for key, value in config.items() if key not in ("trials", "resume_run_id")})
         except (TypeError, ValueError) as exc:
             raise APIError(str(exc)) from exc
         if config["seed"] + (config["trials"] - 1 if kind in ("compare", "suite") else 0) > LIMITS["seed"]["max"]:
             raise APIError("The seed plus trial count exceeds the supported seed range.")
         if config["backend"] == "openai" and not openai_key_configured():
             raise APIError("No OpenAI API key configured. Run python -m workflow.response_call configure-openai in a terminal.", 409)
+        if config["backend"] == "openrouter" and not openrouter_key_configured():
+            raise APIError("No OpenRouter API key configured. OpenAI fallback is disabled.", 409)
         return {"kind": kind, "config": config}
 
     def submit_job(self, payload: dict) -> dict:
@@ -501,6 +511,12 @@ class DashboardStore:
             if key not in config or config[key] == "":
                 continue
             command.extend(["--" + key.replace("_", "-"), str(config[key])])
+        if config.get("resume_run_id"):
+            runs, _ = self.catalog()
+            source = runs.get(config["resume_run_id"])
+            if source is None:
+                raise APIError("Continuation source run is no longer available.", 404)
+            command.extend(["--resume-from", str(self.confined(source["directory"]))])
         if config.get("stop_on_verified", False):
             command.append("--stop-on-verified")
         if "benchmark_id" in config:
@@ -604,7 +620,7 @@ class DashboardStore:
                             self._terminate(process, force=time.monotonic() - interrupted_at > 2)
                         if time.monotonic() - start > JOB_TIMEOUT_SECONDS:
                             self._terminate(process, force=True)
-                            raise TimeoutError("Job exceeded the one-hour dashboard time limit; partial artifacts were preserved.")
+                            raise TimeoutError("Job exceeded the four-hour dashboard time limit; partial artifacts were preserved.")
                         time.sleep(0.05)
                     with self.condition:
                         if job["status"] == "running":

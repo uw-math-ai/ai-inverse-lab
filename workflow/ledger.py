@@ -87,7 +87,11 @@ def iteration_evidence(record: dict, previous: dict | None) -> dict:
     milestones = set(record.get("ledger", {}).get("milestones", {}))
     prior_milestones = set((previous or {}).get("ledger", {}).get("milestones", {}))
     proved = record["score"].get("score") == 3 and record["score"].get("evidence_type") == "lean_kernel"
+    already_proved = (previous or {}).get("ledger", {}).get("best_verified_attempt") is not None
     return {"stage": describe_verification(result)["label"], "reached_lean": bool(result.get("compiler")),
+            "phase": "post_verification_refinement" if already_proved else "proof_search",
+            "earlier_verified_proof_retained": already_proved,
+            "new_mathematical_evidence": bool((proved and not already_proved) or milestones - prior_milestones),
             "first_compiler_attempt_after_block": bool(previous and result.get("compiler") and not previous["verification"].get("compiler")),
             "same_certificate_as_previous": bool(certificate and previous and certificate == before),
             "new_verified_milestones": sorted(milestones - prior_milestones),
