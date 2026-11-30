@@ -1,0 +1,6 @@
+{
+  "mode": "proof",
+  "preamble": "def returnProb (h rate q : Int) : Int := 1 - h * (rate + q)",
+  "statement": "∀ h rate q₁ q₂ : Int, h ≠ 0 → returnProb h rate q₁ = returnProb h rate q₂ → q₁ = q₂",
+  "proof": "intro h rate q₁ q₂ hh heq\nunfold returnProb at heq\nhave hm : h * (rate + q₁) = h * (rate + q₂) := by omega\nhave hs := Int.eq_of_mul_eq_mul_left hh hm\nomega"
+}

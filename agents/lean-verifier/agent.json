@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "Lean verifier",
+  "description": "Verifies an agent workflow (and optionally a recorded run), a Lean proof, or every Lean proof found in text that other agents wrote, with the Lean 4 kernel, in three layers adapted from Lean4Agent (arXiv:2606.06523). Every run first tests itself on known-good and known-bad inputs. Needs the pinned Lean toolchain, supplied as a selected dataset or in the runtime image (see README); without it the run fails and verifies nothing. Makes no model calls and incurs no charges.",
+  "image": "research-agent-runtime:v1",
+  "command": ["python", "run.py"],
+  "inputs_schema": {
+    "type": "object",
+    "properties": {
+      "mode": {"type": "string", "enum": ["workflow", "proof", "scan"], "title": "Mode", "description": "workflow: check an agent workflow's contracts, and a recorded run if given. proof: check a Lean proof. scan: find and check Lean in text other agents wrote."},
+      "workflow": {"type": "object", "title": "Workflow", "description": "Workflow mode: nodes, edges, contracts and goals (format in the README)."},
+      "trajectory": {"type": "object", "title": "Recorded run", "description": "Workflow mode, optional: initial values and the steps that ran."},
+      "statement": {"type": "string", "minLength": 1, "maxLength": 20000, "title": "Statement", "description": "Proof mode: the trusted Lean proposition."},
+      "proof": {"type": "string", "minLength": 1, "maxLength": 40000, "title": "Proof", "description": "Proof mode: the untrusted tactic block (what follows `by`)."},
+      "preamble": {"type": "string", "maxLength": 20000, "title": "Definitions", "description": "Proof mode, optional: trusted Lean definitions used by the statement."},
+      "lemmas": {"type": "string", "maxLength": 40000, "title": "Helper lemmas", "description": "Proof mode, optional: untrusted lemmas placed before the proof."},
+      "text": {"type": "string", "maxLength": 60000, "title": "Text to scan", "description": "Scan mode: an agent's reply, notes or report."},
+      "folder": {"type": "string", "minLength": 1, "maxLength": 500, "title": "Folder to scan", "description": "Scan mode: <dataset> or <dataset>/<folder> with another agent's saved outputs."},
+      "max_pieces": {"type": "integer", "minimum": 1, "maximum": 500, "title": "Most pieces to check", "description": "Scan mode: defaults to 60. Anything beyond this is reported as not checked."},
+      "file": {"type": "string", "minLength": 1, "maxLength": 500, "title": "Input file", "description": "Optional: path <dataset>/<file> of a JSON or YAML file holding these same fields. Inline fields take precedence."},
+      "lean_timeout_seconds": {"type": "integer", "minimum": 10, "maximum": 1800, "title": "Lean time limit", "description": "Seconds allowed for each Lean call. Defaults to 120."}
+    },
+    "additionalProperties": false
+  },
+  "connection": "none",
+  "network": "none",
+  "timeout_seconds": 7200,
+  "memory_mb": 2048
+}

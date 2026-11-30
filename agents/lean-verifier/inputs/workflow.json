@@ -1,0 +1,28 @@
+{
+  "mode": "workflow",
+  "workflow": {
+    "name": "Inverse-problem experiment",
+    "parameters": {"graph": "object", "seed": "integer"},
+    "nodes": [
+      {"id": "simulate", "reads": ["graph", "seed"], "writes": ["data"],
+       "ensures": {"data": {"fields": {"times": ["list", "non_empty"], "noise": {"range": [0, 0.1]}}}}},
+      {"id": "reconstruct", "reads": ["graph"], "requires": {"data": {"fields": {"times": "list"}}}, "writes": ["estimate"],
+       "ensures": {"estimate": {"fields": {"mu": {"all_items": "number"}, "method": {"one_of": ["qr", "pinv"]}}}},
+       "gives_info": ["solver log"], "achieves": ["estimate"]},
+      {"id": "check", "requires": {"estimate": {"fields": {"mu": "list"}}}, "reads": ["data"], "writes": ["residual"],
+       "needs_info": ["solver log"], "ensures": {"residual": {"range": [0, 1000000]}}, "verifies": ["estimate"]},
+      {"id": "write_report", "reads": ["estimate", "residual"], "writes": ["report"], "ensures": {"report": ["string", "non_empty"]}}
+    ],
+    "edges": [["simulate", "reconstruct"], ["reconstruct", "check"], ["check", "reconstruct"], ["check", "write_report"]],
+    "goals": [{"name": "estimate", "verified": true, "retry": true}]
+  },
+  "trajectory": {
+    "initial": {"graph": {"n": 3}, "seed": 7},
+    "steps": [
+      {"node": "simulate", "writes": {"data": {"times": [1, 2, 4], "noise": 0.01}}},
+      {"node": "reconstruct", "writes": {"estimate": {"mu": [1.5, 2, 2.5], "method": "qr"}}},
+      {"node": "check", "writes": {"residual": 0.002}},
+      {"node": "write_report", "writes": {"report": "Recovered mu."}}
+    ]
+  }
+}

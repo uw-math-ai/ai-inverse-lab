@@ -1,0 +1,4 @@
+{
+  "mode": "scan",
+  "text": "I first define the total of two counts.\n\n```lean\ndef total (a b : Nat) : Nat := a + b\n```\n\nThe order does not matter:\n\n```lean\ntheorem total_comm (a b : Nat) : total a b = total b a := by\n  unfold total\n  omega\n```\n"
+}
