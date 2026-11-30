@@ -49,6 +49,7 @@ class LLMResponse:
     thinking_tokens: int | None = None
     model_usage: dict | None = None      # per-model breakdown when the backend reports one
     waited_seconds: float = 0.0          # time paused for a subscription usage-limit reset (included in seconds)
+    plan_tier: str | None = None         # [agents/ml-research-v3] plan tier the call actually ran at
 
     def usage_record(self) -> dict:
         """Token/cost fields for the artifact ledger (never includes prompt or response text)."""
@@ -269,7 +270,7 @@ class CodexLLM(LLMBackend):
 # ---------------------------------------------------------------------------------------------
 # [agents/ml-research-v3] Research Agent Workplace connection
 # ---------------------------------------------------------------------------------------------
-PLAN_TIER = "sol"        # every role of the platform agent runs at this plan tier (no astra tier)
+PLAN_TIER = "sol"        # the run's own connection; orchestrator and critic go to astra subagents (astra_swarm.py)
 PLATFORM_PROVIDERS = ("claude", "codex", "openrouter", "openai")
 _PLATFORM_MODEL_VARS = {"claude": "CLAUDE_MODEL", "codex": "CODEX_MODEL", "openrouter": "OPENROUTER_MODEL",
                         "openai": "OPENAI_MODEL"}
@@ -311,6 +312,7 @@ class PlatformLLM(LLMBackend):
         except (urllib.error.URLError, OSError) as exc:
             raise LLMError(f"{self.provider} connection error ({type(exc).__name__})") from None
         resp.seconds = time.time() - t0
+        resp.plan_tier = self.plan_tier
         if _platform_usage is not None:
             # prompt-cache tokens are billed separately; Claude Code reports most prompt tokens there
             tokens = sum(int(v or 0) for v in (resp.input_tokens, resp.output_tokens, resp.cache_creation_tokens,

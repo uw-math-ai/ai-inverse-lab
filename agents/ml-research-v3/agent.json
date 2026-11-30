@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "name": "ML research harness V3 (all agents tier sol)",
-  "description": "The lab's V3 automated ML research harness (mlharness, pipeline v3): an orchestrator, dynamically spawned researchers, an independent critic and bounded specialists run a registered-study research program on a simulated inverse problem. Studies have matched arms, typed claims, paired-bootstrap uncertainty and critic objections; the best executed arm is exported, certified (repeat/reload/partition) and evaluated once on the held-out split. Every agent role, including escalations, runs at plan tier sol on the run's connection (no astra tier). With llm=platform it incurs model charges or uses subscription limits (one call per role decision, capped by budget.llm_calls); llm=none runs the V3 offline policy with no model calls. Internet access is used for model calls and TheoremSearch literature queries. CPU only; ml-research-v3-gpu adds torch arms on GPU subagents. Recommended server: doppio.",
+  "name": "ML research harness V3 (orchestrator + critic astra, others sol)",
+  "description": "The lab's V3 automated ML research harness (mlharness, pipeline v3): an orchestrator, dynamically spawned researchers, an independent critic and bounded specialists run a registered-study research program on a simulated inverse problem. Studies have matched arms, typed claims, paired-bootstrap uncertainty and critic objections; the best executed arm is exported, certified (repeat/reload/partition) and evaluated once on the held-out split. The orchestrator and the critic (and their escalations) run at plan tier astra: each of their calls is a short subagent on an approved astra plan (tick an astra account under Subagents at launch; without one they fall back to the run's connection). Researchers and specialists run at tier sol on the run's connection, which must be on tier sol. lead_tier=sol keeps every role on sol. With llm=platform it incurs model charges or uses subscription limits (one call per role decision, capped by budget.llm_calls; lead-role calls are charged to the astra plan); llm=none runs the V3 offline policy with no model calls. Internet access is used for model calls and TheoremSearch literature queries. CPU only; ml-research-v3-gpu adds torch arms on GPU subagents. Recommended server: doppio.",
   "image": "research-agent-runtime:v1",
   "command": [
     "python",
@@ -28,7 +28,22 @@
           "none"
         ],
         "title": "Model use",
-        "description": "platform: every agent role calls the run's connection at tier sol; model charges apply and a connection is needed. none: V3 offline policy, no model calls, no connection needed. Default: platform when a connection is selected, else none."
+        "description": "platform: researchers and specialists call the run's connection at tier sol, the orchestrator and critic call astra subagents (see lead_tier); model charges apply and a connection is needed. none: V3 offline policy, no model calls, no connection needed. Default: platform when a connection is selected, else none."
+      },
+      "lead_tier": {
+        "type": "string",
+        "enum": [
+          "astra",
+          "sol"
+        ],
+        "title": "Orchestrator/critic tier",
+        "description": "astra (default): orchestrator and critic calls run on astra subagents; model charges apply on the astra plan too. sol: every role uses the run's sol connection, as in the earlier all-sol runs."
+      },
+      "astra_connection": {
+        "type": "string",
+        "maxLength": 128,
+        "title": "Astra account",
+        "description": "Account alias for the astra subagents, or auto (default): the router picks an approved astra plan."
       },
       "spec": {
         "type": "object",
@@ -79,5 +94,9 @@
   ],
   "tier": "sol",
   "timeout_seconds": 14400,
-  "memory_mb": 2048
+  "memory_mb": 2048,
+  "swarm": {
+    "max_children": 2,
+    "max_total": 200
+  }
 }

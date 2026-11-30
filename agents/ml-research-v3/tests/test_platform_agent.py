@@ -6,7 +6,11 @@ The test_v3_*.py files are the harness's own V3 suite, unchanged. This file runs
 * the offline v3_example run (entrypoint protocol, artifacts, certified export, read-only source tree);
 * a model-driven run against a local fake OpenRouter server: scripted orchestrator actions, an agent-written
   custom_ml arm (NumPy/scikit-learn) through the gate and sandbox, delegation, escalation, a malformed reply,
-  every role call recorded at plan tier sol, ignored per-role model overrides;
+  without subagents every role call recorded at plan tier sol, ignored per-role model overrides;
+* astra routing: with a local fake of the platform's swarm files and an approved astra account, the
+  orchestrator and critic calls run as astra subagents (astra_call.py, run for real against the fake server
+  with an astra key) while researchers and specialists stay on sol; with no astra account approved, and
+  with lead_tier sol, every call runs on sol; AstraDispatcher's retry-on-sol and switch-off rules;
 * tier refusal (a non-sol connection exits 3), the handoff signal (clean exit 0), invalid input (exit 2),
   llm platform without a connection (exit 2);
 * the GPU variant: without subagents (CPU only), with no GPU server approved, and with a local fake of the
@@ -99,7 +103,8 @@ class FakeOpenRouter(BaseHTTPRequestHandler):
             text = item if isinstance(item, str) else "```json\n" + json.dumps(item) + "\n```"
         else:
             text = json.dumps({"status": "noted"})
-        payload = json.dumps({"model": "fake/sol-model", "choices": [{"message": {"content": text}}],
+        model = "fake/astra-model" if self.headers.get("Authorization") == "Bearer astra-key" else "fake/sol-model"
+        payload = json.dumps({"model": model, "choices": [{"message": {"content": text}}],
                               "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -145,7 +150,8 @@ class OfflineRun(unittest.TestCase):
         for name in ("report.md", "result.json", "evidence_bundle.json", "model.pkl", "manifest.json", "artifacts.jsonl"):
             self.assertIn(name, files)
         self.assertLessEqual(len(files), 100)
-        self.assertEqual(set(result["tier_policy"]["roles"].values()), {"sol"})
+        self.assertEqual(set(result["tier_policy"]["roles"].values()), {"offline"})
+        self.assertIsNone(result["tier_routing"])
         self.assertEqual(created, [], "the run wrote into the read-only agent source tree")
 
 
@@ -189,8 +195,74 @@ class ProviderRun(unittest.TestCase):
         self.assertEqual(result["role_plan_tiers"], ["sol"])
         self.assertGreater(result["role_tokens"], 0)
         self.assertTrue(any("program.roles.orchestrator" in n for n in result["platform_notes"]))
+        self.assertTrue(any("cannot start subagents" in n for n in result["platform_notes"]))   # no astra here
+        self.assertIsNone(result["tier_routing"])
         self.assertTrue(result["final"]["certified"])
         self.assertEqual(created, [])
+
+    def astra_run(self, fake, inputs_extra=None):
+        FakeOpenRouter.turn = 0
+        spec = {"program": {"max_actions": 12, "studies": []}, "execution": {"ensemble": False, "bootstrap": 50}}
+        try:
+            return run_and_diff({"preset": "v3_example", "llm": "platform", "spec": spec, **(inputs_extra or {})},
+                                {**self.env(), **fake.env()})
+        finally:
+            fake.stop.set()
+
+    def test_lead_roles_on_astra_subagents(self):
+        fake = FakeSwarmPlatform(Path(tempfile.mkdtemp(prefix="mlh3_swarm_")), [sys.executable],
+                                 approve_gpu=False, astra_url=self.url)
+        proc, result, tmp, created = self.astra_run(fake)
+        self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-3000:])
+        bundle = json.loads((tmp / "out" / "evidence_bundle.json").read_text(encoding="utf-8"))
+        calls = [e for e in bundle["role_events"] if e.get("call_attempted")]
+        lead = [e for e in calls if e["tier"].startswith(("orchestrator", "critic"))]
+        other = [e for e in calls if not e["tier"].startswith(("orchestrator", "critic"))]
+        self.assertTrue(lead and other)
+        self.assertTrue(any(e["tier"] == "critic" for e in lead), [e["tier"] for e in lead])
+        for e in lead:
+            self.assertEqual((e["plan_tier"], e["response_model"]), ("astra", "fake/astra-model"), e)
+            self.assertTrue(e["subagent"].startswith("astra-"))
+        for e in other:
+            self.assertEqual((e["plan_tier"], e["response_model"]), ("sol", "fake/sol-model"), e)
+        routing = result["tier_routing"]
+        self.assertEqual(routing["by_route"], {"astra_subagent": len(lead)}, routing)
+        self.assertFalse(routing["disabled"])
+        self.assertEqual(result["role_plan_tiers"], ["astra", "sol"])
+        self.assertEqual(result["role_calls_by_tier"]["orchestrator"],
+                         {"astra": sum(e["tier"] == "orchestrator" for e in lead)})
+        roles = result["tier_policy"]["roles"]
+        self.assertEqual({t for t, v in roles.items() if v == "astra"},
+                         {"orchestrator", "orchestrator_escalated", "critic", "critic_escalated"})
+        self.assertEqual({t for t, v in roles.items() if v == "sol"},
+                         {"researcher", "researcher_escalated", "specialist", "specialist_escalated"})
+        self.assertTrue(all(r.get("tier") == "astra" and r.get("connection") == "auto" and
+                            r.get("agent") == "ml-research-v3" for r in fake.spawned), fake.spawned)
+        self.assertTrue(result["final"]["certified"])
+        self.assertEqual(created, [])
+
+    def test_astra_not_approved_falls_back_to_sol(self):
+        fake = FakeSwarmPlatform(Path(tempfile.mkdtemp(prefix="mlh3_swarm_")), [sys.executable], approve_gpu=False)
+        proc, result, tmp, _ = self.astra_run(fake)
+        self.assertEqual(proc.returncode, 0, proc.stdout[-3000:])
+        routing = result["tier_routing"]
+        self.assertTrue(routing["disabled"])
+        self.assertIn("rejected", routing["disabled_reason"])
+        self.assertEqual(set(routing["by_route"]), {"sol_fallback"})
+        self.assertEqual(result["role_plan_tiers"], ["sol"])
+        self.assertEqual(len(fake.errors), 1, "after the rejection no further astra spawn is attempted")
+        bundle = json.loads((tmp / "out" / "evidence_bundle.json").read_text(encoding="utf-8"))
+        lead = [e for e in bundle["role_events"] if e.get("call_attempted") and e["tier"].startswith("orchestrator")]
+        self.assertTrue(lead and all(e.get("astra_fallback") for e in lead))
+
+    def test_lead_tier_sol(self):
+        fake = FakeSwarmPlatform(Path(tempfile.mkdtemp(prefix="mlh3_swarm_")), [sys.executable],
+                                 approve_gpu=False, astra_url=self.url)
+        proc, result, _, _ = self.astra_run(fake, {"lead_tier": "sol"})
+        self.assertEqual(proc.returncode, 0, proc.stdout[-3000:])
+        self.assertEqual(result["role_plan_tiers"], ["sol"])
+        self.assertIsNone(result["tier_routing"])
+        self.assertEqual(fake.spawned, [])
 
     def test_non_sol_tier_refused(self):
         proc, result, _ = run_agent({"llm": "platform"}, self.env(tier="astra"))
@@ -220,6 +292,11 @@ class InvalidInput(unittest.TestCase):
         proc, result, _ = run_agent({"llm": "none", "spec_yaml": "pipeline: v2\n"})
         self.assertEqual(proc.returncode, 2)
 
+    def test_bad_lead_tier(self):
+        proc, result, _ = run_agent({"llm": "none", "lead_tier": "gold"})
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("lead_tier", result["error"])
+
     def test_platform_without_connection(self):
         proc, result, _ = run_agent({"llm": "platform"})
         self.assertEqual(proc.returncode, 2)
@@ -244,13 +321,14 @@ class FakeSwarmPlatform:
     A spawn request with gpus runs its command (python /run/parent-files/<script>) on a local interpreter, with
     the files folder copied, AGENT_OUTPUT_DIR at results/<id>/output and no provider or proxy variables."""
 
-    def __init__(self, root: Path, python_argv, approve_gpu=True):
+    def __init__(self, root: Path, python_argv, approve_gpu=True, astra_url=None):
         self.root, self.python = root, python_argv
         self.dirs = {k: root / k for k in ("requests", "children", "results", "files")}
         for d in self.dirs.values():
             d.mkdir(parents=True)
         self.servers = ([{"id": "srv-americano", "label": "americano", "gpus": 2, "mode": "gpu-only"}]
                         if approve_gpu else [])
+        self.astra_url = astra_url      # an approved astra account: children call this fake OpenRouter server
         self.errors, self.spawned, self.stop = [], [], threading.Event()
         self._lock = threading.Lock()
         self._write_status()
@@ -281,7 +359,9 @@ class FakeSwarmPlatform:
 
     def _run_child(self, request):
         cid = request["id"]
-        if not request.get("gpus") or not self.servers:
+        if not request.get("gpus"):
+            return self._run_astra_child(request)
+        if not self.servers:
             self.errors.append({"id": cid, "error": "server not approved for this run"})
             self._write_status()
             return
@@ -305,6 +385,106 @@ class FakeSwarmPlatform:
         child = {"id": cid, "status": status, "server": "americano", "delivered": True, "error": error,
                  "log_tail": (proc.stdout + proc.stderr)[-2000:]}
         (self.dirs["children"] / f"{cid}.json").write_text(json.dumps(child), encoding="utf-8")
+
+
+    def _run_astra_child(self, request):
+        """A model-call subagent: python <script> in agents/<agent>, on the approved astra account."""
+        cid = request["id"]
+        if not self.astra_url or request.get("tier") != "astra":
+            self.errors.append({"id": cid, "error": "no approved account on tier astra"})
+            self._write_status()
+            return
+        self.spawned.append(request)
+        self._write_status()
+        files = self.dirs["files"] / cid
+        shutil.copytree(request["files"], files)
+        out = self.dirs["results"] / cid / "output"
+        out.mkdir(parents=True)
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("AGENT_", "OPENROUTER_", "MLH_", "OMP_", "HTTP"))}
+        env.update(AGENT_OUTPUT_DIR=str(out), AGENT_PARENT_FILES_DIR=str(files), AGENT_SWARM_CHILD_ID=cid,
+                   AGENT_PROVIDER="openrouter", OPENROUTER_BASE_URL=self.astra_url, OPENROUTER_API_KEY="astra-key",
+                   AGENT_PLAN_TIER="astra", NO_PROXY="127.0.0.1", PYTHONDONTWRITEBYTECODE="1")
+        proc = subprocess.run([sys.executable, *request["command"][1:]], cwd=str(AGENT.parent / request["agent"]),
+                              env=env, capture_output=True, text=True, timeout=request.get("timeout_seconds"))
+        status = "succeeded" if proc.returncode == 0 else "failed"
+        error = None if status == "succeeded" else f"exit {proc.returncode}"
+        (self.dirs["results"] / cid / "result.json").write_text(json.dumps({"status": status, "error": error}),
+                                                                encoding="utf-8")
+        child = {"id": cid, "status": status, "server": "doppio", "delivered": True, "error": error,
+                 "log_tail": (proc.stdout + proc.stderr)[-2000:]}
+        (self.dirs["children"] / f"{cid}.json").write_text(json.dumps(child), encoding="utf-8")
+
+
+class AstraDispatcherRules(unittest.TestCase):
+    """In-process checks of astra_swarm.AstraDispatcher with a scripted swarm (no subprocesses)."""
+
+    class Swarm:
+        def __init__(self, outcomes):
+            self.outcomes, self.spawned, self.root = list(outcomes), [], Path(tempfile.mkdtemp(prefix="mlh3_as_"))
+
+        def available(self):
+            return True
+
+        def spawn(self, child_id, **kw):
+            self.spawned.append((child_id, kw))
+
+        def wait(self, ids, timeout=None):
+            status, payload = self.outcomes.pop(0)
+            if payload is not None:
+                out = self.root / ids[0]
+                out.mkdir(parents=True)
+                (out / "response.json").write_text(json.dumps(payload), encoding="utf-8")
+            yield {"id": ids[0], "status": status, "error": None if status == "succeeded" else status}
+
+        def output_dir(self, child_id):
+            return self.root / child_id
+
+        def cancel(self, child_id):
+            pass
+
+    class Sol:
+        model, plan_tier, calls = "sol-model", "sol", 0
+
+        def complete(self, system, prompt, timeout=None):
+            from mlharness.llm import LLMResponse
+            type(self).calls += 1
+            return LLMResponse('{"ok": 1}', 0.1, "platform:test", "sol-model", plan_tier="sol")
+
+    def dispatcher(self, outcomes):
+        if str(AGENT) not in sys.path:
+            sys.path.insert(0, str(AGENT))
+        import astra_swarm
+        self.Sol.calls = 0
+        swarm = self.Swarm(outcomes)
+        backends, disp, _ = astra_swarm.make_astra_backends(swarm, Path(tempfile.mkdtemp()), self.Sol(),
+                                                             {"critic_escalated"}, log=lambda m: None)
+        return swarm, backends, disp
+
+    def test_success_failure_and_switch_off(self):
+        ok = ("succeeded", {"text": '{"a": 1}', "model": "astra-model", "plan_tier": "astra", "provider": "claude"})
+        bad = ("failed", None)
+        swarm, backends, disp = self.dispatcher([ok, bad, ("succeeded", {"error": "HTTP 500"}), bad])
+        self.assertNotIn("critic_escalated", backends)      # a role switched off in the spec stays off
+        orch = backends["orchestrator"]
+        r = orch.complete("s", "p")
+        self.assertEqual((r.plan_tier, r.model), ("astra", "astra-model"))
+        for _ in range(3):                                   # three failures: each retried on sol, then off
+            self.assertEqual(orch.complete("s", "p").plan_tier, "sol")
+        self.assertTrue(disp.disabled)
+        self.assertEqual(backends["critic"].complete("s", "p").plan_tier, "sol")
+        self.assertEqual(len(swarm.spawned), 4)              # nothing spawned once switched off
+        self.assertEqual(self.Sol.calls, 4)
+        self.assertEqual(disp.summary()["by_route"], {"astra_subagent": 1, "sol_fallback": 4})
+        _, kw = swarm.spawned[0]
+        self.assertEqual((kw["tier"], kw["connection"], kw["command"]), ("astra", "auto", ["python", "astra_call.py"]))
+
+    def test_rejection_switches_off_at_once(self):
+        swarm, backends, disp = self.dispatcher([("rejected", None)])
+        self.assertEqual(backends["critic"].complete("s", "p").plan_tier, "sol")
+        self.assertTrue(disp.disabled)
+        backends["orchestrator"].complete("s", "p")
+        self.assertEqual(len(swarm.spawned), 1)
 
 
 TORCH_STUDY = {
