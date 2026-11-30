@@ -4,15 +4,18 @@ Protocol (agents/instructions.md, section 3): read AGENT_INPUT_PATH, write artif
 with flush, emit {"progress": x} lines, exit nonzero on failure. Usage reporting and the handoff signal go
 through agents/shared/platform_usage.py.
 
-Tier policy: every agent role (orchestrator, researchers, critic, specialists and every <role>_escalated
-variant) inherits the run's single connection at plan tier ``sol``. A connection on another tier is refused.
+Tier policy: the run's own connection is on plan tier ``sol`` (a connection on another tier is refused). The
+researchers and specialists (and their <role>_escalated variants) call it directly. The orchestrator and the
+critic (and their escalations) run at tier ``astra``: each of their calls is a short subagent on an astra
+plan (astra_swarm.py, astra_call.py). Without an approved astra account they fall back to the sol connection.
+The ``lead_tier`` input set to ``sol`` keeps every role on sol, as before.
 
 Network: "internet" (agents/instructions.md, section 5): model calls and TheoremSearch literature queries go
 through the platform's egress proxy. GPU work (agents/ml-research-v3-gpu) runs on GPU subagents
 (gpu_swarm.py), because the platform runs whole agents on CPU servers only.
 
-Exit codes: 0 success (or a clean handoff), 1 research run failed, 2 invalid input/spec, 3 connection tier is
-not sol.
+Exit codes: 0 success (or a clean handoff), 1 research run failed, 2 invalid input/spec, 3 the run's connection
+is not on tier sol.
 """
 from __future__ import annotations
 
@@ -28,12 +31,14 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True                         # the agent source tree is read-only on the platform
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "shared"))        # platform_usage
+sys.path.insert(0, str(HERE.parent / "shared"))        # platform_usage, platform_swarm
 sys.path.insert(0, str(HERE))                          # mlharness
 
 import platform_usage  # noqa: E402
 
-PLAN_TIER = "sol"
+PLAN_TIER = "sol"                  # the run's own connection: researchers and specialists
+LEAD_TIER = "astra"                # default tier of the orchestrator and critic (astra subagents)
+LEAD_TIERS = ("astra", "sol")
 TIMEOUT_S = 14400                  # keep in step with agent.json timeout_seconds
 FINISH_MARGIN_S = 300              # reporting/copying time kept free before the platform timeout
 MAX_OUTPUT_BYTES = 45 * 1024 * 1024
@@ -41,6 +46,7 @@ MAX_WORKERS = 6                    # parallel runner processes (~150 MiB each) w
 PRESETS = {"v3_example": "v3_example.yaml", "heat_v3_smoke": "heat_v3_smoke.yaml",
            "heat_v3_ablation": "heat_v3_ablation.yaml", "heat_v3_ablation_offline": "heat_v3_ablation_offline.yaml"}
 ROLE_TIERS = [f"{r}{s}" for r in ("orchestrator", "researcher", "critic", "specialist") for s in ("", "_escalated")]
+LEAD_ROLES = ("orchestrator", "orchestrator_escalated", "critic", "critic_escalated")
 RUN_FILES = ["report.md", "evidence_bundle.json", "research_trace_v3.json", "program_evaluation.json", "status.json",
              "spec.json", "v3_result.json", "v3_final.json", "harness.log"]
 
@@ -64,9 +70,11 @@ def _atomic(path: Path, text: str):
 
 
 def _scratch(name: str, base: str) -> Path:
+    """A fresh folder per run. On the platform /tmp and /work are new for every container; locally a shared
+    /tmp (e.g. C:\\tmp on Windows) would otherwise carry one run's exposure registry into the next."""
     root = Path(base)
     if root.is_dir() and os.access(root, os.W_OK):
-        return root / name
+        return Path(tempfile.mkdtemp(prefix=f"{name}_", dir=root))
     return Path(tempfile.mkdtemp(prefix=f"mlh3_{name}_"))
 
 
@@ -129,7 +137,8 @@ def apply_platform_policy(raw: dict, mode: str) -> list[str]:
         if isinstance(cfg, dict) and str(cfg.get("backend", "")).lower() == "none":
             roles[tier] = {"backend": "none"}   # a role may be switched off (e.g. the no-critic ablation)
         else:
-            notes.append(f"program.roles.{tier} {cfg} ignored: every role runs on the tier-{PLAN_TIER} connection")
+            notes.append(f"program.roles.{tier} {cfg} ignored: roles run on the platform connections (lead roles "
+                         f"at the lead_tier input, the others at tier {PLAN_TIER})")
     unknown = sorted(set(roles) - set(ROLE_TIERS))
     if unknown:
         raise InputError(f"unknown program.roles entries {unknown}; use {ROLE_TIERS}")
@@ -230,8 +239,28 @@ def _summary(bundle: dict) -> dict:
             "role_calls": len(calls), "role_tokens": tokens,
             "role_cost_usd_known": sum(float(e.get("cost_usd") or 0) for e in calls),
             "role_plan_tiers": sorted({str(e.get("plan_tier")) for e in calls}),
+            "role_calls_by_tier": _calls_by_tier(calls),
             "fallbacks": {r: sum(1 for e in events if e.get("fallback_reason") == r)
                           for r in sorted({e.get("fallback_reason") for e in events if e.get("fallback_reason")})}}
+
+
+def _calls_by_tier(calls: list[dict]) -> dict:
+    """{role tier: {plan tier the call ran at: number of calls}}, e.g. {"critic": {"astra": 3}}."""
+    table: dict = {}
+    for e in calls:
+        row = table.setdefault(str(e.get("tier")), {})
+        row[str(e.get("plan_tier"))] = row.get(str(e.get("plan_tier")), 0) + 1
+    return dict(sorted(table.items()))
+
+
+def _lead_inputs(inputs: dict) -> tuple[str, str]:
+    lead = inputs.get("lead_tier") or LEAD_TIER
+    if lead not in LEAD_TIERS:
+        raise InputError(f"lead_tier must be one of {list(LEAD_TIERS)}")
+    conn = inputs.get("astra_connection") or "auto"
+    if not isinstance(conn, str) or not conn.strip() or len(conn) > 128:
+        raise InputError('astra_connection must be an account alias or "auto"')
+    return lead, conn.strip()
 
 
 def main(gpu: bool = False) -> int:
@@ -252,6 +281,7 @@ def main(gpu: bool = False) -> int:
         if mode == "platform" and not os.environ.get("AGENT_PROVIDER"):
             raise InputError("llm platform needs a model connection: pick a sol connection at launch, or set "
                              "llm to none for the offline policy")
+        lead_tier, astra_connection = _lead_inputs(inputs)
         notes = apply_platform_policy(raw, mode)
         gpu_runner = None
         if gpu:
@@ -270,12 +300,26 @@ def main(gpu: bool = False) -> int:
         return 2
     tier = (os.environ.get("AGENT_PLAN_TIER") or "").strip().lower()
     if mode == "platform" and tier and tier != PLAN_TIER:
-        msg = (f"every role of this agent runs at plan tier {PLAN_TIER!r}; the selected connection is on tier "
+        msg = (f"this run's own connection must be on plan tier {PLAN_TIER!r} (researchers and specialists use it; "
+               f"the orchestrator and critic reach astra through subagents); the selected connection is on tier "
                f"{tier!r}. Pick a sol connection (or Automatic with a sol plan available).")
         log(f"tier policy: {msg}")
         _atomic(out / "result.json", json.dumps({"status": "tier_refused", "error": msg, "required_tier": PLAN_TIER},
                                                 indent=2))
         return 3
+    roles_off = set(spec.program.get("roles", {}))
+    role_llms, astra = {}, None
+    if mode == "platform" and lead_tier == "astra":
+        import astra_swarm
+        import platform_swarm
+        from mlharness.llm import make_llm
+        role_llms, astra, astra_note = astra_swarm.make_astra_backends(
+            platform_swarm, _scratch("mlh_astra", "/tmp"), make_llm(spec.llm), roles_off,
+            connection=astra_connection, timeout=float(spec.llm.get("timeout", 900)), log=log)
+        notes.append(astra_note)
+    elif mode == "platform":
+        notes.append("lead_tier sol: the orchestrator and critic run on the sol connection like every other role")
+    lead_live = "astra" if role_llms else PLAN_TIER
     for n in notes:
         log(f"platform policy: {n}")
     budget = inputs.get("time_budget_seconds")
@@ -285,7 +329,8 @@ def main(gpu: bool = False) -> int:
     spec.budget["wall_seconds"] = int(max(120, min(float(spec.budget["wall_seconds"]), cap)))
     n_mem, n_pkg = _seed_state(state, inputs)
     log(f"V3 research harness | preset {preset_name or '(custom spec)'} | {spec.name} | llm {spec.llm.get('backend')} "
-        f"| all roles at tier {PLAN_TIER} | workers {spec.hardware['workers']} x {spec.hardware['threads_per_worker']} "
+        f"| orchestrator/critic at tier {lead_live if mode == 'platform' else '-'}, other roles at "
+        f"{PLAN_TIER if mode == 'platform' else '-'} | workers {spec.hardware['workers']} x {spec.hardware['threads_per_worker']} "
         f"threads | GPU subagents {'on' if gpu_runner else 'off'} | literature "
         f"{'on' if spec.literature.get('enabled') else 'off'} "
         f"| wall budget {spec.budget['wall_seconds']}s | seeded memory {n_mem}, packages {n_pkg}")
@@ -296,7 +341,8 @@ def main(gpu: bool = False) -> int:
         shutil.rmtree(run_dir)
     error, handoff, sched = None, False, None
     try:
-        sched = ResearchSchedulerV3(spec, run_dir, resume=False, verbose=True, remote=gpu_runner)
+        sched = ResearchSchedulerV3(spec, run_dir, resume=False, verbose=True, remote=gpu_runner,
+                                    role_llms=role_llms)
 
         def stop_check():
             nonlocal handoff
@@ -320,14 +366,25 @@ def main(gpu: bool = False) -> int:
     written = _copy_outputs(run_dir, state, out) if run_dir.exists() else []
     bundle_path = run_dir / "evidence_bundle.json"
     bundle = json.loads(bundle_path.read_text(encoding="utf-8")) if bundle_path.exists() else {}
-    tier_policy = {"plan_tier": PLAN_TIER, "roles": {t: PLAN_TIER if t not in spec.program.get("roles", {})
-                                                     else "off" for t in ROLE_TIERS},
+    def role_route(t):
+        if t in roles_off:
+            return "off"
+        if mode != "platform":
+            return "offline"
+        return "astra" if t in role_llms else PLAN_TIER
+
+    tier_policy = {"plan_tier": PLAN_TIER, "lead_tier": lead_tier if mode == "platform" else None,
+                   "roles": {t: role_route(t) for t in ROLE_TIERS},
                    "connection": f"{os.environ.get('AGENT_PROVIDER') or 'none'}"
                                  f"{' (' + os.environ['AGENT_MODEL'] + ')' if os.environ.get('AGENT_MODEL') else ''}",
-                   "note": "no astra tier; escalation re-asks the same sol connection"}
+                   "astra_connection": astra_connection if role_llms else None,
+                   "note": ("orchestrator and critic calls run on astra subagents (falling back to sol when astra "
+                            "is unavailable); researchers and specialists use the sol connection"
+                            if role_llms else "every role uses the run's own connection")}
     result = {"status": "handoff" if handoff else ("error" if error else "ok"), "preset": preset_name,
               "spec_name": spec.name, "llm": mode, "gpu_agent": gpu, "platform_notes": notes, "tier_policy": tier_policy,
               "literature": bool(spec.literature.get("enabled")),
+              "tier_routing": astra.summary() if astra else None,
               "gpu_subagents": {"enabled": gpu_runner is not None,
                                 "disabled_after_errors": bool(gpu_runner and gpu_runner.disabled),
                                 "last_error": gpu_runner.last_error if gpu_runner else None,
@@ -341,12 +398,18 @@ def main(gpu: bool = False) -> int:
         platform_usage.write_handoff(
             f"The plan reached its usage threshold. The V3 program stopped before its next action. {produced}",
             completed=[f"study {sid} complete" for sid in done] or ["no study completed"],
-            next_steps=["start a new run on a sol plan with remaining usage",
+            next_steps=["start a new run on a sol plan with remaining usage (and an astra plan for the lead roles)",
                         "register the open questions as program.studies in the spec input to continue them",
                         "pass memory.jsonl / method_packages.jsonl lines back as memory_records / method_packages"],
             state={"preset": preset_name, "completed_studies": done, "stop_reason": result.get("stop_reason")})
     _atomic(out / "result.json", json.dumps(result, indent=2, default=str))
     log(f"role calls: {result['role_calls']}, tokens: {result['role_tokens']}, tiers: {result['role_plan_tiers'] or '-'}")
+    for role_tier, counts in result["role_calls_by_tier"].items():
+        log(f"  {role_tier}: " + ", ".join(f"{n} at {t}" for t, n in sorted(counts.items())))
+    if astra:
+        s = astra.summary()
+        log(f"astra routing: {s['calls']} lead calls, by route {s['by_route']}"
+            + (f"; switched off: {s['disabled_reason']}" if s["disabled"] else ""))
     log(f"artifacts: {', '.join(result['artifacts'])}")
     progress(1.0)
     return 0 if handoff else (1 if error else 0)        # a handoff is a clean stop, even before any export

@@ -87,6 +87,10 @@ class RoleRouter:
                 if hasattr(response, "usage_record"):     # injected test doubles may return plain responses
                     rec.update({k: v for k, v in response.usage_record().items() if v is not None})
                 rec["response_model"] = response.model
+                # [agents/ml-research-v3] the tier the call actually ran at (an astra call may fall back to sol)
+                for key in ("plan_tier", "subagent", "astra_fallback"):
+                    if getattr(response, key, None):
+                        rec[key] = getattr(response, key)
                 value = extract_json(response.text)
                 if value is None:
                     rec["fallback_reason"] = "invalid_json"

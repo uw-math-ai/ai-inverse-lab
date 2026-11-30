@@ -1,8 +1,10 @@
-# ML research harness V3 with GPU subagents (all agents at tier sol)
+# ML research harness V3 with GPU subagents (orchestrator and critic at astra, others at sol)
 
 This is the GPU variant of [`ml-research-v3`](../ml-research-v3/README.md). It runs the same V3 harness with
-the same inputs, presets, outputs and tier policy: every agent role, including escalations, runs at plan
-tier `sol`, and other tiers are refused. `run.py` here calls `agents/ml-research-v3/run.py` with GPU
+the same inputs, presets, outputs and tier policy. The orchestrator and critic, with their escalations, run
+at plan tier `astra` on astra subagents, and the other roles run at `sol` on the run's connection (see
+[the tier policy](../ml-research-v3/README.md#tier-policy-orchestrator-and-critic-at-astra-other-roles-at-sol)).
+The run's own connection must be on tier `sol`. `run.py` here calls `agents/ml-research-v3/run.py` with GPU
 subagents turned on. The harness code lives in `agents/ml-research-v3/mlharness`.
 
 ## How the GPU is used
@@ -42,7 +44,8 @@ agent's own CPUs.
 ## Use
 
 - **Server:** a CPU server, preferably **doppio** for the ablation presets. Under **Subagents** on the
-  launch form, tick **americano** ("2 GPUs · GPU subagents only").
+  launch form, tick **americano** ("2 GPUs · GPU subagents only") and an **astra account** for the
+  orchestrator and critic.
 - **Inputs:** the same as `ml-research-v3`. With `llm: platform`, researchers can propose `torch_mlp` arms
   themselves. For a no-cost check of the GPU path, use the registered torch-versus-ridge study in
   [`../ml-research-v3/inputs/gpu-torch-study-offline.json`](../ml-research-v3/inputs/gpu-torch-study-offline.json).
@@ -53,10 +56,10 @@ agent's own CPUs.
   ```
 - **Manifest:** like `ml-research-v3`: image `research-agent-runtime:v1`, network `internet`, connection
   `optional`, providers `claude`/`codex`/`openrouter`/`openai`, tier `sol`, no CPU cap, 2,048 MiB, 4 h.
-  It adds `"swarm": {"max_children": 2, "max_total": 200}`. There is no `gpus` field, because no Docker
+  Its `"swarm": {"max_children": 4, "max_total": 400}` covers both the GPU jobs and the astra calls. There is no `gpus` field, because no Docker
   GPU worker exists for whole agents.
-- **Charges:** model charges apply with `llm: platform`, and there are none with `llm: none`. GPU
-  subagents make no model calls.
+- **Charges:** model charges apply with `llm: platform`: orchestrator and critic calls go to the astra plan, the
+  rest to the sol plan. There are none with `llm: none`. GPU subagents make no model calls.
 - **Datasets:** none.
 - **Dependencies:**
   - parent: `research-agent-runtime:v1`, `agents/shared/platform_usage.py` and
