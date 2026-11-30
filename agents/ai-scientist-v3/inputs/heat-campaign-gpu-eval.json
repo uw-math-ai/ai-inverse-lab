@@ -1,0 +1,1 @@
+{"task": "heat_inverse", "evaluation_device": "gpu", "max_idea_cycles": 12, "workers": 3, "num_replications": 5, "final_seeds": 5, "time_budget_seconds": 43200}

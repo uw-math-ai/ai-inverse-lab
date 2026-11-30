@@ -1,0 +1,1 @@
+{"task": "heat_inverse", "max_idea_cycles": 4, "workers": 2, "num_replications": 3, "final_seeds": 3, "max_ablations": 2, "max_posthoc_analyses": 1, "paper_review_rounds": 1, "time_budget_seconds": 14400}

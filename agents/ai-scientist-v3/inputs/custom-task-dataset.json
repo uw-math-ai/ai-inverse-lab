@@ -1,0 +1,1 @@
+{"task_dataset": "my-task-dataset/heat-variant", "task_name": "heat_variant", "max_idea_cycles": 6, "workers": 2, "research_instructions": "Prefer methods with a clear regularization-theoretic justification."}

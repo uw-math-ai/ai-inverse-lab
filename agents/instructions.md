@@ -13,11 +13,13 @@ What an agent can use, and the manifest setting that enables each feature:
 | Input form generated from a JSON Schema | `inputs_schema` | 2 |
 | Live logs, progress bar, downloadable artifacts | always on | 3 |
 | Model providers: Codex, Claude Code, OpenRouter, OpenAI API | `connection`, `network`, `providers` | 5 |
+| Internet access (web APIs, papers, packages, datasets) | `"network": "internet"` | 5 |
 | Automatic choice of the cheapest suitable plan | `tier` | 6 |
 | Usage reporting and handoff notes when a plan runs low | always on, via `agents/shared/platform_usage.py` | 6 |
 | Shared datasets from the lab OneDrive folder, mounted read-only | `datasets` | 7 |
 | Subagents: up to 20 child containers on other servers and accounts | `swarm`, via `agents/shared/platform_swarm.py` | 8 |
 | Running on an AMATH worker server instead of the VPS | chosen by the researcher at launch | 9 |
+| NVIDIA GPUs (americano): run GPU code your agent writes, such as model training | `swarm` plus `platform_swarm.gpu_run` | 8 |
 
 ## 1. Repository layout
 
@@ -85,29 +87,30 @@ A complete starting manifest for an agent with no model calls (`agents/test-agen
 }
 ```
 
-Use strict JSON: no comments, trailing commas, duplicate keys or unknown fields (an unknown field such as `"gpu"` invalidates the manifest). Types are strict too: write `"timeout_seconds": 180`, not `"180"`. A manifest is at most 16 KiB.
+Use strict JSON: no comments, trailing commas, duplicate keys or unknown fields (an unknown field such as `"gpu"` instead of `"gpus"` invalidates the manifest). Types are strict too: write `"timeout_seconds": 180`, not `"180"`. A manifest is at most 16 KiB.
 
 | Field | Required | Contract |
 | --- | --- | --- |
 | `version` | yes | Exactly `1`. |
 | `name` | yes | Display name, 1–100 characters. |
 | `description` | no | Up to 2,000 characters. Say what the agent does and whether it incurs model charges. |
-| `image` | yes | An operator-approved image already present on the worker. Use `research-agent-runtime:v1` (section 4). |
+| `image` | yes | An operator-approved image already present on the worker: `research-agent-runtime:v1`, or `research-agent-runtime-gpu:v1` for GPU agents (section 4). |
 | `command` | yes | Argv array, 1–32 items, such as `["python", "run.py"]`. No shell: pipes, `&&` and `$VAR` do not work inside an argument. |
 | `inputs_schema` | no | Inline JSON Schema (2020-12) with root `"type": "object"`, at most 16 KiB and 20 levels deep. `$ref` and `$dynamicRef` are rejected. Default: an object with no inputs. |
 | `connection` | no | `"none"` (default), `"optional"` or `"required"`: whether the run takes a provider credential (section 5). |
-| `network` | no | `"none"` (default), `"provider"` or the legacy `"openai"` (section 5). `"provider"` requires `"connection": "required"`. |
+| `network` | no | `"none"` (default), `"internet"`, `"provider"` or the legacy `"openai"` (section 5). `"internet"` reaches any public website and also the model providers. `"provider"` requires `"connection": "required"`. |
 | `providers` | no | 1–4 of `"openai"`, `"codex"`, `"claude"`, `"openrouter"`. Restricts which saved credentials can be chosen. Omit to accept any compatible one. |
 | `tier` | no | Plan tier the model router must satisfy, currently `"sol"` or `"astra"` (section 6). |
 | `timeout_seconds` | no | Integer, 1–86,400. Default 3,600. |
-| `cpu` | no | Number, 0.1–4. Default 1. |
+| `cpu` | no | Number, 0.1–256. Omit it (recommended) to let the job use every CPU core on its server. Set it only to cap the job deliberately. |
 | `memory_mb` | no | Integer, 128–4,096. Default 512. |
+| `gpus` | no | Integer, 0–8. Default 0. GPUs for the whole agent. This needs a Docker GPU worker, and **none exists yet**. To use americano's GPUs now, leave `gpus` out and send GPU code to a GPU subagent (section 8). |
 | `datasets` | no | Up to 16 unique dataset folder names to mount read-only (section 7). Default: none. |
 | `swarm` | no | `{"max_children": 1–20, "max_total": 1–500}` lets the agent start subagents (section 8). Absent means no subagents. |
 
 Notes:
 
-- The worker caps resources below the manifest values, by default at **2 CPUs and 2,048 MiB** per job. The VPS itself has only 1 CPU and 2 GB, and runs at most 2 jobs at once. Declare modest values and run heavy work on an AMATH worker server (section 9).
+- Jobs have **no CPU cap** unless the manifest sets `cpu`: they can use every core of the server they run on (24 on americano). They run at a slightly lower scheduling priority than the website itself, which only matters when the CPU is busy. Memory is still capped at **2,048 MiB** per job by default, whatever the manifest says. The VPS has only 1 CPU and 2 GB and runs at most 2 jobs at once, so run heavy work on an AMATH worker server (section 9).
 - Inputs must be finite JSON, at most 64 KiB, and pass the schema before the run is queued. Use `"additionalProperties": false` to reject unexpected inputs.
 - Schema `default` values are **not** inserted into the input file. Apply defaults in your code (`inputs.get("seconds", 3)`).
 - `title` and `description` on each property label the website's form.
@@ -176,7 +179,7 @@ Further variables appear for provider credentials (section 5), plan tiers (6), d
 - Write reports, plots and structured results under `AGENT_OUTPUT_DIR`. Files elsewhere are not collected. Write regular files with ordinary names: no symlinks, and no credentials in contents or filenames.
 - Log to stdout/stderr with `flush=True`. A line that is exactly a JSON object like `{"progress": 0.5}` (a number from 0 to 1) sets the progress bar.
 - Exit 0 on success and nonzero on failure. Do not hide a failed task behind exit code 0.
-- Jobs have no host filesystem, Docker socket, website database, GitHub credential or internet access. They keep running after the researcher closes the browser. A researcher can cancel a run at any time, which kills the container immediately.
+- Jobs have no host filesystem, Docker socket, website database or GitHub credential. They reach the internet only with `"network": "internet"` (section 5). They keep running after the researcher closes the browser. A researcher can cancel a run at any time, which kills the container immediately.
 
 ### Shared code
 
@@ -197,17 +200,29 @@ Do not add any path outside `agents/`.
 
 ## 4. Runtime image and dependencies
 
-The only approved image is **`research-agent-runtime:v1`**. It contains:
+There are two approved images.
+
+**`research-agent-runtime:v1`** (the default, on the VPS and every worker server) contains:
 
 - Python 3.12 and its standard library;
+- NumPy 2.5.4, SciPy 1.18.1, scikit-learn 1.9.1 (with joblib and threadpoolctl) and PyYAML 6.0.3;
 - the `codex` CLI (OpenAI Codex, pinned 0.169.0) and the `claude` CLI (Claude Code, pinned 2.1.326);
 - `rg` (ripgrep).
 
-It does **not** include NumPy, SciPy, PyTorch, the OpenAI or Anthropic Python SDKs, or Node.js for your own scripts. A `requirements.txt`, `pyproject.toml` or Dockerfile next to an agent is not installed or built. `pip install` during a job fails, because there is no internet access.
+**`research-agent-runtime-gpu:v1`** (GPU servers only, currently americano) contains Python 3.12, the same NumPy/SciPy/scikit-learn/PyYAML, and PyTorch 2.14.1 built for CUDA 12.6. On americano it has no `codex`/`claude` CLIs, because GPU jobs there have no network. GPU subagents (section 8) run on it automatically. In GPU code:
 
-For more packages, the website operator must build a new runtime image, load it on the VPS and every worker server, and add it to `APPROVED_IMAGES`. Only then can a manifest name it. Until then, write standard-library code, and document any needed dependencies in the agent's README for the operator. A manifest naming an unapproved image breaks the whole catalog refresh.
+```python
+import torch
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # keep a CPU fallback for local tests
+```
 
-Bundle small inputs inside `agents/`, take them as JSON inputs, or use shared datasets (section 7). External websites, GitHub, package registries and other APIs cannot be reached.
+Inside a GPU job, the assigned GPUs appear as CUDA devices `0..N-1`, and `AGENT_GPUS` holds N. Each GPU job gets whole GPUs to itself. Without a `cpu` cap, NumPy, scikit-learn and PyTorch use every core. If you do set `cpu`, `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` are set to it.
+
+Neither image includes pandas, matplotlib, the OpenAI or Anthropic Python SDKs, or Node.js for your own scripts. A `requirements.txt`, `pyproject.toml` or Dockerfile next to an agent is not installed or built. With `"network": "internet"`, a job can download files, model weights and packages, but the root filesystem is read-only and the only writable scratch is `/work` and `/tmp`, 64 MiB each and in memory. So `pip install --target /work/pkgs <small-package>` works for small pure-Python packages only, and large downloads must be streamed or processed in chunks. Ask the operator to add any package you need regularly to the image instead.
+
+For more packages, the website operator must rebuild the runtime image, load it on the VPS and every worker server, and list it in `APPROVED_IMAGES`. Only then can a manifest name it. Until then, use what the images contain, and document any other dependencies in the agent's README for the operator. A manifest naming an unapproved image breaks the whole catalog refresh.
+
+Bundle small inputs inside `agents/`, take them as JSON inputs, or use shared datasets (section 7). External websites, GitHub, package registries and other APIs are reachable only with `"network": "internet"` (section 5).
 
 ## 5. Model providers
 
@@ -225,7 +240,8 @@ A researcher saves provider credentials ("connections") on the website and picks
 | Goal | `connection` | `network` | Notes |
 | --- | --- | --- | --- |
 | No model calls | `"none"` | `"none"` | Default. |
-| Codex CLI, Claude Code CLI, OpenRouter, or the OpenAI API over HTTPS | `"required"` | `"provider"` | Recommended. Add `providers` to restrict the choice. |
+| Codex CLI, Claude Code CLI, OpenRouter, or the OpenAI API over HTTPS | `"required"` | `"provider"` | Recommended when the agent needs nothing but the model. Add `providers` to restrict the choice. |
+| Internet access, with or without a model provider (web search APIs, arXiv, GitHub, package and dataset downloads) | `"none"`, `"optional"` or `"required"` | `"internet"` | Reaches any public host, including the providers above, so model calls work too. |
 | OpenAI API key through the plain-HTTP gateway | `"required"` | `"openai"` | Legacy. Only `openai` API-key connections qualify. |
 | Swarm parent with no model calls of its own, whose subagents reuse the chosen account | `"optional"` | `"none"` | The credential variables are set, but the parent cannot reach the provider. |
 
@@ -238,7 +254,25 @@ Example for an agent that works with any of the three CLI-style providers:
 "tier": "sol"
 ```
 
-On the `provider` network, the job gets `HTTPS_PROXY`/`HTTP_PROXY` set to a gateway that reaches **only the selected provider's hosts**. Python's `urllib.request`, `codex` and `claude` use the proxy automatically. A Codex sign-in file (`auth.json`) works only on the `provider` network.
+On the `provider` network, the job gets `HTTPS_PROXY`/`HTTP_PROXY` set to a gateway that reaches **only the selected provider's hosts**. Python's `urllib.request`, `codex` and `claude` use the proxy automatically. A Codex sign-in file (`auth.json`) works only on the `provider` and `internet` networks.
+
+### Internet access (`"network": "internet"`)
+
+The job gets `HTTPS_PROXY`/`HTTP_PROXY` (and lowercase variants) set to `http://egress:8080`, an internet gateway that connects to **any public host and port** except SMTP (25), and forwards plain `http://` requests too. Python's `urllib.request` and `requests`, `pip`, `git` over HTTPS, `curl`, `codex` and `claude` all use the proxy automatically:
+
+```python
+import json, urllib.request
+with urllib.request.urlopen("https://export.arxiv.org/api/query?search_query=all:inverse+problems&max_results=5", timeout=60) as response:
+    feed = response.read().decode()
+```
+
+Rules and limits:
+
+- Always go through the proxy. The job has no direct route out and cannot resolve external hostnames itself. The gateway resolves them, so clients that pass the hostname to the proxy (all of those above) work. Code that calls `socket.getaddrinfo` or opens raw sockets does not. Neither do SSH, FTP or other non-HTTP protocols, so use HTTPS URLs (for example `https://github.com/...` rather than `git@github.com:...`).
+- Private, university-LAN, loopback, Tailscale and cloud-metadata addresses are always refused. A job cannot reach the VPS, the worker server it runs on, or other lab machines, even by IP address.
+- Each tunnel is closed after 6 hours.
+- Downloads land in 64 MiB in-memory scratch (section 3). Stream large files, or use shared datasets (section 7) for big inputs.
+- An internet job can send anything it reads, including its provider credential, to any website. Never print, log or upload credentials, and only fetch from sources you trust. Treat downloaded content as untrusted input, and never execute it without review.
 
 ### Variables injected with a credential
 
@@ -417,13 +451,57 @@ Rules and behavior:
 - **Wait for subagents before the parent exits.** When the parent ends, its queued subagents are cancelled and running ones are stopped.
 - Each finished child's folder `/swarm/results/<id>/` holds `output/`, `run.log` and `result.json`. `result.json` is written last. It contains status, error, server, account, provider, model, commit, image, usage, inputs, command, and each artifact's path, size and SHA-256. Copy what you want to keep into the parent's `/output`.
 - Inside a subagent, `AGENT_SWARM_CHILD_ID` and `AGENT_PARENT_RUN_ID` are set, plus `AGENT_PARENT_FILES_DIR` when files were handed over. `swarm.child_id()` and `swarm.parent_files()` read them. One script can act as both parent and child by branching on `swarm.child_id()`.
-- Plan resources: 20 children at 1 CPU and 512 MiB each need 20 CPUs and 10 GiB. Send children to AMATH workers, not the VPS.
+- Plan resources: children have no CPU cap by default, so 20 children on one server share all of its cores, and at 512 MiB each they need 10 GiB of memory. Pass `cpu=` to `spawn` to cap a child. Send children to AMATH workers, not the VPS.
 
 The platform's swarm demo (`examples/agents/swarm-demo/` in the platform repository) is a complete orchestrator that spreads shards over servers and accounts and gathers their results.
+
+### GPU subagents: run GPU code from a CPU agent
+
+Agents run on CPU servers (the VPS or doppio). When an agent writes code that needs a GPU, such as training a model, it hands that code to a **GPU subagent**. The subagent runs on americano's TITAN RTX GPUs (24 GiB each), and the agent gets the outputs back. This works today, even though americano's Docker is too old to run whole agents.
+
+Manifest of the CPU agent: add a `swarm` section, and use `"network": "internet"` or `"provider"` as needed for the agent itself:
+
+```json
+"network": "internet",
+"connection": "required",
+"swarm": { "max_children": 2, "max_total": 50 }
+```
+
+At launch, the researcher ticks **americano** (shown as "2 GPUs · GPU subagents only") under **Subagents**. Then, in the agent:
+
+```python
+import json, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "shared"))
+import platform_swarm as swarm
+
+folder = Path("/work/train-1"); folder.mkdir(parents=True, exist_ok=True)
+(folder / "train.py").write_text(training_code)          # code the agent wrote
+(folder / "config.json").write_text(json.dumps({"epochs": 20, "lr": 1e-3}))
+
+job = swarm.gpu_run("train-1", folder, "train.py", timeout_seconds=3600)
+print(job["status"], job.get("error"), job.get("log_tail"), flush=True)
+if job["status"] == "succeeded":
+    metrics = json.loads((job["output_dir"] / "metrics.json").read_text())
+```
+
+`gpu_run(child_id, folder, command, *, gpus=1, inputs=None, server=None, timeout_seconds=None, memory_mb=None, datasets=None, wait_timeout=None)` spawns the subagent, waits for it and returns its final status. That includes `status` (`succeeded`, `failed`, `cancelled` or `rejected`), `error`, `log_tail`, `output_dir` (a `Path` to the job's `/output` files) and `result` (result.json with artifact sizes and SHA-256 hashes). Pass a script name such as `"train.py"` (run as `python /run/parent-files/train.py`) or a full argv list. For several GPU jobs at once, call `swarm.spawn("train-2", command=[...], files=folder, gpus=1)` for each, then `swarm.wait([...])`. Each job gets a whole GPU of its own, and extra jobs wait for a free one. `swarm.gpu_servers()` lists the approved GPU servers.
+
+Write the GPU script for this environment:
+
+- The folder appears read-only at `/run/parent-files` (64 MiB and 2,000 files at most). Read inputs from there (for example `Path(__file__).parent / "config.json"`), or pass a small JSON `inputs=` (read from `AGENT_INPUT_PATH`).
+- The job starts in `/work`, a writable on-disk scratch folder with no 64 MiB limit, for checkpoints and temporary files. It is deleted afterwards. `/tmp` is 1 GiB in memory.
+- Write results to `/output`: metrics, plots and small models, within the normal limits of 50 MiB and 100 files. They come back in `job["output_dir"]`; copy what you keep into the parent's `AGENT_OUTPUT_DIR`.
+- Use `torch.device("cuda")`. The assigned GPU is CUDA device 0, and `AGENT_GPUS` holds the count. Print `{"progress": x}` lines; they appear in the child's status.
+- **No network and no provider credential.** The GPU job cannot download data, packages or weights, or call a model. Do that in the parent, which can use `"network": "internet"`, and hand the files over in the folder. Shared datasets are passed through with `datasets=`.
+- Available packages: those in `research-agent-runtime-gpu:v1` (section 4). Host memory is capped at 2,048 MiB by default, which was enough for a 20k-sample MLP training test. Ask the operator to raise it for large data loaders.
+- Exit nonzero on failure, so the parent sees `failed` and the log tail.
 
 ## 9. Where runs execute
 
 The researcher chooses the execution server at launch: the VPS (default) or a registered AMATH Docker worker such as **doppio**. Agent code does not choose, except for subagents (section 8). The same container, paths and environment apply on every server, so do not hard-code hostnames or assume host software. The VPS is small (1 CPU, 2 GB, 2 jobs at once), so put CPU-heavy, memory-heavy or large-dataset work on a worker server, and say so in the README.
+
+**GPUs.** **americano** (2× TITAN RTX, 24 GiB each) is a *GPU-only* server. It runs GPU subagents only (section 8), with no network or credentials, and the website refuses to launch normal agents on it. Run the agent on the VPS or doppio, and send its GPU code to americano with `platform_swarm.gpu_run`. If an administrator later upgrades americano's Docker, whole agents with `"gpus"` can run there too.
 
 ## 10. Limits
 
@@ -436,7 +514,7 @@ The researcher chooses the execution server at launch: the VPS (default) or a re
 | Logs per run | 1 MiB (redacted) |
 | Artifacts per run | 50 MiB and 100 files |
 | Scratch (`/work`, `/tmp`) | 64 MiB each |
-| CPU and memory | 2 CPUs and 2,048 MiB per job by default, whatever the manifest says |
+| CPU and memory | No CPU cap (every core of the server) unless the manifest sets `cpu`; 2,048 MiB of memory per job by default, whatever the manifest says |
 | Datasets per run | 4 GiB |
 | Subagents | 20 at once per parent; 1 GiB of child results delivered per parent |
 
@@ -456,7 +534,7 @@ Operators can change these values. Keep generated results, large datasets (use s
 
    On Windows PowerShell, set the variables with `$env:AGENT_INPUT_PATH = "..."`.
 4. Success produces readable logs, progress lines and regular files in the output folder. Invalid input or failed work exits nonzero.
-5. The code uses only Python 3.12's standard library plus the `codex`/`claude` CLIs, unless the operator has approved a richer image. A pass in a richer local environment proves nothing.
+5. The code uses only Python 3.12's standard library, NumPy, SciPy, scikit-learn, PyYAML and the `codex`/`claude` CLIs, plus PyTorch in GPU subagent code. GPU code keeps a CPU fallback (`"cuda" if torch.cuda.is_available() else "cpu"`), so it can be smoke-tested locally. A pass in a richer local environment proves nothing.
 6. Tests make no paid model requests unless the user explicitly asks for one.
 7. Each agent folder has a short README covering purpose, inputs, sample input JSON, outputs, required connection/provider/tier, datasets, swarm use, recommended server, dependencies and whether it incurs charges.
 

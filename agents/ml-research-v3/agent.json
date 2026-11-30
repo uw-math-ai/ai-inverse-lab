@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "ML research harness V3 (all agents tier sol)",
+  "description": "The lab's V3 automated ML research harness (mlharness, pipeline v3): an orchestrator, dynamically spawned researchers, an independent critic and bounded specialists run a registered-study research program on a simulated inverse problem. Studies have matched arms, typed claims, paired-bootstrap uncertainty and critic objections; the best executed arm is exported, certified (repeat/reload/partition) and evaluated once on the held-out split. Every agent role, including escalations, runs at plan tier sol on the run's connection (no astra tier). With llm=platform it incurs model charges or uses subscription limits (one call per role decision, capped by budget.llm_calls); llm=none runs the V3 offline policy with no model calls. Internet access is used for model calls and TheoremSearch literature queries. CPU only; ml-research-v3-gpu adds torch arms on GPU subagents. Recommended server: doppio.",
+  "image": "research-agent-runtime:v1",
+  "command": [
+    "python",
+    "run.py"
+  ],
+  "inputs_schema": {
+    "type": "object",
+    "properties": {
+      "preset": {
+        "type": "string",
+        "enum": [
+          "v3_example",
+          "heat_v3_smoke",
+          "heat_v3_ablation",
+          "heat_v3_ablation_offline"
+        ],
+        "title": "Preset",
+        "description": "v3_example: specs/v3_example.yaml (registered ridge study). heat_v3_smoke: the ablation's small live check. heat_v3_ablation: the V3 ablation benchmark, arm v3_full (TheoremSearch on). heat_v3_ablation_offline: the same, arm v3_offline. Default v3_example when no spec is given."
+      },
+      "llm": {
+        "type": "string",
+        "enum": [
+          "platform",
+          "none"
+        ],
+        "title": "Model use",
+        "description": "platform: every agent role calls the run's connection at tier sol; model charges apply and a connection is needed. none: V3 offline policy, no model calls, no connection needed. Default: platform when a connection is selected, else none."
+      },
+      "spec": {
+        "type": "object",
+        "title": "Research spec",
+        "description": "V3 spec fields (the layout of the harness's specs/*.yaml), deep-merged over the preset; a simulator given here replaces the preset's."
+      },
+      "spec_yaml": {
+        "type": "string",
+        "maxLength": 60000,
+        "title": "Research spec (YAML)",
+        "description": "The same as spec, as YAML text, e.g. a whole specs/*.yaml file. Give spec or spec_yaml, not both."
+      },
+      "time_budget_seconds": {
+        "type": "integer",
+        "minimum": 300,
+        "maximum": 14400,
+        "title": "Time budget",
+        "description": "Upper bound on the program's wall time in seconds (default: the spec's budget.wall_seconds, capped below the run timeout)."
+      },
+      "memory_records": {
+        "type": "array",
+        "maxItems": 500,
+        "items": {
+          "type": "object"
+        },
+        "title": "Memory records",
+        "description": "Lines of a previous run's memory.jsonl, to seed this run's research memory."
+      },
+      "method_packages": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+          "type": "object"
+        },
+        "title": "Method packages",
+        "description": "Lines of a previous run's method_packages.jsonl, usable as method_package study arms."
+      }
+    },
+    "additionalProperties": false
+  },
+  "connection": "optional",
+  "network": "internet",
+  "providers": [
+    "claude",
+    "codex",
+    "openrouter",
+    "openai"
+  ],
+  "tier": "sol",
+  "timeout_seconds": 14400,
+  "memory_mb": 2048
+}
