@@ -1,0 +1,21 @@
+{
+  "ideas": [
+    {
+      "idea_id": "mock_discrepancy_principle",
+      "title": "Discrepancy-principle regularization with a smoothness penalty",
+      "hypothesis": "Choosing the Tikhonov weight per instance from the known noise level, with a penalty that grows with mode number, should cut reconstruction error relative to a fixed weight.",
+      "implementation_plan": ["Add a smoothness-weighted diagonal penalty", "Choose lambda by Morozov's discrepancy principle over a log grid"],
+      "target_rubrics": [
+        {"id": "uses_discrepancy_principle", "description": "Lambda is chosen by the discrepancy principle", "type": "implementation",
+         "verification": {"type": "source_contains", "patterns": ["discrepancy_lambda(A, y, weights, problem[\"noise_std\"])"]}}
+      ],
+      "notes_for_agent": "offline mock idea",
+      "mock_program": "improved_program"
+    }
+  ],
+  "variants": [
+    {"variant_id": "ablation_no_smoothness_weights", "title": "Without the smoothness-weighted penalty", "kind": "ablation",
+     "hypothesis": "The mode-dependent penalty contributes to the gain", "target_components": ["weights"],
+     "mock_edit": {"file": "src/program.py", "find": "weights = (np.arange(1, N_MODES + 1) / N_MODES) ** 2 + 1e-3", "replace": "weights = np.ones(N_MODES)"}}
+  ]
+}

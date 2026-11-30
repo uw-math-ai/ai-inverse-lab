@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# local harness state (the original tests write here when MLH_STATE_DIR is unset)
+.cache/
+.research_memory/
+runs/

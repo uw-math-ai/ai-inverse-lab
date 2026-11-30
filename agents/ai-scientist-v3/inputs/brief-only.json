@@ -1,0 +1,1 @@
+{"task_brief": "# Goal\n- Recover a piecewise-constant signal of length 200 from a blurred, noisy measurement (Gaussian blur, known width, known noise level)\n- Score: mean over instances of max(0, 1 - relative L2 error)\n\n# Constraints\n- numpy and scipy only", "task_name": "deblur_1d", "max_idea_cycles": 4}

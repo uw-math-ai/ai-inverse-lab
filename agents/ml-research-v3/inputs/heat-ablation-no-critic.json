@@ -1,0 +1,1 @@
+{"preset": "heat_v3_ablation", "llm": "platform", "spec": {"program": {"roles": {"critic": {"backend": "none"}, "critic_escalated": {"backend": "none"}}}}}

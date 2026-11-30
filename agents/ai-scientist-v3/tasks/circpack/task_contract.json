@@ -1,0 +1,7 @@
+{
+  "objective": "maximize combined_score",
+  "interface": "solution() -> (centers (26, 2), radii (26,), sum_of_radii)",
+  "final_split": false,
+  "replication_seeds": false,
+  "notes": "Deterministic evaluator: the final evaluation is a once-only sealed re-run; replication seeds only capture candidate-side randomness."
+}

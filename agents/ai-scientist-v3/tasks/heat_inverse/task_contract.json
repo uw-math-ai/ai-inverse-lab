@@ -1,0 +1,7 @@
+{
+  "objective": "maximize combined_score",
+  "interface": "solve(problem: dict) -> np.ndarray of shape (101,)",
+  "final_split": true,
+  "replication_seeds": true,
+  "notes": "AGSCI_EVAL_SPLIT=final uses 48 held-out instances; AGSCI_SEED selects a disjoint instance set per replication."
+}

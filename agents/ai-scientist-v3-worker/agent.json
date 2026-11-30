@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "name": "AI Scientist v3: worker subagent (tier sol)",
+  "description": "Coding-agent worker started by the 'AI Scientist v3' orchestrator (ai-scientist-v3); not meant to be launched on its own. Each run implements one candidate program, ablation variant, post-hoc analysis or task draft with a headless Claude Code or Codex agent (OpenRouter/OpenAI connections use a file-returning fallback), then runs the sealed evaluator on it. Plan tier sol; provider-only network, so the coding agent cannot reach other websites. Incurs model charges or uses subscription limits.",
+  "image": "research-agent-runtime:v1",
+  "command": ["python", "worker.py"],
+  "inputs_schema": {
+    "type": "object",
+    "properties": {
+      "job_id": {"type": "string", "maxLength": 200, "title": "Job ID", "description": "Set by the orchestrator."}
+    },
+    "additionalProperties": false
+  },
+  "connection": "required",
+  "network": "provider",
+  "providers": ["claude", "codex", "openrouter", "openai"],
+  "tier": "sol",
+  "timeout_seconds": 14400,
+  "memory_mb": 2048
+}
