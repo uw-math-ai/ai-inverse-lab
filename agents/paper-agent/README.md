@@ -4,7 +4,7 @@ Generate an English manuscript from one completed ML Research Harness run. The a
 
 ## Launch on the research website
 
-Select a shared dataset containing the raw run files and an **OpenRouter** or **OpenAI API** connection with the **sol** tier or higher. For the lab's OpenRouter subscription, select **UW Math AI Lab Open Router Subscription**. The agent uses the connection's configured model, falling back to `openrouter/free` on OpenRouter if no model is set. Model charges may apply. The default VPS worker is sufficient for the tested runs. The agent uses Python's standard library and runs on one worker.
+Select a shared dataset containing the raw run files and a saved **Codex** or **OpenRouter** connection with the **sol** tier or higher. The agent uses the connection's configured model. With a blank model, Codex uses its CLI default and OpenRouter uses `openrouter/free`. Model charges may apply. The agent runs on one worker with Python's standard library and the website runtime's Codex CLI when selected.
 
 Enter the dataset name and, if needed, the path within it to the run. For a dataset named graph-demo with a subfolder named graph_fpt_weights_claude, the website input is:
 
@@ -24,10 +24,27 @@ For V2, evidence extraction and prompt preparation were checked on 17 archived h
 
 Download `paper.md` for the reader-facing manuscript, `outline.md` for the evidence-linked outline, and `run.json` for the generation and validation record.
 
+The agent inserts reported measurements, units and recorded decisions from the run evidence.
+It requests a correction for missing or inconsistent result evidence. Setup numbers and
+notation that it cannot match go into `run.json` under `warnings`, along with editorial
+issues such as heading changes. These warnings allow manuscript export and identify
+passages for a reader to check.
+
+For an optional scientific and readability review, select **Request an advisory manuscript
+review** on the website or pass `--llm-review` locally. It uses one additional call to
+the selected provider after the paper is saved. Read the notes under `review.notes` in
+`run.json`. If the reviewer fails, the paper still exports and the record gives the error.
+
+The writing guide aims for a detailed article when the evidence supports it.
+For `graph_fpt` runs, the prompt also receives the team's project background and
+the proposed absorption problem. Numerical claims come from the selected run.
+On completion, `run.json` reports an approximate prose word count.
+
 ## Debug locally
 
-From the repository root, start with an outline-only run on the same raw harness folder.
-Use a local OpenRouter API key. If `OPENROUTER_API_KEY` is unset, the terminal
+From the repository root, test the same raw harness folder. Use `--provider codex`
+with an existing local Codex CLI sign-in. For OpenRouter, use a local API key.
+If `OPENROUTER_API_KEY` is unset, the terminal
 prompts for it with input hidden. Use `--model` to match a model configured on
 the website. The default `openrouter/free` may route different requests to
 different models.

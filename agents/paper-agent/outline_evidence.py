@@ -78,10 +78,21 @@ def held_out_target(data, metric, value):
 def measurements(data, *, for_paper=False):
     entries = {}
 
+    # Record the measured split from the source itself, independently of headings
+    # or model wording. Token identity stays compatible with saved responses.
+    split_by_source = {reference(arm): "validation" for study in data["studies"]
+                       for arm in study["validation_arms"]}
+    test_fact = (data.get("final_model") or {}).get("held_out_metrics")
+    if test_fact:
+        split_by_source[reference(test_fact)] = "held-out"
+
     def add(text, *facts, table_field=None, **metadata):
         refs = list(dict.fromkeys(map(reference, facts)))
         identity = json.dumps([data["run_id"]["value"], refs, text]).encode()
         key = "E" + hashlib.sha256(identity).hexdigest()[:12]
+        splits = {split_by_source[ref] for ref in refs if ref in split_by_source}
+        if len(splits) == 1:
+            metadata["split"] = splits.pop()
         if for_paper and table_field is not None:
             metadata["table_field"] = table_field
         entries[key] = {"text": text, "sources": refs, **metadata}

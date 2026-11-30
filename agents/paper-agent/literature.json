@@ -23,8 +23,29 @@
   {
     "id": "blasten-walks",
     "title": "Inverse problems for discrete heat equations and random walks for a class of graphs",
-    "url": "https://arxiv.org/abs/2107.00494",
-    "note": "Under the Two-Points Condition, the authors establish recovery of graph structure and transition probabilities from distributions of first passing times on an observation set. Their result does not establish that the present simulator satisfies the assumptions.",
-    "attribution": "E. Blåsten, H. Isozaki, M. Lassas and J. Lu (2023 revision)."
+    "url": "https://doi.org/10.1137/21M1439936",
+    "note": "Section 1.2 defines the walk and the first positive passage time before stating the two inverse problems. For connected graphs under the Two-Points Condition and Condition 1.4 on the walk, Theorem 1.5 takes passage probabilities for all positive times and all ordered pairs in the observed subset. It recovers the graph and the weights c_xy up to a common scale, determining the transition matrix. Theorem 1.6 instead uses one trajectory with observable visit times and vertices in the subset and gives almost-sure recovery of the graph up to isometry and of the transition matrix. These data differ from finite empirical passage frequencies on a fixed topology. The common scale in Theorem 1.5 concerns their parameterization.",
+    "attribution": "E. Blåsten, H. Isozaki, M. Lassas and J. Lu (2023)."
+  },
+  {
+    "id": "salo-calderon",
+    "title": "Calderón problem: lecture notes",
+    "url": "https://users.jyu.fi/~salomi/lecturenotes/calderon_lectures.pdf",
+    "note": "An introduction to recovering a conductivity inside a continuum domain using boundary electrical measurements. It motivates inverse boundary problems and the distinction between uniqueness and recovery, with a different operator and observation model from the graph experiments.",
+    "attribution": "M. Salo (2008)."
+  },
+  {
+    "id": "gao-vertex-centrality",
+    "title": "Vertex centrality reconstruction in an inverse problem for information diffusion",
+    "url": "https://arxiv.org/html/2603.20710v1",
+    "note": "Uses the Boundary Control Method to reconstruct vertex measures from observed first-passage-time distributions. Its numerical study computes exact arrival probabilities by recursion, uses empirical Monte Carlo probabilities as input, and distinguishes discrepancy in the observation distribution from error in the reconstructed vertex measures. The reconstruction target is vertex centrality rather than edge weights or absorption potential.",
+    "attribution": "Y. Gao, S. Li and Y. Yang (2026)."
+  },
+  {
+    "id": "romera-paredes-funsearch",
+    "title": "Mathematical discoveries from program search with large language models",
+    "url": "https://doi.org/10.1038/s41586-023-06924-6",
+    "note": "FunSearch combines candidate-program generation by a language model with an executable evaluator in an evolutionary search. Use it as methodological context when discussing how candidate generation and computational evaluation complement each other.",
+    "attribution": "B. Romera-Paredes et al. (2024)."
   }
 ]

@@ -5,9 +5,11 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+from shutil import which
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -90,24 +92,47 @@ def generate_openrouter(prompt, *, env):
                   "response_id": result.get("id"), "finish_reason": reason}
 
 
-def generate_codex(prompt):
+def codex_executable(env):
+    executable = which("codex", path=env.get("PATH"))
+    if executable is None and sys.platform == "darwin":
+        bundled = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+        executable = which(bundled)
+    if executable is None:
+        raise RuntimeError("Codex CLI was not found. Install Codex CLI and make it available on PATH.")
+    return executable
+
+
+def generate_codex(prompt, *, model=MODEL, env=None):
     # An empty working directory keeps repository files out of the writing context.
-    with tempfile.TemporaryDirectory() as empty:
+    env = os.environ if env is None else env
+    executable = codex_executable(env)
+    work_root = "/work" if Path("/work").is_dir() else None
+    with tempfile.TemporaryDirectory(dir=work_root) as empty:
         command = [
-            "codex", "exec", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check",
-            "--sandbox", "read-only", "--cd", empty, "--model", MODEL,
-            "-c", 'model_reasoning_effort="medium"', "--json", "-",
+            executable, "-a", "never", "-c", 'web_search="disabled"', "--disable", "shell_tool",
+            "--disable", "view_image", "exec", "--ephemeral", "--ignore-user-config",
+            "--skip-git-repo-check", "--sandbox", "read-only",
+            "-c", 'model_reasoning_effort="medium"', "--json",
         ]
-        process = subprocess.run(command, input=prompt, capture_output=True,
-                                 text=True, timeout=300,
-                                 env={**os.environ, "CODEX_SQLITE_HOME": empty + "/state"})
+        if model:
+            command += ["--model", model]
+        child_env = {**env, "CODEX_SQLITE_HOME": empty + "/state"}
+        try:
+            process = subprocess.run([*command, "-"], input=prompt, capture_output=True,
+                                     text=True, encoding="utf-8", cwd=empty, env=child_env,
+                                     timeout=300, check=True)
+        except FileNotFoundError:
+            raise RuntimeError("Codex CLI is unavailable in this environment.") from None
+        except subprocess.TimeoutExpired:
+            raise RuntimeError("Codex CLI did not finish within 300 seconds.") from None
+        except subprocess.CalledProcessError as error:
+            raise RuntimeError(f"Codex CLI exited with code {error.returncode}.") from None
     messages = []
     usage = None
     for line in process.stdout.splitlines():
         event = json.loads(line)
-        if event["type"] in ("error", "turn.failed"):
-            detail = event.get("message") or event.get("error")
-            raise RuntimeError(str(detail))
+        if event["type"] == "turn.failed":
+            raise RuntimeError("Codex did not complete the generation turn.")
         if event["type"] == "item.completed":
             item = event["item"]
             if item["type"] == "agent_message":
@@ -116,9 +141,10 @@ def generate_codex(prompt):
                 raise RuntimeError(f"Unexpected item in text-only trial: {item['type']}")
         if event["type"] == "turn.completed":
             usage = event.get("usage", {})
-    if process.returncode or not messages or usage is None:
-        raise RuntimeError(f"Model call did not complete. {process.stderr[-1500:]}")
-    return messages[-1], {"usage": usage}
+    if not messages or not messages[-1].strip() or usage is None:
+        raise RuntimeError("Codex returned no completed draft.")
+    total = (usage.get("input_tokens") or 0) + (usage.get("output_tokens") or 0)
+    return messages[-1], {"usage": {**usage, "total_tokens": total}, "model_requested": model}
 
 
 def main():
@@ -158,7 +184,7 @@ def main():
     if source_draft is not None:
         record["source_draft_sha256"] = sha256(source_draft)
     if args.backend == "codex":
-        record["cli_version"] = subprocess.check_output(["codex", "--version"], text=True).strip()
+        record["cli_version"] = subprocess.check_output([codex_executable(os.environ), "--version"], text=True).strip()
     generate = generate_api if args.backend == "api" else generate_codex
     for name, prompt in prompts.items():
         print(f"Generating {name}...", flush=True)

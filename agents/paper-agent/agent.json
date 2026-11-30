@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Research paper from a harness run",
-  "description": "Turn one completed ML Research Harness run into an English research paper. Select a dataset with the run files. The agent drafts an outline around the research question, explains the main findings and their limits, and checks reported measurements against the run evidence. Download the Markdown paper, its evidence-linked outline, and the validation record. See the README for V1, V2, and V3 input details. Uses an OpenRouter or OpenAI API connection. Model charges may apply.",
+  "description": "Turn one completed ML Research Harness run into an English research paper. Select a dataset with the run files. The agent drafts an outline around the research question, explains the main findings and their limits, and checks reported measurements against the run evidence. Download the Markdown paper, its evidence-linked outline, and the validation record. See the README for V1, V2, and V3 input details. Supports Codex and OpenRouter connections. Model charges may apply.",
   "image": "research-agent-runtime:v1",
   "command": ["python", "website.py"],
   "inputs_schema": {
@@ -12,6 +12,12 @@
         "minLength": 1,
         "title": "Run folder within selected datasets",
         "description": "Enter the mounted dataset name, optionally followed by the subfolder containing the raw, complete harness run."
+      },
+      "llm_review": {
+        "type": "boolean",
+        "default": false,
+        "title": "Request an advisory manuscript review",
+        "description": "Make one additional model call to review scientific interpretation and readability. Review notes appear in run.json."
       }
     },
     "required": ["run_folder"],
@@ -19,7 +25,7 @@
   },
   "connection": "required",
   "network": "provider",
-  "providers": ["openai", "openrouter"],
+  "providers": ["codex", "openrouter"],
   "tier": "sol",
   "timeout_seconds": 1800
 }

@@ -1,7 +1,7 @@
 """Render evidence-backed comparison tables and review the reader-facing Results."""
 import re
 
-from outline import TOKEN, expand_measurements
+from outline import TOKEN, named_splits, section_roles
 from outline_evidence import method_label, numeric, reference
 
 
@@ -9,7 +9,9 @@ STYLE = """In Results let prose answer the scientific question. If exact arm val
 attach an optional "table" to a paragraph: its value is a list of at least two exact arm
 source references, also included in the paragraph's sources. Choose successful arms from
 the same study, validation seed and fidelity. For a V1 run with baseline_validation and
-a final validation_selection_score, those two exact sources may form a validation comparison. The renderer supplies names, numeric cells,
+a final validation_selection_score, put those two exact sources in a table in the
+validation results so the reader can see the baseline and selection estimate together.
+The renderer supplies names, numeric cells,
 units and caption. Do not type a Markdown table. When using a table, use the shorter
 relative comparison token in prose; leave the underlying counts and errors in the table.
 For a meaningful verdict, name the comparison in ordinary language and use a reader_verdict
@@ -27,6 +29,7 @@ class PaperLayout:
         self.reasons = {}
         self.ids = set()
         self.cells = {}
+        self.run_validation_rows = []
         for study in evidence["studies"]:
             self.ids.add(study["id"])
             for arm in study["validation_arms"]:
@@ -51,6 +54,35 @@ class PaperLayout:
                 (selected, "Selected predictor (selection estimate)", {self.metric: selected["value"]}),
             ):
                 self.arms[reference(fact)] = ("run validation", {"label": label, "val": scores, "status": "ok"})
+            if numeric(baseline["value"].get(self.metric)) and numeric(selected["value"]):
+                self.run_validation_rows = [reference(baseline), reference(selected)]
+
+    def add_run_validation_table(self, plan, catalog):
+        """Recover the run-level comparison when the draft cites both arms but omits the table."""
+        rows = self.run_validation_rows
+        if not rows:
+            return
+        row_sources = set(rows)
+        for section in plan["sections"]:
+            for point in section["points"]:
+                if "table" in point:
+                    return
+                for token in TOKEN.findall(point["text"]):
+                    entry = catalog.get(token, {})
+                    if entry.get("table_field") == self.metric and row_sources.intersection(entry["sources"]):
+                        return
+
+        parent_scope = set()
+        for section in plan["sections"]:
+            scope = named_splits(section["name"])
+            if section.get("level", 2) == 2:
+                parent_scope = scope
+            if "results" not in section_roles(section) or (scope or parent_scope) != {"validation"}:
+                continue
+            for point in section["points"]:
+                if row_sources.issubset(point["sources"]):
+                    point["table"] = rows
+                    return
 
     def table(self, rows, sources):
         if (not isinstance(rows, list) or len(rows) < 2 or not all(isinstance(r, str) for r in rows)
@@ -92,7 +124,8 @@ class PaperLayout:
         for section in plan["sections"]:
             for point in section["points"]:
                 refs = set(point["sources"])
-                visible = expand_measurements(point["text"], refs, catalog)
+                # The renderer has already verified each token and its sources.
+                visible = TOKEN.sub(lambda m: catalog[m[1]]["text"], point["text"])
                 if any(re.search(r"(?<![\w-])" + re.escape(i) + r"(?![\w-])", visible) for i in self.ids):
                     clean_ids = False
                 if re.search(r"^\s*\|?\s*:?-{3,}:?\s*\|", visible, re.M):

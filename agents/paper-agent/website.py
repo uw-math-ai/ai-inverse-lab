@@ -7,7 +7,16 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 from run import run_pipeline, write_json
-from writing_test import MODEL, generate_api, generate_openrouter
+from writing_test import generate_codex, generate_openrouter
+
+
+def website_generator(env):
+    provider = env.get("AGENT_PROVIDER")
+    if provider == "openrouter":
+        return partial(generate_openrouter, env=env)
+    if provider == "codex":
+        return partial(generate_codex, model=env.get("AGENT_MODEL") or env.get("CODEX_MODEL"), env=env)
+    raise ValueError(f"Unsupported paper agent provider: {provider!r}")
 
 
 def run_job(env, generate=None):
@@ -20,11 +29,7 @@ def run_job(env, generate=None):
     if relative.is_absolute() or root not in folder.parents or not folder.is_dir():
         raise ValueError("Choose a run directory inside the mounted datasets.")
     if generate is None:
-        if env.get("AGENT_PROVIDER") == "openrouter":
-            generate = partial(generate_openrouter, env=env)
-        else:
-            model = env.get("AGENT_MODEL") or env.get("OPENAI_MODEL") or MODEL
-            generate = partial(generate_api, model=model)
+        generate = website_generator(env)
     total_tokens = 0
     def generate_with_usage(prompt):
         nonlocal total_tokens
@@ -38,7 +43,7 @@ def run_job(env, generate=None):
     output = Path(env["AGENT_OUTPUT_DIR"])
     print('{"progress": 0.05}', flush=True)
     with TemporaryDirectory() as scratch:
-        result = run_pipeline(folder, Path(scratch), generate_with_usage)
+        result = run_pipeline(folder, Path(scratch), generate_with_usage, llm_review=inputs.get("llm_review") is True)
         for filename in ("paper.md", "outline.md", "run.json"):
             copyfile(result / filename, output / filename)
     print('{"progress": 1.0}', flush=True)

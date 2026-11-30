@@ -4,6 +4,20 @@ import json
 from pathlib import Path
 
 
+PROJECT_CONTEXT = Path(__file__).with_name("graph_fpt_context.json")
+
+
+def include_project_context(data):
+    simulator = (data.get("simulator") or {}).get("value")
+    if isinstance(simulator, dict) and simulator.get("name") == "graph_fpt":
+        notes = json.loads(PROJECT_CONTEXT.read_text(encoding="utf-8"))
+        data["project_context"] = {
+            key: {"value": value, "source": {"file": PROJECT_CONTEXT.name, "json_pointer": "/" + key}}
+            for key, value in notes.items()
+        }
+    return data
+
+
 def prepare(bundle, spec, evaluation):
     if bundle.get("pipeline") != "v3":
         raise ValueError("Expected a V3 evidence bundle")
@@ -67,6 +81,7 @@ def prepare(bundle, spec, evaluation):
         "objective": fact(bundle["objective"], "/objective"),
         "primary_metric": fact(bundle["contract"]["primary_metric"], "/contract/primary_metric"),
         "data_configuration": fact(spec["data"], "/data", "spec.json"),
+        "simulator": fact(spec["simulator"], "/simulator", "spec.json") if spec.get("simulator") else None,
         "success_criterion": fact(spec["success"], "/success", "spec.json") if spec.get("success") else None,
         "selection_objectives": fact(spec["objectives"], "/objectives", "spec.json") if spec.get("objectives") else None,
         "audit_outcome": fact(final["audit"]["success"], "/final/audit/success")
@@ -123,6 +138,15 @@ def prepare_v1(run):
     audit_index, audit = last("critique", "final", lambda d: d.get("type") == "final_audit")
     base_index, base = last("result", "baseline", lambda d: d.get("status") == "ok")
     selection_index, selection = last("decision", "final", lambda d: d.get("decision") == "select_final")
+    baseline_id = base.get("exp_id")
+    baseline_plan = next(
+        (i for i in reversed(range(base_index))
+         if records[i]["stage"] == "baseline" and records[i]["kind"] == "plan"
+         and baseline_id and records[i]["data"].get("exp_id") == baseline_id
+         and isinstance(records[i]["data"].get("idea"), dict)),
+        None,
+    )
+
     def log_fact(i, key, row):
         return fact(row[key], "artifacts.jsonl", f"/{i}/data/{key}")
 
@@ -138,6 +162,8 @@ def prepare_v1(run):
         "success_criterion": field(spec, "spec.json", "success"),
         "audit_outcome": log_fact(audit_index, "success", audit),
         "baseline_validation": log_fact(base_index, "val", base),
+        "baseline_configuration": log_fact(baseline_plan, "idea", records[baseline_plan]["data"])
+        if baseline_plan is not None else None,
         "selection": log_fact(selection_index, "reason", selection),
         "ensemble_members": field(manifest, "final/manifest.json", "members"),
         "ensemble_weights": field(manifest, "final/manifest.json", "weights"),
@@ -153,9 +179,10 @@ def prepare_v1(run):
 def extract_run(run):
     if (run / "evidence_bundle.json").is_file():
         names = ("evidence_bundle.json", "spec.json", "program_evaluation.json")
-        return prepare(*(json.loads((run / name).read_text(encoding="utf-8")) for name in names))
+        inputs = [json.loads((run / name).read_text(encoding="utf-8")) for name in names]
+        return include_project_context(prepare(*inputs))
     if (run / "artifacts.jsonl").is_file():
-        return prepare_v1(run)
+        return include_project_context(prepare_v1(run))
     raise ValueError("Expected a harness run directory containing evidence_bundle.json or artifacts.jsonl.")
 
 
@@ -167,7 +194,7 @@ def main():
     try:
         names = ("evidence_bundle.json", "spec.json", "program_evaluation.json")
         inputs = [json.loads((args.run_dir / name).read_text(encoding="utf-8")) for name in names]
-        output = json.dumps(prepare(*inputs), ensure_ascii=False, indent=2, allow_nan=False)
+        output = json.dumps(include_project_context(prepare(*inputs)), ensure_ascii=False, indent=2, allow_nan=False)
         args.output.write_text(output + "\n", encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"Could not prepare paper input: {error}\n")
