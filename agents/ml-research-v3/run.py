@@ -16,6 +16,9 @@ through the platform's egress proxy. GPU work (agents/ml-research-v3-gpu) runs o
 
 Autodata: with the ``autodata`` input, the autodata(-llm) agent first runs as a subagent and one of its accepted
 instances becomes the simulator (autodata_link.py, examples/autodata_fpt_simulator.py, preset autodata_fpt).
+During the program the orchestrator can call autodata again as a tool (actions generate_data and benchmark;
+autodata.tool input): development batches to benchmark methods on, and sealed test batches evaluated once
+with the exported model.
 
 Exit codes: 0 success (or a clean handoff), 1 research run failed (or the autodata step gave no instance),
 2 invalid input/spec, 3 the run's connection is not on tier sol.
@@ -42,7 +45,7 @@ import platform_usage  # noqa: E402
 PLAN_TIER = "sol"                  # the run's own connection: researchers and specialists
 LEAD_TIER = "astra"                # default tier of the orchestrator and critic (astra subagents)
 LEAD_TIERS = ("astra", "sol")
-TIMEOUT_S = 14400                  # keep in step with agent.json timeout_seconds
+TIMEOUT_S = 86400                  # keep in step with agent.json timeout_seconds (the platform maximum)
 FINISH_MARGIN_S = 300              # reporting/copying time kept free before the platform timeout
 MAX_OUTPUT_BYTES = 45 * 1024 * 1024
 MAX_WORKERS = 6                    # parallel runner processes (~150 MiB each) within the 2,048 MiB job memory cap
@@ -379,10 +382,22 @@ def main(gpu: bool = False) -> int:
     from mlharness.scheduler_v3 import ResearchSchedulerV3
     if run_dir.exists():
         shutil.rmtree(run_dir)
-    error, handoff, sched = None, False, None
+    error, handoff, sched, data_tool = None, False, None, None
     try:
         sched = ResearchSchedulerV3(spec, run_dir, resume=False, verbose=True, remote=gpu_runner,
                                     role_llms=role_llms)
+        if autodata_opts is not None and autodata_opts["tool"]["enabled"]:
+            import platform_swarm
+            if platform_swarm.available():
+                total = min(TIMEOUT_S, inputs.get("time_budget_seconds") or TIMEOUT_S)
+                data_tool = autodata_link.AutodataTool(
+                    platform_swarm, autodata_opts, out, state / "autodata_data", spec.data, int(spec.data["seed"]),
+                    deadline=t0 + total - FINISH_MARGIN_S, log=log, seen=[(autodata_info or {}).get("fingerprint")])
+                sched.data_tool = data_tool
+                log(f"autodata tool on: the orchestrator may request up to {autodata_opts['tool']['max_requests']} "
+                    f"autodata runs ({autodata_opts['agent']})")
+            else:
+                log("autodata tool off: this run cannot start subagents")
 
         def stop_check():
             nonlocal handoff
@@ -390,18 +405,24 @@ def main(gpu: bool = False) -> int:
                 handoff = True
                 return "handoff requested: the plan reached its usage threshold"
             reserve = min(sched.confirmation, 0.25 * float(spec.budget["wall_seconds"]))
+            if data_tool is not None:
+                # the sealed test batches are evaluated after the export
+                reserve += min(data_tool.reserve_seconds(), 0.25 * float(spec.budget["wall_seconds"]))
             if sched.resources.wall_remaining() <= reserve:
                 return "remaining wall time reserved for the certified export"
             return None
 
         sched.stop_check = stop_check
-        sched.on_action = lambda done, total: progress(0.05 + 0.75 * done / max(total, 1))
+        sched.on_action = lambda done, total: progress(0.05 + 0.75 * max(
+            done / max(total, 1), sched.resources.wall_elapsed() / max(float(sched.resources.wall_seconds), 1.0)))
         sched.run()
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
         log(f"research run failed: {error}")
         if sched is None:
             log(traceback.format_exc()[-3000:])
+    if data_tool is not None:
+        data_tool.cancel_running()
     progress(0.95)
     written = _copy_outputs(run_dir, state, out) if run_dir.exists() else []
     bundle_path = run_dir / "evidence_bundle.json"
@@ -425,6 +446,7 @@ def main(gpu: bool = False) -> int:
               "spec_name": spec.name, "llm": mode, "gpu_agent": gpu, "platform_notes": notes, "tier_policy": tier_policy,
               "literature": bool(spec.literature.get("enabled")),
               "autodata": autodata_info,
+              "data_tool": data_tool.summary() if data_tool is not None else None,
               "tier_routing": astra.summary() if astra else None,
               "gpu_subagents": {"enabled": gpu_runner is not None,
                                 "disabled_after_errors": bool(gpu_runner and gpu_runner.disabled),

@@ -40,6 +40,9 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
     reasoning policy. Otherwise role backends are asked for structured actions, with a bounded
     evidence-driven offline policy on unavailable/malformed responses.
     """
+    data_tool = None          # class defaults: some tests build the scheduler without __init__
+    _refused_stops = 0
+
     def __init__(self, spec, run_dir, *, decision_fn=None, role_llms=None, **kwargs):
         if spec.pipeline != "v3":
             raise ValueError("ResearchSchedulerV3 requires pipeline: v3")
@@ -50,6 +53,10 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
         # program action (platform handoff, export wall reserve); on_action(n_done, n_max) for progress
         self.stop_check = None
         self.on_action = None
+        # optional data-generation tool (agents/ml-research-v3/autodata_link.py AutodataTool): enables the
+        # generate_data and benchmark actions; duck-typed describe/request/poll/wait/dataset
+        self.data_tool = None
+        self._refused_stops = 0
         self.router = RoleRouter(self.llm, self.cfg.get("roles"), role_llms,
                                  resources=self.resources, emit=self._emit)
         self.delegation = DelegationManager(self.cfg, emit=self._emit)
@@ -57,13 +64,16 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
         critic = self.delegation.spawn("critic", question="independent design and synthesis review")
         self.lead_id, self.critic_id = lead["id"], critic["id"]
         self.program = {"schema_version": 3, "objective": spec.problem, "questions": [], "studies": {},
-                        "actions": [], "evidence": {}, "objections": [], "messages": [], "stop_reason": None}
+                        "actions": [], "evidence": {}, "objections": [], "messages": [], "stop_reason": None,
+                        "datasets": {}, "benchmarks": []}
         self.arm_results = {}
         self.arm_ideas = {}
         self.executions = {}
         self.packages = []
         self.confirmation = float(self.cfg.get("confirmation_seconds") or
                                   spec.budget["compute_seconds"]*self.cfg["confirmation_fraction"])
+        if self.cfg.get("confirmation_max_seconds"):      # long runs: a fraction of a large compute budget is too much
+            self.confirmation = min(self.confirmation, float(self.cfg["confirmation_max_seconds"]))
         self.reservations = BudgetReservations(spec.budget["compute_seconds"], self.confirmation,
                                                hard=self.cfg["budget_mode"] == "hard")
         self.exposures = ExposureRegistry(Path(spec.evaluation.get("exposure_registry") or
@@ -133,6 +143,7 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                 if reason:
                     self.program["stop_reason"] = reason
                     break
+                self._sync_data()
                 action = self._next_action()
                 self._perform(action)
                 if self.on_action is not None:
@@ -143,6 +154,7 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
             self.research["stop_reason"] = self.program["stop_reason"]
             self._save_state()
             self.final = self._finalize()
+            self._generated_tests()
             self._write_knowledge()
         except Exception as exc:
             error = f"{type(exc).__name__}: {exc}"
@@ -244,8 +256,23 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
             s["arms"] = arms
             return s
 
+        def older(s):
+            # long programs: older finished studies shrink to their outcome (full record in the trace)
+            primary = self.spec.primary
+            return {"id": s.get("id"), "status": s.get("status"), "question": s.get("question"),
+                    "owner": s.get("owner"), "note": "older study, summarized; full record in research_trace_v3.json",
+                    "verdicts": [{k: v.get(k) for k in ("claim_id", "outcome", "effect")} for v in s.get("verdicts", [])],
+                    "arms": [{"id": a.get("id"), "role": a.get("role"),
+                              "method": M2.label(a["method"]) if isinstance(a.get("method"), dict) else None,
+                              "status": self.arm_results.get(a.get("id"), {}).get("status"),
+                              primary: (self.arm_results.get(a.get("id"), {}).get("val") or {}).get(primary)}
+                             for a in s.get("arms", [])]}
+
+        live_ids = [sid for sid, s in self.program["studies"].items() if s.get("status") != "superseded"]
+        recent = set(live_ids[-int(self.cfg.get("model_study_window", 24)):])
         prog = dict(self.program)
-        prog["studies"] = {sid: (live(s) if s.get("status") != "superseded" else
+        prog["studies"] = {sid: ((live(s) if sid in recent or s.get("status") in ("planned", "running") else older(s))
+                                 if s.get("status") != "superseded" else
                                  {k: s.get(k) for k in ("id", "status", "superseded_by", "supersedes", "owner",
                                                         "question", "merged_from")
                                   if s.get(k) is not None} | {"note": "superseded; see successor"})
@@ -256,8 +283,20 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
             if isinstance(a.get("study"), dict):
                 a["study"] = {"id": a["study"].get("id"), "note": "full study in program.studies"}
             actions.append(a)
-        prog["actions"] = actions
+        prog["actions"] = self._window(actions, "model_action_window", 60)
+        prog["messages"] = self._window(self.program["messages"], "model_message_window", 100)
+        evidence = list(self.program["evidence"].items())
+        keep = int(self.cfg.get("model_evidence_window", 80))
+        if len(evidence) > keep:
+            prog["evidence"] = {"_elided": f"{len(evidence) - keep} older evidence records omitted"} | dict(evidence[-keep:])
         return prog
+
+    def _window(self, items, key, default):
+        keep = int(self.cfg.get(key, default))
+        if len(items) <= keep:
+            return items
+        return [{"elided": f"{len(items) - keep} earlier entries omitted (full record in research_trace_v3.json)"}] + \
+            list(items[-keep:])
 
     def _view(self, model=False):
         return safe_projection({"contract": self.contract,
@@ -266,8 +305,11 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                                 "resources": self.reservations.snapshot(),
                                 "interface": "Return action {type,target,rationale,...}. Allowed types: decompose, spawn, "
                                              "assign, propose_study, execute, diagnose, retrieve, delegate, revise, merge, "
-                                             "defer, resolve_objection, escalate, stop. Studies require explicit matched arms "
+                                             "defer, resolve_objection, escalate, "
+                                             f"{'generate_data, benchmark, ' if self.data_tool is not None else ''}stop. "
+                                             "Studies require explicit matched arms "
                                              "and typed claims; every claim names stable treatment/control IDs.",
+                                "time": self._time_view(),
                                 "interface_guide": self._interface_guide()})
 
     def _interface_guide(self):
@@ -322,7 +364,15 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                                       "resolution": "evidence|revision|acknowledged_uncertainty",
                                       "evidence_ids": ["<program.evidence key>"], "revision_id": "<study id>"},
                 "escalate": {"type": "escalate", "target": "<agent id>"},
+                **({"generate_data": {"type": "generate_data", "purpose": "development|test",
+                                      "goal": "what data you need and why",
+                                      "inputs": {"<autodata input>": "see data_generation.autodata_inputs"},
+                                      "time_budget_seconds": "optional int"},
+                    "benchmark": {"type": "benchmark", "target": "<batch id, e.g. D01, or instance id D01/...>",
+                                  "arms": ["<executed arm id>"], "study_id": "<or: every executed arm of a study>"}}
+                   if self.data_tool is not None else {}),
                 "stop": {"type": "stop", "rationale": "text"}},
+            **({"data_generation": self.data_tool.describe()} if self.data_tool is not None else {}),
             "study_schema": {
                 "id": "unique string, never reused (revisions need a new id)", "question": "nonempty text",
                 "owner": "researcher agent id", "priority": "int",
@@ -377,7 +427,16 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
     def _valid_action(action):
         return isinstance(action, dict) and action.get("type") in {
             "decompose", "spawn", "assign", "propose_study", "execute", "diagnose", "retrieve", "delegate",
-            "revise", "merge", "defer", "resolve_objection", "escalate", "stop"}
+            "revise", "merge", "defer", "resolve_objection", "escalate", "generate_data", "benchmark", "stop"}
+
+    def _time_view(self):
+        wall = float(self.resources.wall_seconds)
+        used = self.resources.wall_elapsed()
+        floor = float(self.cfg.get("min_wall_fraction") or 0)
+        return {"wall_budget_seconds": round(wall), "elapsed_seconds": round(used),
+                "remaining_seconds": round(max(0.0, wall - used)),
+                "actions_used": len(self.program["actions"]), "actions_max": int(self.cfg["max_actions"]),
+                "stop_allowed_after_seconds": round(floor * wall) if floor else 0}
 
     def _offline_action(self):
         p = self.program
@@ -413,6 +472,22 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                 if self.cfg.get("auto_followup", True):
                     return {"type": "diagnose", "study_id": s["id"], "kind": "per_sample",
                             "rationale": "contradicted registered margin warrants a targeted error analysis"}
+        if self.data_tool is not None and any(r.get("status") == "ok" for r in self.arm_results.values()):
+            batches = list(p.get("datasets", {}).values())
+            dev = [b for b in batches if b["purpose"] == "development"]
+            if not dev:
+                return {"type": "generate_data", "purpose": "development", "inputs": {},
+                        "goal": "new instances to check whether the executed methods transfer",
+                        "rationale": "test the registered methods beyond the single training instance"}
+            benched = {b["batch_id"] for b in p.get("benchmarks", [])}
+            for b in dev:
+                if b["status"] in ("running", "ready") and b["batch_id"] not in benched:
+                    return {"type": "benchmark", "target": b["batch_id"],
+                            "rationale": "measure the executed arms on the generated development instances"}
+            if not any(b["purpose"] == "test" for b in batches):
+                return {"type": "generate_data", "purpose": "test", "inputs": {},
+                        "goal": "sealed instances for the final evaluation of the exported model",
+                        "rationale": "hold out generated instances for one final evaluation"}
         return {"type": "stop", "rationale": "registered work resolved or explicitly deferred; no justified next study"}
 
     def _default_study(self, owner):
@@ -572,10 +647,189 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                     if objection["scope"] in ("program", study["id"]) and study.get("verdicts"):
                         self._reconcile_study(study)
             return objection
+        if kind == "generate_data":
+            return self._generate_data(a)
+        if kind == "benchmark":
+            return self._benchmark(a)
         if kind == "stop":
+            floor = float(self.cfg.get("min_wall_fraction") or 0)
+            used, wall = self.resources.wall_elapsed(), float(self.resources.wall_seconds)
+            if floor > 0 and used < floor * wall and self._refused_stops < int(self.cfg.get("max_refused_stops", 3)):
+                self._refused_stops += 1
+                raise ValueError(f"stop refused ({self._refused_stops}/{int(self.cfg.get('max_refused_stops', 3))}): "
+                                 f"{used:.0f}s of the {wall:.0f}s research budget used; stopping is allowed after "
+                                 f"{floor * wall:.0f}s. Continue the research: revise or follow up studies, test new "
+                                 f"method families, or generate and benchmark new data")
             self.program["stop_reason"] = a.get("rationale") or "orchestrator stopped"
             return {"stop_reason": self.program["stop_reason"]}
         raise ValueError("unsupported action")
+
+    # -- generated data (data_tool) --------------------------------------------------------------------------
+    def _sync_data(self):
+        if self.data_tool is None:
+            return
+        datasets = self.program.setdefault("datasets", {})
+        for rec in self.data_tool.poll():
+            if datasets.get(rec["batch_id"], {}).get("status") != rec["status"] and rec["status"] != "running":
+                self._emit(A.DATASET, {"type": "generated_data_batch", **rec}, author="data-tool",
+                           summary=f"generated data {rec['batch_id']} ({rec['purpose']}): {rec['status']}, "
+                                   f"{len(rec.get('instances', []))} instance(s)")
+            datasets[rec["batch_id"]] = rec
+
+    def _generate_data(self, a):
+        if self.data_tool is None:
+            raise ValueError("this run has no data-generation tool")
+        req = dict(a.get("request") or {})
+        for key in ("purpose", "inputs", "goal", "time_budget_seconds"):
+            if key in a:
+                req[key] = a[key]
+        req.setdefault("goal", a.get("rationale"))
+        rec = self.data_tool.request(req)
+        self.program.setdefault("datasets", {})[rec["batch_id"]] = rec
+        self._emit(A.PLAN, {"type": "generated_data_request", **rec}, author=self.lead_id,
+                   summary=f"data request {rec['batch_id']} ({rec['purpose']})")
+        return {"batch_id": rec["batch_id"], "status": rec["status"], "purpose": rec["purpose"]}
+
+    def _batch(self, batch_id, wait_seconds):
+        self._sync_data()
+        rec = self.program.setdefault("datasets", {}).get(batch_id)
+        if rec is None:
+            raise ValueError(f"unknown data batch {batch_id!r}; known {sorted(self.program['datasets'])}")
+        if rec["status"] == "running" and wait_seconds > 0:
+            rec = self.data_tool.wait(batch_id, wait_seconds)
+            self.program["datasets"][batch_id] = rec
+            self._sync_data()
+        return rec
+
+    def _arm_jobs(self, members, instances, stage, tag):
+        """One method_eval job per (member, generated instance): train on the instance's training split,
+        score its held-out split. ``members``: [(label, idea id, effective method, forward access)]."""
+        jobs, meta = [], []
+        for inst in instances:
+            ds = self.data_tool.dataset(inst["instance_id"])
+            for label, idea_id, method, forward in members:
+                job = self.plan_v2(idea_id, method, forward, 1.0, None, stage, overrides={
+                    "data_path": ds["data_path"], "simulator": ds["simulator"], "simulator_hash": ds["simulator_hash"],
+                    "feature_shape": ds["feature_shape"], "data_seed": ds["data_seed"], "generated_instance": inst["instance_id"],
+                    "generated_tag": tag})
+                jobs.append(job)
+                meta.append((label, inst["instance_id"], ds))
+        return jobs, meta
+
+    def _benchmark(self, a):
+        if self.data_tool is None:
+            raise ValueError("this run has no data-generation tool")
+        target = str(a.get("target") or a.get("batch_id") or a.get("instance_id") or "")
+        batch_id, _, only = target.partition("/")
+        rec = self._batch(batch_id, max(0.0, self.resources.wall_remaining() * 0.5))
+        if rec["purpose"] == "test":
+            raise ValueError("test batches are sealed: the exported model is evaluated on them once, after the "
+                             "program stops; generate a development batch to benchmark during the program")
+        if rec["status"] != "ready":
+            raise ValueError(f"data batch {batch_id} is {rec['status']}: {rec.get('error') or 'no instances yet'}")
+        instances = [i for i in rec["instances"] if not only or i["instance_id"] == target]
+        if not instances:
+            raise ValueError(f"no instance {target!r} in batch {batch_id}")
+        arms = {arm["id"]: arm for s in self.program["studies"].values() for arm in s.get("arms", [])}
+        ids = a.get("arms")
+        if not ids and a.get("study_id"):
+            study = self.program["studies"].get(a["study_id"])
+            if study is None:
+                raise ValueError(f"unknown study {a['study_id']!r}")
+            ids = [arm["id"] for arm in study.get("arms", [])]
+        if not ids:      # default: the three best executed arms on the primary validation metric
+            ok = [(aid, r) for aid, r in self.arm_results.items() if r.get("status") == "ok" and aid in arms]
+            ok.sort(key=lambda x: M.to_score((x[1].get("val") or {}).get(self.spec.primary), self.spec.primary),
+                    reverse=True)
+            ids = [aid for aid, _ in ok[:3]]
+        if not isinstance(ids, list):
+            raise ValueError("benchmark.arms must be a list of arm ids")
+        members = []
+        for aid in ids:
+            arm, res = arms.get(aid), self.arm_results.get(aid, {})
+            if arm is None or res.get("status") != "ok" or not (arm.get("gate") or {}).get("method"):
+                continue     # only executed, gate-approved arms carry an effective method
+            members.append((aid, self.arm_ideas[aid], arm["gate"]["method"], bool(arm["gate"].get("forward_access"))))
+        if not members:
+            raise ValueError(f"no executed arms among {ids}")
+        limit = int(self.cfg.get("max_benchmark_jobs", 48))
+        if len(members) * len(instances) > limit:
+            instances = instances[:max(1, limit // len(members))]
+            members = members[:limit]
+        bench_id = f"B{len(self.program.setdefault('benchmarks', [])) + 1:02d}"
+        jobs, meta = self._arm_jobs(members, instances, "benchmark", bench_id)
+        results = self.executor.run(jobs, "benchmark")
+        primary = self.spec.primary
+        rows = []
+        for (aid, iid, ds), res in zip(meta, results):
+            rows.append({"arm_id": aid, "instance_id": iid, "status": res.get("status"),
+                         "heldout": res.get("val") or {}, "error": (res.get("error") or "")[:300] or None,
+                         "seconds": res.get("wall_seconds"), "artifact_id": res.get("artifact_id")})
+        summary = {}
+        for aid, *_ in members:
+            vals = [r["heldout"].get(primary) for r in rows if r["arm_id"] == aid and r["status"] == "ok"]
+            vals = [float(v) for v in vals if isinstance(v, (int, float)) and math.isfinite(v)]
+            summary[aid] = {"primary_instance": (self.arm_results[aid].get("val") or {}).get(primary),
+                            "generated_mean": sum(vals) / len(vals) if vals else None,
+                            "generated_worst": min(vals, key=lambda v: M.to_score(v, primary)) if vals else None,
+                            "succeeded": len(vals), "instances": len(instances)}
+        bench = {"id": bench_id, "batch_id": batch_id, "metric": primary, "arms": [m[0] for m in members],
+                 "instances": [i["instance_id"] for i in instances], "summary": summary, "results": rows,
+                 "note": "each arm's exact method re-trained on every instance's own training split; held-out "
+                         "split of that instance; does not change the primary problem or its export"}
+        art = self._emit(A.RESULT, {"type": "generated_benchmark", **bench}, author="study-executor",
+                         summary=f"{bench_id} on {batch_id}: {len(rows)} runs")
+        self.program["benchmarks"].append(bench)
+        self.program["evidence"][art.id] = {"type": "generated_benchmark", "benchmark_id": bench_id,
+                                            "batch_id": batch_id, "metric": primary, "summary": summary}
+        return {"benchmark_id": bench_id, "summary": summary, "evidence_id": art.id}
+
+    def _generated_tests(self):
+        """Sealed test batches: the exported model's member methods, once, after the export is frozen."""
+        if self.data_tool is None or not self.final:
+            return
+        self._sync_data()
+        tests = [b for b in self.program.get("datasets", {}).values() if b["purpose"] == "test"]
+        if not tests:
+            return
+        out = {"metric": self.spec.primary, "batches": [],
+               "note": "sealed generated test instances; each exported member re-trained on every instance's own "
+                       "training split and scored once on its held-out split; ensemble = the export's weights"}
+        try:
+            members = [(self.ideas[i]["label"], i, self.ideas[i]["mspec"], bool(self.ideas[i]["forward_access"]))
+                       for i in self.final["members"]]
+            weights = list(self.final.get("weights") or [1.0] * len(members))
+            for b in tests:
+                rec = self._batch(b["batch_id"], max(0.0, self.resources.wall_remaining() * 0.5))
+                entry = {"batch_id": rec["batch_id"], "status": rec["status"], "error": rec.get("error"), "instances": []}
+                out["batches"].append(entry)
+                if rec["status"] != "ready":
+                    continue
+                jobs, meta = self._arm_jobs(members, rec["instances"], "generated_test", rec["batch_id"])
+                results = self.executor.run(jobs, "generated_test")
+                by_inst = {}
+                for (label, iid, ds), res in zip(meta, results):
+                    by_inst.setdefault(iid, (ds, []))[1].append((label, res))
+                for iid, (ds, runs) in by_inst.items():
+                    row = {"instance_id": iid, "members": [{"label": lbl, "status": r.get("status"),
+                                                            "heldout": r.get("val") or {},
+                                                            "error": (r.get("error") or "")[:300] or None}
+                                                           for lbl, r in runs]}
+                    if all(r.get("status") == "ok" and r.get("val_pred_path") for _, r in runs):
+                        from .export import combine
+                        with np.load(ds["data_path"]) as z:
+                            y = z["y_val"]
+                        preds = [np.asarray(np.load(r["val_pred_path"])).reshape(y.shape) for _, r in runs]
+                        pred = preds[0] if len(preds) == 1 else combine(preds, weights, self.spec.task)
+                        names = [self.spec.primary] + [m for m in self.spec.metric_names[1:] if m != self.spec.primary]
+                        row["export"] = M.compute_all(names, y, np.asarray(pred).reshape(y.shape))
+                    entry["instances"].append(row)
+        except Exception as exc:      # the export stands; report what failed
+            out["error"] = f"{type(exc).__name__}: {exc}"
+        self.final["generated_test"] = out
+        self._emit(A.RESULT, {"type": "generated_test", **out}, author="study-executor",
+                   summary=f"sealed generated test: {sum(len(b['instances']) for b in out['batches'])} instance(s)")
+        self._write_json(self.run_dir / "v3_final.json", self.final)
 
     def _researcher_turn(self, person):
         if person["turns"] >= self.cfg["max_agent_turns"]:
@@ -1195,7 +1449,10 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                   "final": self.final, "costs": self.resources.snapshot(),
                   "resources": self.resources.snapshot(),
                   "reservations": self.reservations.snapshot(), "elapsed_seconds": elapsed, "error": error,
-                  "limits": ["No discovery or transfer campaign was run during development.",
+                  "limits": ["No discovery or transfer campaign was run during development."
+                             if not self.program.get("datasets") else
+                             "Generated instances were studied by re-training each method on each instance (method "
+                             "transfer), not by applying the primary model to other graphs.",
                              "Shared fitted-state/trajectory adapters are unsupported; immutable prediction reuse is supported.",
                              "The default local Fisher diagnostic is a local prior-sample calculation, not a universal Bayes floor.",
                              "Specialist callbacks have observed soft deadlines; execution/retrieval adapters enforce their own timeouts. "

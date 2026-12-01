@@ -163,8 +163,8 @@ class DelegationManager:
             return self._refuse("parent turn limit")
         if kind not in ("coding_execution", "analysis", "retrieval", "source"):
             return self._refuse("unsupported specialist capability")
-        seconds_limit = float(request.get("timeout_seconds", self.limits.get("max_specialist_seconds", 60)))
-        if not math.isfinite(seconds_limit) or not 0 < seconds_limit <= float(self.limits.get("max_specialist_seconds", 60)):
+        seconds_limit = float(request.get("timeout_seconds", self.limits.get("max_specialist_seconds", 1800)))
+        if not math.isfinite(seconds_limit) or not 0 < seconds_limit <= float(self.limits.get("max_specialist_seconds", 1800)):
             return self._refuse("invalid specialist time allocation")
         agent = self.spawn("specialist", persona=kind, parent_id=parent_id, question=request.get("question"))
         tid = f"task-{len(self.tasks)+1:03d}"

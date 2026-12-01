@@ -244,7 +244,7 @@ class ResearchSchedulerV2(ResearchScheduler):
         return [ms]
 
     def plan_v2(self, idea_id: str, ms: dict, forward_access: bool, fraction: float, val_subsample, stage: str,
-                parents=()) -> dict:
+                parents=(), overrides: dict | None = None) -> dict:
         exp_id = self.engineer.new_exp_id()
         out_dir = self.store.workspace("experiments", exp_id)
         job = {"mode": "method_eval", "exp_id": exp_id, "idea_id": idea_id, "method": ms, "fraction": float(fraction),
@@ -254,6 +254,7 @@ class ResearchSchedulerV2(ResearchScheduler):
                "stage": stage, "threads": int(self.spec.hardware["threads_per_worker"]), "wants_gpu": M2.wants_gpu(ms),
                "simulator": self.sim_cfg, "simulator_hash": self.sim_hash, "forward_access": bool(forward_access),
                "max_forward_evals": self.spec.constraints.get("max_forward_evals")}
+        job.update(overrides or {})      # e.g. another dataset/simulator (V3 benchmarks on generated data)
         art = self.store.put(A.PLAN, {k: v for k, v in job.items() if k not in ("data_path",)} |
                              {"method": {k: v for k, v in ms.items() if k != "code"}}, author="engineer-v2",
                              idea_id=idea_id, parents=list(parents), stage=stage,
