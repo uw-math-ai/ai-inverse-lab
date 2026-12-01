@@ -6,7 +6,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from .credentials import openai_api_key, openrouter_api_key
-from .schemas import Critique, Proposal, VerificationAdvice
+from .schemas import Critique, Proposal, VerificationAdvice, Formalization, GroundedCritique
 
 
 class OpenAIBackend:
@@ -41,36 +41,45 @@ class OpenAIBackend:
         }
 
 
-class OpenRouterBackend(OpenAIBackend):
-    """OpenAI-compatible protocol, routed exclusively through OpenRouter."""
-    name = "openrouter"
+class OpenRouterBackend:
+    name = 'openrouter'
 
-    def __init__(self, model: str, max_output_tokens: int, seed: int, reasoning_effort: str = ""):
-        from langchain.chat_models import init_chat_model
-        key = openrouter_api_key()
-        if not key:
-            raise ValueError("No OpenRouter API key configured. OpenAI fallback is disabled.")
-        if "/" not in model:
-            raise ValueError("OpenRouter requires a provider/model identifier, such as openai/gpt-5.1.")
-        extra_body = {"provider": {"require_parameters": True}}
-        if reasoning_effort:
-            extra_body["reasoning"] = {"effort": reasoning_effort}
-        self.model = init_chat_model(
-            model, model_provider="openai", base_url="https://openrouter.ai/api/v1",
-            api_key=key, max_tokens=max_output_tokens, timeout=600, max_retries=0,
-            use_responses_api=False, extra_body=extra_body,
-        )
+    def __init__(self, model: str, max_output_tokens: int, seed: int, reasoning_effort: str = ''):
+        from openai import OpenAI
+        key=openrouter_api_key()
+        if not key: raise ValueError('No OpenRouter credential configured.')
+        self.client=OpenAI(api_key=key,base_url='https://openrouter.ai/api/v1',timeout=180,max_retries=0)
+        self.model_id=model; self.max_output_tokens=max_output_tokens; self.reasoning_effort=reasoning_effort
 
     def invoke(self, stage: str, schema: type[BaseModel], messages: list[dict]) -> dict:
+        from openai.lib._pydantic import to_strict_json_schema
+        extra={'provider':{'require_parameters':True,'allow_fallbacks':False}}
+        if self.reasoning_effort:
+            extra['reasoning']={'effort':self.reasoning_effort}
         try:
-            result = super().invoke(stage, schema, messages)
-            metadata = result["raw"].get("response_metadata") or {}
-            result["billing"] = {"provider": "openrouter", "cost_usd": (metadata.get("token_usage") or {}).get("cost")}
-            return result
+            response=self.client.chat.completions.create(model=self.model_id,messages=messages,
+                max_tokens=self.max_output_tokens,extra_body=extra,
+                response_format={'type':'json_schema','json_schema':{'name':schema.__name__,'strict':True,'schema':to_strict_json_schema(schema)}})
         except Exception as exc:
-            status = getattr(exc, "status_code", None)
-            suffix = f" (HTTP {status})" if type(status) is int else ""
-            raise RuntimeError("OpenRouter request failed" + suffix + "; no OpenAI fallback was attempted.") from None
+            # Provider errors can contain request metadata. Never log raw exceptions.
+            status=getattr(exc,'status_code',None)
+            raise RuntimeError(f'OpenRouter request failed (HTTP {status or "unavailable"}). Check account access, model support or connectivity.') from None
+        message=response.choices[0].message
+        content=message.content or ''
+        parsed,error=None,None
+        try: parsed=schema.model_validate_json(content).model_dump()
+        except Exception: error='Response did not validate against the requested schema.'
+        u=response.usage
+        usage={'input_tokens':u.prompt_tokens,'output_tokens':u.completion_tokens,'total_tokens':u.total_tokens} if u else None
+        return {'parsed':parsed,'parsing_error':error,'usage':usage,
+                'raw':{'content':content,'additional_kwargs':{'refusal':getattr(message,'refusal',None)},
+                       'response_metadata':{'finish_reason':response.choices[0].finish_reason,'model_name':response.model,'response_id':response.id,'backend':'openrouter'}}}
+
+
+def live_backend(provider, model, max_output_tokens, seed, reasoning_effort=''):
+    backend={'openai':OpenAIBackend,'openrouter':OpenRouterBackend}.get(provider)
+    if backend is None: raise ValueError('Unsupported live backend.')
+    return backend(model,max_output_tokens,seed,reasoning_effort)
 
 
 class DemoBackend:
@@ -78,6 +87,21 @@ class DemoBackend:
     name = "demo"
 
     def invoke(self, stage: str, schema: type[BaseModel], messages: list[dict]) -> dict[str, Any]:
+        if schema is Formalization:
+            response = self.invoke("Repair", Proposal, messages)
+            steps = []
+            for line in response["parsed"]["certificate"]["proof"].splitlines():
+                head, _, tail = line.partition(" ")
+                if head == "simp" and tail.startswith("only"):
+                    head, tail = "simp only", tail[4:].strip()
+                steps.append({"tactic": head, "arguments": tail, "indent": 0})
+            response["parsed"] = {"steps": steps, "explanation": "Scripted certificate fixture."}
+            return response
+        if schema is GroundedCritique:
+            response = self.invoke(stage, Critique, messages)
+            for gap in response["parsed"]["gaps"]:
+                gap.update(claim_excerpt="Scripted initial claim", validation_test="Check the fixed target in Lean.")
+            return response
         payload = json.loads(messages[-1]["content"])
         packet = payload["benchmark"]
         repaired = stage != "CA"

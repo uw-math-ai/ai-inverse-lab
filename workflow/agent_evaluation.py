@@ -24,6 +24,7 @@ RUBRIC = {
         "2": "A packet mismatch was correctly detected, or some findings were independently confirmed.",
         "3": "Independent review validates all gap findings (or an empty-gap assessment), and packet checks are correct.",
     },
+    "FA": {"description": "Certificate construction only. Its checked outcome does not certify the author's prose or transfer formal credit to the author."},
     "limits": "Scores are ordinal and role-specific. A Lean failure does not validate a skeptic gap. "
               "A Lean success does not establish which repair or agent caused it. Missing usage is unknown, not zero. "
               "Provider failures receive no mathematical score. Demo results measure software behavior only.",
@@ -107,6 +108,8 @@ def evaluate_actions(record: dict, benchmark: dict, calls: list[dict], previous:
         role = call["stage"]
         output = call.get("output")
         score = deepcopy(record.get("score", {"score": 0, "provisional": True, "rationale": "No proof attempt."}))
+        if role in ("CA", "Repair", "Alternative") and "author_score" in record:
+            score = deepcopy(record["author_score"])
         dimensions = {}
         if call["status"] != "completed":
             score = {"score": None if call["status"] == "provider_error" else 0,
@@ -118,13 +121,28 @@ def evaluate_actions(record: dict, benchmark: dict, calls: list[dict], previous:
             result = record.get("verification", {})
             conclusive = result.get("status") in ("verified", "failed", "rejected") and not result.get("compiler", {}).get("output_truncated")
             correct = prediction == ("verified" if result.get("status") == "verified" else "not_verified") if conclusive and prediction != "uncertain" else None
+            saw_checker=record.get('review_routing',{}).get('action')=='review_checked_attempt'
+            if saw_checker: correct=None
             dimensions = {"predicted_status": prediction, "checker_status": result.get("status"),
                           "prediction_correct": correct, "abstained": prediction == "uncertain",
-                          "diagnosis_validated": False}
+                          "diagnosis_validated": False, "saw_checker_result":saw_checker}
             score = {"score": None, "provisional": True, "evidence_type": "checker_prediction",
                      "rationale": "Prediction accuracy is measured against conclusive checker results; the diagnostic explanation remains unreviewed. Not comparable to the 0–3 proof rubric."}
+            if saw_checker:
+                score.update(evidence_type='checker_informed_advice',rationale='The adviser saw the checker result. This is unreviewed advice, not a blind verification prediction or proof score.')
         elif role == "SA":
             score, dimensions = _skeptic_score(proposal, output, benchmark, review)
+            dimensions["testable_findings"] = sum(bool(g.get("claim_excerpt") and g.get("validation_test")) for g in output.get("gaps", []))
+        elif role == "FA":
+            dimensions = {"certificate_submitted": bool(record.get("formalization", {}).get("rendered_certificate")),
+                          "structured_plan_steps": len(output.get("steps", [])),
+                          "plan_render_error": record.get("formalization", {}).get("render_error"),
+                          "certificate_origin": record.get("formalization", {}).get("certificate_origin", "model_plan"),
+                          "tool_assisted": bool(record.get("formalization", {}).get("completion_tactic")),
+                          "author_prose_unchanged": proposal.get("proof") == record.get("author_proposal", {}).get("proof"),
+                          "reached_lean": bool(record.get("verification", {}).get("compiler")),
+                          "author_verification_status": record.get("author_verification", {}).get("status"),
+                          "prose_correspondence": "not_assessed"}
         else:
             repairs = output.get("repairs", [])
             server_target = benchmark.get("verification_contract", {}).get("target_binding") == "repository_owned"
@@ -132,18 +150,20 @@ def evaluate_actions(record: dict, benchmark: dict, calls: list[dict], previous:
                 "target_preserved": output.get("claim") == benchmark["statement"],
                 "assumptions_preserved": output.get("assumptions") == benchmark["assumptions"],
                 "prose_proof_submitted": bool(output.get("proof", "").strip()),
-                "lean_proof_submitted": bool((output.get("certificate") or {}).get("proof")),
+                "lean_proof_submitted": bool((output.get("certificate") or {}).get("proof") or (output.get("certificate") or {}).get("steps")),
                 "proof_changed": (output.get("proof"), output.get("certificate")) != (prior.get("proof"), prior.get("certificate")) if previous else None,
                 "repair_links": [{**repair, "known_prior_gap": repair["gap_id"] in prior_gaps,
                                   "prior_gap": prior_gaps.get(repair["gap_id"]),
                                   "independently_confirmed": repair["gap_id"] in score.get("confirmed_repairs", [])}
                                  for repair in repairs],
             }
-        if role in ("CA", "Repair") and call["status"] == "completed" and server_target:
+        if role in ("CA", "Repair", "Alternative") and call["status"] == "completed" and server_target:
             dimensions.update(claim_text_matches=dimensions["target_preserved"],
                               assumptions_text_match=dimensions["assumptions_preserved"],
                               target_preserved=True if dimensions["target_preserved"] else None,
                               assumptions_preserved=True if dimensions["assumptions_preserved"] else None)
+        attributed = record.get("author_proposal", proposal) if role in ("CA", "Repair", "Alternative") else proposal
+        attributed_check = record.get("author_verification", record.get("verification", {})) if role in ("CA", "Repair", "Alternative") else record.get("verification", {})
         row = {
             "schema_version": 1, "rubric_version": RUBRIC["version"],
             "run_id": record["run_id"], "iteration": record["iteration"], "role": role,
@@ -154,14 +174,14 @@ def evaluate_actions(record: dict, benchmark: dict, calls: list[dict], previous:
             "output_sha256": proposal_digest(output) if output is not None else None,
             "claim": proposal.get("claim", benchmark["statement"]),
             "assumptions": proposal.get("assumptions", benchmark["assumptions"]),
-            "proposed_proof": proposal.get("proof"), "lean_proof": (proposal.get("certificate") or {}).get("proof"),
+            "proposed_proof": attributed.get("proof"), "lean_proof": attributed_check.get('proof_input',{}).get('rendered_proof') or (attributed.get("certificate") or {}).get("proof"),
             "proof_gaps": deepcopy(record.get("proof_gaps", [])), "repairs": deepcopy(proposal.get("repairs", [])),
             "previous_proposal": deepcopy(prior) if role == "Repair" else None,
             "output": deepcopy(output),
-            "verification": {key: record.get("verification", {}).get(key) for key in ("engine", "status", "summary", "source_sha256")},
+            "verification": {key: attributed_check.get(key) for key in ("engine", "status", "summary", "source_sha256")},
             "score": score, "dimensions": dimensions,
         }
-        comparable = next((item for item in previous_rows if (item["role"] if item["role"] in ("SA", "VA") else "author") == (role if role in ("SA", "VA") else "author")), None)
+        comparable = next((item for item in previous_rows if (item["role"] if item["role"] in ("SA", "VA", "FA") else "author") == (role if role in ("SA", "VA", "FA") else "author")), None)
         row["progress"] = progress(row, comparable)
         rows.append(row)
     return rows

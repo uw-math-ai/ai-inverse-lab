@@ -16,7 +16,9 @@ import tempfile
 import time
 
 from .benchmarks import LEAN_DIR, LEAN_VERSION, load_benchmark
-from .proof_language import ALLOWED_WORDS, FORBIDDEN_WORDS, WORDS, SAFE_CHARACTERS, TACTIC_HEAD, introduced_names
+from .proof_language import ALLOWED_WORDS, FORBIDDEN_WORDS, WORDS, SAFE_CHARACTERS, introduced_names, referenced_words, tactic_heads
+from .lean_input import normalize_proof, prepare_certificate, strip_comments
+from .proof_diagnostics import repair_feedback
 
 TIMEOUT_SECONDS = 30
 MAX_OUTPUT_BYTES = 128 * 1024
@@ -55,7 +57,8 @@ def _compiler_environment() -> dict:
 def lean_status() -> dict:
     """Discover a local compiler; never install or download at runtime."""
     configured = os.environ.get("MATHAI_LEAN_BIN")
-    installed = Path.home() / ".elan" / "toolchains" / f"leanprover--lean4---v{LEAN_VERSION}" / "bin" / "lean"
+    lean_name = "lean.exe" if os.name == "nt" else "lean"
+    installed = Path.home() / ".elan" / "toolchains" / f"leanprover--lean4---v{LEAN_VERSION}" / "bin" / lean_name
     executable = configured or (str(installed) if installed.is_file() else shutil.which("lean"))
     result = {"engine": "lean4", "required_version": LEAN_VERSION,
               "available": False, "executable": executable, "version": None}
@@ -73,19 +76,25 @@ def lean_status() -> dict:
     return {**result, "available": True, "version": version, "reason": None}
 
 
-def _proof_error(proof: object) -> str | None:
+def _proof_error(proof: object, *, extra_identifiers: frozenset[str] = frozenset(), extra_symbols: str = '') -> str | None:
     if not isinstance(proof, str) or not proof.strip() or len(proof) > MAX_PROOF_CHARS:
         return "Supply a nonempty Lean tactic body of at most 16000 characters."
-    if any(token in proof for token in ("--", "/-", "-/")) or not SAFE_CHARACTERS.fullmatch(proof):
-        return "Only the documented tactic body is allowed; comments, strings and commands are rejected."
+    try: proof = strip_comments(proof)
+    except ValueError as exc: return str(exc)
+    characters_only = proof.translate(str.maketrans({c:' ' for c in extra_symbols}))
+    if not SAFE_CHARACTERS.fullmatch(characters_only):
+        bad = sorted({f'{c!r} (U+{ord(c):04X})' for c in characters_only if not SAFE_CHARACTERS.fullmatch(c)})
+        return 'Unsupported proof characters: ' + ', '.join(bad) + '. Use the documented Lean syntax; strings and commands are not allowed.'
     words = set(WORDS.findall(proof))
-    forbidden = {word for word in words if word.split(".")[0] in FORBIDDEN_WORDS}
+    forbidden = {word for word in words if word.split(".")[0] in FORBIDDEN_WORDS and word not in extra_identifiers}
     if forbidden:
         return "Disallowed proof commands or identifiers: " + ", ".join(sorted(forbidden)) + "."
     local_names = introduced_names(proof)
-    if (set(TACTIC_HEAD.findall(proof)) & local_names) - ALLOWED_WORDS:
+    if (tactic_heads(proof) & local_names) - ALLOWED_WORDS:
         return "A newly bound local name cannot introduce a new tactic. Use the documented tactic language."
-    unknown = words - ALLOWED_WORDS - local_names
+    # Named argument labels are not identifier references. Filter their exact
+    # token positions only; forbidden commands above are always scanned in full.
+    unknown = referenced_words(proof) - ALLOWED_WORDS - local_names - extra_identifiers
     if unknown:
         return ("Unsupported Lean identifiers: " + ", ".join(sorted(unknown)) +
                 ". Lean has not run. Use identifiers in verification_contract.proof_language; "
@@ -95,10 +104,16 @@ def _proof_error(proof: object) -> str | None:
 
 def _source(contract: dict, proof: str) -> str:
     # Indent every line; agent text cannot supply a top-level declaration.
-    body = "\n".join("  " + line for line in proof.strip().splitlines())
+    proof, _ = normalize_proof(proof)
+    body = "\n".join("  " + line for line in proof.splitlines())
+    # Accept either a tactic body or a complete `by` term without double wrapping.
+    # The original proof still passes the same language gate and axiom audit.
+    wrapper = "" if re.match(r"^by(?:\s|$)", proof.strip()) else " by"
+    graph_namespace = 'open MathAILab.HiddenQ\n' if 'namespace MathAILab.HiddenQ' in contract['specification'] else ''
     return (contract["specification"] + "\nopen MathAILab\n"
+            + graph_namespace +
             "set_option maxHeartbeats 200000\nset_option maxRecDepth 512\n"
-            f"theorem MathAILab.candidate : {contract['target']} := by\n{body}\n\n"
+            f"theorem MathAILab.candidate : {contract['target']} :={wrapper}\n{body}\n\n"
             "#print axioms MathAILab.candidate\n")
 
 
@@ -150,7 +165,7 @@ def _axioms(output: str) -> list[str] | None:
     return audits[0] if len(audits) == 1 else None
 
 
-def verify(proposal: dict, benchmark: dict) -> dict:
+def verify(proposal: dict, benchmark: dict, *, context=None) -> dict:
     result = {
         "engine": "lean4", "status": "inconclusive", "target": "formal_proof",
         "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
@@ -166,6 +181,14 @@ def verify(proposal: dict, benchmark: dict) -> dict:
         result.update(status="rejected", gaps=["Benchmark packet differs from the repository-owned specification."])
         return result
     contract = trusted["verification_contract"]
+    if context is not None:
+        from .q_dependency import CheckedDependencyContext
+        if not isinstance(context,CheckedDependencyContext) or not context.valid_for(trusted):
+            result.update(status='rejected',gaps=['Invalid or stale checked dependency context.'])
+            return result
+        contract={**contract,'specification':context.source,
+                  'trusted_extra_identifiers':list(contract.get('trusted_extra_identifiers',[]))+context.names}
+        result['checked_dependencies']=context.evidence
     result["benchmark_sha256"] = _digest(trusted)
     result["target_id"] = contract.get("target_id")
     result["formal_target"] = contract.get("target")
@@ -189,15 +212,23 @@ def verify(proposal: dict, benchmark: dict) -> dict:
     if certificate is None:
         result["gaps"] = ["No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean."]
         return result
-    if (not isinstance(certificate, dict) or set(certificate) != {"kind", "target_id", "proof"}
-            or certificate["kind"] != "lean4" or certificate["target_id"] != contract["target_id"]):
+    if (not isinstance(certificate, dict) or set(certificate)-{"kind", "target_id", "proof", "steps"}
+            or certificate.get("kind") != "lean4" or certificate.get("target_id") != contract["target_id"]):
         result.update(status="rejected", gaps=["Supply a lean4 certificate for this exact target_id."])
         return result
-    error = _proof_error(certificate["proof"])
+    try:
+        proof, preparation = prepare_certificate(certificate)
+        result['proof_input'] = preparation
+    except (ValueError,TypeError,KeyError) as exc:
+        result.update(status='rejected', gaps=[str(exc)])
+        result['repair_feedback'] = repair_feedback(result,contract)
+        return result
+    error = _proof_error(proof, extra_identifiers=frozenset(contract.get('trusted_extra_identifiers', [])), extra_symbols=contract.get('trusted_extra_symbols',''))
     if error:
         result.update(status="rejected", gaps=[error])
+        result['repair_feedback'] = repair_feedback(result,contract)
         return result
-    source = _source(contract, certificate["proof"])
+    source = _source(contract, proof)
     result.update(source=source, source_sha256=hashlib.sha256(source.encode()).hexdigest())
     status = lean_status()
     result["toolchain"] = dict(status)
@@ -218,6 +249,7 @@ def verify(proposal: dict, benchmark: dict) -> dict:
         result.update(status="failed", certificate_valid=False,
                       gaps=["Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."],
                       summary="Formal proof attempt failed to check; this does not refute the mathematical statement.")
+        result['repair_feedback'] = repair_feedback(result,contract)
         return result
     axioms = _axioms(compilation["output"])
     result["axioms"] = axioms
@@ -228,5 +260,5 @@ def verify(proposal: dict, benchmark: dict) -> dict:
     result.update(status="verified", independently_verified=True, certificate_valid=True,
                   checks=[{"kind": "lean_kernel", "passed": True}, {"kind": "axiom_audit", "passed": True, "axioms": axioms}],
                   summary="Lean verified the fixed formal target with only standard foundational axioms. "
-                          "This does not solve hidden-vertex recovery or certify the prose/model interpretation.")
+                          "Claims beyond that target and the prose/model interpretation require separate review.")
     return _LeanReceipt(result, proposal)

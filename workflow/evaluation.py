@@ -319,6 +319,7 @@ def aggregate_runs(runs: list[dict]) -> dict:
         multi = next(run for run in members if run["mode"] == "multi")
         mismatches = [key for key in matching_keys if key not in single or key not in multi or single[key] != multi[key]]
         mismatches += [key for key in ("role_models", "verifier_enabled", "budget_policy", "rounds", "reasoning_effort", "stop_on_verified") if single.get(key) != multi.get(key)]
+        mismatches += [key for key in ("pipeline", "reuse_lemmas") if single.get(key, "classic" if key == "pipeline" else False) != multi.get(key, "classic" if key == "pipeline" else False)]
         if mismatches:
             excluded.append({"pair_id": pair_id, "reason": "Missing or mismatched controls: " + ", ".join(mismatches)})
             continue

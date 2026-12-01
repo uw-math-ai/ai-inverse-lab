@@ -7,14 +7,17 @@ the workflow gives model agents no retrieval or filesystem tools.
 
 from copy import deepcopy
 from pathlib import Path
-from .research_suite import SUITE_BENCHMARK_IDS, suite_packet
+from .research_suite import SUITE_BENCHMARK_IDS, REUSE_BENCHMARK_ID, suite_packet
 from .proof_language import public_language
+from .q_agent_problem import HIDDEN_Q_ID, MILESTONES as Q_MILESTONES, packet as q_packet
+from .q_scoped import SCOPED_Q_ID, MIDPOINT_ID, scoped_packet, midpoint_packet
+from .q_obligations import OBLIGATION_IDS, packet as obligation_packet
 
 
 CONTROLLABILITY_ID = "arxiv-2603.20710-lemma-2.3"
 DEFAULT_BENCHMARK_ID = "q-recovery-one-step"
 UNIQUENESS_ID = "q-uniqueness-full-observation"
-BENCHMARK_IDS = (DEFAULT_BENCHMARK_ID, UNIQUENESS_ID, CONTROLLABILITY_ID) + SUITE_BENCHMARK_IDS
+BENCHMARK_IDS = (DEFAULT_BENCHMARK_ID, UNIQUENESS_ID, CONTROLLABILITY_ID) + SUITE_BENCHMARK_IDS + (REUSE_BENCHMARK_ID, HIDDEN_Q_ID, SCOPED_Q_ID, MIDPOINT_ID) + tuple(Q_MILESTONES) + OBLIGATION_IDS
 LEAN_DIR = Path(__file__).resolve().parent / "lean"
 LEAN_VERSION = "4.35.0"
 
@@ -90,7 +93,15 @@ _BENCHMARK = {
 
 def load_benchmark(benchmark_id: str = DEFAULT_BENCHMARK_ID) -> dict:
     """Return the fixed statement and specification, never a reference proof."""
-    if benchmark_id in SUITE_BENCHMARK_IDS:
+    if benchmark_id in OBLIGATION_IDS:
+        return obligation_packet(benchmark_id)
+    if benchmark_id == SCOPED_Q_ID:
+        return scoped_packet()
+    if benchmark_id == MIDPOINT_ID:
+        return midpoint_packet()
+    if benchmark_id == HIDDEN_Q_ID or benchmark_id in Q_MILESTONES:
+        return deepcopy(q_packet(benchmark_id))
+    if benchmark_id in SUITE_BENCHMARK_IDS or benchmark_id == REUSE_BENCHMARK_ID:
         return suite_packet(benchmark_id, LEAN_VERSION)
     if benchmark_id == CONTROLLABILITY_ID:
         packet = deepcopy(_BENCHMARK)

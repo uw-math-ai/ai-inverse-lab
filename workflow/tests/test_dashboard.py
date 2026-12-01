@@ -22,10 +22,29 @@ from workflow.runtime import RunConfig, run_workflow
 
 
 class DashboardTests(unittest.TestCase):
+    def test_graph_research_state_is_visible_with_execution_counts(self):
+        directory = self.data / 'q-discovery-test'
+        directory.mkdir()
+        write_json(directory / 'contract.json', {'id': 'hidden-q-reference-v2', 'title': 'Potential q'})
+        write_json(directory / 'state.json', {'model': 'gpt-4.1', 'status': 'completed', 'model_calls': 2,
+            'records': [{'iteration': 1, 'tests': [
+                {'execution_status': 'executed', 'origin': 'model_recipe'},
+                {'execution_status': 'rejected', 'error': 'invalid input'}]}]})
+        (directory / 'events.jsonl').write_text('')
+        detail = self.store.run_detail('q-discovery-test')
+        self.assertEqual(detail['run']['iteration_count'], 1)
+        self.assertEqual(detail['run']['model_calls'], 2)
+        self.assertEqual(detail['run']['pipeline'], 'q_research')
+        self.assertEqual(detail['run']['test_counts']['executed'], 1)
+        self.assertEqual(detail['run']['test_counts']['rejected'], 1)
+        self.assertFalse(detail['run']['has_verified_proof'])
+        self.assertIn('state.json', detail['available_files'])
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="math-dashboard-tests-")
         self.base = Path(self.temporary.name).resolve()
         self.enterContext(patch.object(credentials, "KEY_FILE", self.base / ".secrets" / "openai.key"))
+        self.enterContext(patch.object(credentials, "OPENROUTER_KEY_FILE", self.base / ".secrets" / "openrouter.key"))
         self.data = self.base / "runs"
         self.web = self.base / "web"
         self.web.mkdir()
@@ -219,12 +238,26 @@ class DashboardTests(unittest.TestCase):
             self.assertNotIn("LOCAL_KEY_MUST_NOT_REACH_BROWSER", json.dumps(workspace))
             self.assertEqual(self.request("GET", "/.secrets/openai.key")[0], 404)
         for payload in ({"output": "/tmp/arbitrary"}, {"api_key": "secret"}, {"rounds": True},
-                        {"rounds": 46}, {"max_output_tokens": 1000000}, {"trials": 11},
+                        {"rounds": 31}, {"max_output_tokens": 1000000}, {"trials": 11},
                         {"kind": "compare", "seed": 2**31 - 1, "trials": 2},
                         {"kind": "shell"}, {"model": "$(touch marker)"}):
             with self.subTest(payload=payload):
                 self.assertEqual(self.request("POST", "/api/jobs", payload)[0], 400)
         self.assertEqual(self.store.jobs, {})
+
+    def test_openrouter_scoped_defaults_and_secret_privacy(self):
+        from workflow.q_scoped import SCOPED_Q_ID
+        with patch.dict(os.environ, {'OPENROUTER_API_KEY':'PRIVATE_OPENROUTER_FIXTURE'}):
+            workspace=self.request('GET','/api/workspace')[1]
+            self.assertTrue(workspace['settings']['openrouter_key_configured'])
+            self.assertEqual(workspace['settings']['defaults']['backend'],'openrouter')
+            self.assertNotIn('PRIVATE_OPENROUTER_FIXTURE',json.dumps(workspace))
+            self.assertEqual(self.request('GET','/.secrets/openrouter.key')[0],404)
+            job=self.store._validate_job({'backend':'openrouter','benchmark_id':SCOPED_Q_ID,'rounds':30})
+            self.assertEqual(job['config']['pipeline'],'classic')
+            self.assertEqual(job['config']['verifier_model'],'openai/gpt-5.1')
+            with self.assertRaises(APIError):
+                self.store._validate_job({'backend':'openrouter','benchmark_id':'bench-two-measurements','rounds':11})
 
     def test_queue_limit_cancellation_and_restart_never_retry_automatically(self):
         jobs = []

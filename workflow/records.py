@@ -79,10 +79,19 @@ def render_report(manifest: dict, records: list[dict], summary: dict) -> str:
         lines.append("")
     for record in records:
         proposal = record["proposal"]
+        if record.get('research_control'):
+            lines.extend(['### Scope and progress control', '', '```json',
+                          json.dumps({'scope_review':record.get('scope_review',[]),
+                                      'research_control':record['research_control']},indent=2),
+                          '```', '', 'Extension requests are retained for audit but are not proof prerequisites. Routing does not certify the remaining objections.', ''])
+        if record.get("routing"):
+            lines.extend([f"## Routing for iteration {record['iteration']}", "", "```json",
+                          json.dumps(record["routing"], indent=2), "```", "",
+                          "FA is certificate construction. Author and formalizer outcomes are scored separately; the prose is not automatically certified.", ""])
         lines.extend([f"## Iteration {record['iteration']}", "", "### Claim", "", proposal["claim"],
                       "", "### Assumptions", "", *[f"- {a}" for a in proposal["assumptions"]],
                       "", "### Proposed proof", "", proposal["proof"] or "No proof supplied.",
-                      "", "### Lean proof body", "", "```lean", (proposal.get("certificate") or {}).get("proof", "No Lean proof submitted."), "```",
+                      "", "### Lean proof body", "", "```lean", record['verification'].get('proof_input',{}).get('rendered_proof') or (proposal.get("certificate") or {}).get("proof") or "No Lean proof submitted.", "```",
                       "", "### Proof gaps and critique", "", json.dumps(record["proof_gaps"], indent=2),
                       "", "### Claimed repairs", "", json.dumps(proposal["repairs"], indent=2),
                       "", "### Verification", "", "```json", json.dumps(record["verification"], indent=2), "```",
@@ -90,6 +99,13 @@ def render_report(manifest: dict, records: list[dict], summary: dict) -> str:
         for row in record.get("agent_evaluations", []):
             lines.extend([f"### {row['role']} evaluation", "", row["score"]["rationale"], "",
                           "```json", json.dumps(row["dimensions"], indent=2), "```", ""])
+        if record.get('review_routing'):
+            lines.extend(['### Review routing', '', record['review_routing']['reason'], ''])
+        for check in record.get('milestone_checks',[]):
+            lines.extend([f"### Supporting proof: {check['benchmark_id']} ({check['status']})", '',
+                          'This check does not certify the main theorem.', '', '```lean',
+                          check.get('proof_input',{}).get('rendered_proof') or check.get('proof') or 'No rendered proof.',
+                          '```', '', '```json', json.dumps(check.get('repair_feedback') or check.get('checks',[]),indent=2), '```', ''])
     lines.extend(["## Usage", "", "```json", json.dumps(summary["usage"], indent=2), "```", "",
                   "Prompts, raw model responses, simulator results, and errors are in `events.jsonl`. "
                   "Iteration snapshots are in `iterations.jsonl`. Self-contained agent training records are in `agent_evaluations.jsonl`. Independent reviews are stored separately.", ""])

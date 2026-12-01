@@ -1,6 +1,7 @@
 """Persistent evidence ledger: claims remain distinct from checked outcomes."""
 from copy import deepcopy
 from .records import digest
+from .formalization import certificate_fingerprint
 
 
 def describe_verification(result: dict) -> dict:
@@ -38,13 +39,23 @@ def advance_ledger(previous: dict | None, record: dict, benchmark: dict) -> dict
                                "verification_display": describe_verification(record["verification"]),
                                "proof_status": "formally_verified" if verified else "unverified",
                                "claimed_repairs": deepcopy(record["proposal"].get("repairs", []))})
+    ledger["dependency_graph"] = {
+        "target": benchmark["id"], "target_status": "verified" if verified else "open",
+        "supporting_targets": [{"id": key, "status": "available_verified" if any(
+            lemma["benchmark_id"] == key for lemma in record.get("supporting_lemmas", [])) else
+            "verified_in_run" if key in ledger["milestones"] else "open"}
+            for key in benchmark.get("milestone_ids", [])],
+        "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success.",
+    }
     if verified:
         ledger["best_verified_attempt"] = iteration
     for item in record.get("milestone_checks", []):
         if item["status"] == "verified":
             ledger["milestones"].setdefault(item["benchmark_id"], {
                 "status": "formally_verified", "first_iteration": iteration,
-                "source_sha256": item.get("source_sha256"), "proof": item["proof"],
+                "source_sha256": item.get("source_sha256"),
+                "proof": item.get('proof_input',{}).get('rendered_proof') or item.get('proof'),
+                "submitted_steps": item.get('steps'),
                 "dependencies": [], "relevance": "repository-listed supporting milestone; does not prove the main target",
             })
     for gap in record.get("proof_gaps", []):
@@ -55,6 +66,9 @@ def advance_ledger(previous: dict | None, record: dict, benchmark: dict) -> dict
                                    "description": gap.get("description"), "first_iteration": iteration,
                                    "status": "checker_observation" if gap.get("source") == "verification" else "reported_unconfirmed",
                                    "repair_claim_iterations": []})
+    for node in ledger["dependency_graph"]["supporting_targets"]:
+        if node["id"] in ledger["milestones"]:
+            node["status"] = "verified_in_run"
     for repair in record["proposal"].get("repairs", []):
         for gap in ledger["gaps"]:
             if gap["gap_id"] == repair["gap_id"] and gap["first_iteration"] < iteration:
@@ -87,13 +101,9 @@ def iteration_evidence(record: dict, previous: dict | None) -> dict:
     milestones = set(record.get("ledger", {}).get("milestones", {}))
     prior_milestones = set((previous or {}).get("ledger", {}).get("milestones", {}))
     proved = record["score"].get("score") == 3 and record["score"].get("evidence_type") == "lean_kernel"
-    already_proved = (previous or {}).get("ledger", {}).get("best_verified_attempt") is not None
     return {"stage": describe_verification(result)["label"], "reached_lean": bool(result.get("compiler")),
-            "phase": "post_verification_refinement" if already_proved else "proof_search",
-            "earlier_verified_proof_retained": already_proved,
-            "new_mathematical_evidence": bool((proved and not already_proved) or milestones - prior_milestones),
             "first_compiler_attempt_after_block": bool(previous and result.get("compiler") and not previous["verification"].get("compiler")),
-            "same_certificate_as_previous": bool(certificate and previous and certificate == before),
+            "same_certificate_as_previous": bool(certificate and previous and certificate_fingerprint(record["proposal"]) == certificate_fingerprint(previous["proposal"])),
             "new_verified_milestones": sorted(milestones - prior_milestones),
             "target_verified": proved,
             "note": "Reaching Lean is an interface improvement. Only verified milestones or the full target establish mathematical progress; changed wording and fewer diagnostics do not."}

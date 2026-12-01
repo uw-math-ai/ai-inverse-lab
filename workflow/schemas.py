@@ -67,3 +67,30 @@ class VerificationAdvice(StructuredModel):
     predicted_status: Literal["verified", "not_verified", "uncertain"]
     diagnostic: str = Field(max_length=24000)
     suggested_next_step: str = Field(max_length=24000)
+
+
+class LeanStep(StructuredModel):
+    tactic: Literal["intro", "have", "exact", "apply", "refine", "constructor", "grind", "rfl", "simp only", "simpa", "rw", "assumption", "change", "omega"]
+    arguments: str = Field(max_length=4000)
+    indent: int = Field(ge=0, le=8)
+
+
+class Formalization(StructuredModel):
+    """The formalizer cannot rewrite the mathematical statement or prose."""
+    steps: list[LeanStep] = Field(max_length=60)
+    explanation: str = Field(max_length=4000)
+
+
+class GroundedGap(Gap):
+    claim_excerpt: str = Field(min_length=1, max_length=2000)
+    validation_test: str = Field(min_length=1, max_length=4000)
+
+
+class GroundedCritique(Critique):
+    gaps: list[GroundedGap] = Field(max_length=20)
+
+
+class CriticJudgment(StructuredModel):
+    verdict: Literal["valid", "invalid", "uncertain"]
+    reason: str = Field(min_length=1, max_length=4000)
+    disputed_step: str = Field(max_length=2000)

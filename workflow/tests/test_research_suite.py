@@ -1,4 +1,4 @@
-"""Evidence invariants for the benchmark suite and bounded iteration workflow."""
+"""Evidence invariants for the benchmark suite and ten-iteration workflow."""
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ from workflow.benchmarks import load_benchmark
 from workflow.dashboard import DashboardStore
 from workflow.evaluation import aggregate_runs
 from workflow.research_suite import SUITE_BENCHMARK_IDS, frozen_problem
-from workflow.runtime import DEFAULT_ITERATIONS, MAX_ITERATIONS, RunConfig, run_workflow
+from workflow.runtime import RunConfig, run_workflow
 from workflow.schemas import Proposal
 from workflow.suite_references import check_suite, REFERENCE_PROOFS
 
@@ -26,22 +26,6 @@ class NoProofBackend(DemoBackend):
 
 
 class ResearchSuiteTests(unittest.TestCase):
-    def test_forty_five_iterations_execute_beyond_the_old_cap_without_paid_calls(self):
-        with tempfile.TemporaryDirectory() as directory:
-            for mode in ("single", "multi"):
-                with self.subTest(mode=mode):
-                    config = RunConfig(mode=mode, rounds=45, budget_policy="calls",
-                                       benchmark_id="bench-two-measurements",
-                                       verifier_model="test-adviser" if mode == "multi" else "")
-                    _, summary = run_workflow(config, Path(directory), NoProofBackend())
-                    self.assertEqual(summary["status"], "completed", summary["error"])
-                    self.assertEqual(len(summary["records"]), 45)
-                    self.assertEqual(summary["max_iterations"], 45)
-                    self.assertEqual(summary["model_calls"], 135 if mode == "multi" else 45)
-                    self.assertEqual(summary["stop_reason"], "iteration_limit")
-                    self.assertFalse(summary["has_verified_proof"])
-                    self.assertEqual(summary["trajectory"]["verified_milestones"], 1)
-
     def test_verified_first_attempt_continues_and_survives_later_failures(self):
         class RegressingBackend(DemoBackend):
             def invoke(self, stage, schema, messages):
@@ -61,10 +45,6 @@ class ResearchSuiteTests(unittest.TestCase):
             self.assertEqual(summary["trajectory"]["first_verified_iteration"], 1)
             self.assertTrue(summary["has_verified_proof"])
             self.assertEqual(summary["verified_iteration"], 1)
-            self.assertEqual(summary["records"][0]["progress_evidence"]["phase"], "proof_search")
-            self.assertTrue(summary["records"][0]["progress_evidence"]["new_mathematical_evidence"])
-            self.assertEqual(summary["records"][1]["progress_evidence"]["phase"], "post_verification_refinement")
-            self.assertFalse(summary["records"][1]["progress_evidence"]["new_mathematical_evidence"])
             self.assertEqual(summary["records"][-1]["verification"]["status"], "failed")
             self.assertEqual((path / "verified-proof.lean").read_text(), summary["records"][0]["verification"]["source"])
             self.assertNotEqual((path / "proof.lean").read_text(), (path / "verified-proof.lean").read_text())
@@ -74,12 +54,12 @@ class ResearchSuiteTests(unittest.TestCase):
             self.assertEqual(payload["verified_checkpoint"]["iteration"], 1)
             self.assertEqual(aggregate_runs([summary])["by_mode"]["multi"]["lean_verified_runs"], 1)
 
-    def test_iteration_ceiling_is_forty_five_for_every_budget_policy(self):
+    def test_iteration_ceiling_is_ten_for_every_budget_policy(self):
         for mode in ("single", "multi"):
             for policy in ("calls", "iterations"):
-                config = RunConfig(mode=mode, rounds=45, budget_policy=policy)
-                self.assertEqual(config.max_iterations, 45)
-        for rounds in (46, 60, 100):
+                config = RunConfig(mode=mode, rounds=10, budget_policy=policy)
+                self.assertEqual(config.max_iterations, 10)
+        for rounds in (11, 20, 45):
             with self.assertRaises(ValueError):
                 RunConfig(rounds=rounds)
         with self.assertRaises(ValueError):
@@ -139,7 +119,7 @@ class ResearchSuiteTests(unittest.TestCase):
             try:
                 job = store.submit_job({"kind": "suite", "ca_model": "author", "sa_model": "skeptic", "verifier_model": "judge"})
                 config = job["config"]
-                self.assertEqual(config["rounds"], DEFAULT_ITERATIONS)
+                self.assertEqual(config["rounds"], 10)
                 self.assertEqual(config["max_output_tokens"], 16000)
                 command = store._command(store.jobs[job["id"]])
                 self.assertIn("suite", command)

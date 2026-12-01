@@ -1,0 +1,1597 @@
+{
+  "generated_at": "2026-12-01T00:15:39.719635+00:00",
+  "kind": "local_structured_hidden_q_proof_check",
+  "provenance": "Assistant-directed development of reusable Lean proofs; independent of the capped model-agent campaign. Original campaign outcomes are unchanged.",
+  "compiler": {
+    "engine": "lean4",
+    "required_version": "4.35.0",
+    "available": true,
+    "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+    "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+    "reason": null
+  },
+  "target": "MathAILab.HiddenQRecoveryGoal",
+  "modules": [
+    {
+      "name": "HiddenQSpec",
+      "source_sha256": "fff6dc058f6ff0202b50b0bc6aa66b607606a850bdc8bad647483703bda0c434",
+      "generated_from_registered_specification": true,
+      "status": "passed",
+      "return_code": 0,
+      "seconds": 1.397,
+      "diagnostics": []
+    },
+    {
+      "name": "HiddenQFiniteSums",
+      "source_sha256": "a403bfdff2047d5eb34ee2114e03cbf25728b54e406fc7b58243d8198b8e1ea8",
+      "generated_from_registered_specification": false,
+      "status": "passed",
+      "return_code": 0,
+      "seconds": 1.275,
+      "diagnostics": []
+    },
+    {
+      "name": "HiddenQMoments",
+      "source_sha256": "b2f6e4e9518d05594f3899c15ba7caceb20653b78b0024937d432fabc18ff16c",
+      "generated_from_registered_specification": false,
+      "status": "passed",
+      "return_code": 0,
+      "seconds": 1.241,
+      "diagnostics": []
+    },
+    {
+      "name": "HiddenQForcing",
+      "source_sha256": "ae66b644fe4d1f61b37b163dacfaef1a8d4556b0b5b9a8fc82a098a0e2ac142c",
+      "generated_from_registered_specification": false,
+      "status": "passed",
+      "return_code": 0,
+      "seconds": 1.199,
+      "diagnostics": [
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.cross_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 144
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQForcing.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 144
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.single_forcing_step' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 145
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQForcing.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 145
+          },
+          "severity": "information"
+        }
+      ]
+    },
+    {
+      "name": "HiddenQPropagation",
+      "source_sha256": "a01ffb25cba78156d23c23f12941fe9310068bbe27225582f146ab7835b31b31",
+      "generated_from_registered_specification": false,
+      "status": "passed",
+      "return_code": 0,
+      "seconds": 1.277,
+      "diagnostics": [
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.propagate_contains' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 254
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 254
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.forcing_prefix' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 255
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 255
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.horizon_budget' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 256
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 256
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.forcing_coverage' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 257
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 257
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.propagation_invariant_of_step' depends on axioms: [propext, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 258
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 258
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.recovered_contains' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 259
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 259
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.recovered_coverage' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 260
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 260
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.recovered_moment_invariant_of' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 261
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 261
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.recovered_reconstruction_of' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 262
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 262
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.full_recovery_of_reconstruction' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 263
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 263
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.midpoint_error' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 264
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 264
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.finite_sum_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 265
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 265
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.summed_midpoint_bound_of' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 266
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 266
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.summed_midpoint_bound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 267
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 267
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.recovered_error_bound_of' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 268
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 268
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.hidden_q_recovery_of' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 269
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQPropagation.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 269
+          },
+          "severity": "information"
+        }
+      ]
+    },
+    {
+      "name": "HiddenQRenewal",
+      "source_sha256": "4c1fac21b2c8899bd3bb89a2d876bdec28713ee8064dc4f82a9784a794441028",
+      "generated_from_registered_specification": false,
+      "status": "passed",
+      "return_code": 0,
+      "seconds": 1.233,
+      "diagnostics": [
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.first_hit_renewal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 129
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQRenewal.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 129
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.boundary_renewal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 130
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQRenewal.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 130
+          },
+          "severity": "information"
+        }
+      ]
+    },
+    {
+      "name": "HiddenQStructured",
+      "source_sha256": "d56b30b24d2a58462e590d830b331668174d2bc5ef22db25c35ddaf015e22876",
+      "generated_from_registered_specification": false,
+      "status": "passed",
+      "return_code": 0,
+      "seconds": 1.194,
+      "diagnostics": [
+        {
+          "caption": "",
+          "data": "MathAILab.HiddenQProof.hidden_q_recovery : HiddenQRecoveryGoal",
+          "endPos": {
+            "column": 6,
+            "line": 31
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQStructured.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 31
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.hidden_q_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 32
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQStructured.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 32
+          },
+          "severity": "information"
+        }
+      ]
+    }
+  ],
+  "missing_optional_modules": [],
+  "axiom_audit": {
+    "status": "passed",
+    "allowed_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "declarations": [
+      {
+        "name": "MathAILab.HiddenQProof.sum_nil",
+        "axioms": [],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_cons",
+        "axioms": [],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_congr",
+        "axioms": [],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_zero",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_add",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_mul_left",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_mul_right",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_swap",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_delta_or_zero",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_delta",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.finRange_nodup",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.sum_support_split",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.occupancy_one",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.occupancy_zero_one",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.occupancy_right",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.occupancy_right_recurrence",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.occupancy_symmetry",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.isolate_nonzero",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.knownRow_eq",
+        "axioms": [
+          "propext"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.forcing_row_equation",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.finite_sum_support",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.finite_sum_congr",
+        "axioms": [],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.cross_recovery",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.single_forcing_step",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.propagate_contains",
+        "axioms": [],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.forcing_prefix",
+        "axioms": [],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.horizon_budget",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.forcing_coverage",
+        "axioms": [],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.midpoint_error",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.finite_sum_monotone",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.summed_midpoint_bound",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.renewal_sum_map",
+        "axioms": [
+          "propext"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.renewal_sum_fin_succ",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.renewal_sum_split",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.renewal_occupancy_one",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.first_hit_renewal",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.boundary_renewal",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.propagation_invariant",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.recovered_moment_invariant",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.recovered_reconstruction",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.recovered_error_bound",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.full_recovery",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      },
+      {
+        "name": "MathAILab.HiddenQProof.hidden_q_recovery",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "status": "passed"
+      }
+    ],
+    "compiler": {
+      "status": "passed",
+      "return_code": 0,
+      "seconds": 1.279,
+      "diagnostics": [
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_nil' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 8
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 8
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_cons' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 9
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 9
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_congr' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 10
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 10
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_zero' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 11
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 11
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_add' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 12
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 12
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_mul_left' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 13
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 13
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_mul_right' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 14
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 14
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_swap' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 15
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 15
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_delta_or_zero' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 16
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 16
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_delta' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 17
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 17
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.finRange_nodup' depends on axioms: [propext, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 18
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 18
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.sum_support_split' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 19
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 19
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.occupancy_one' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 20
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 20
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.occupancy_zero_one' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 21
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 21
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.occupancy_right' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 22
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 22
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.occupancy_right_recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 23
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 23
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.occupancy_symmetry' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 24
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 24
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.isolate_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 25
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 25
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.knownRow_eq' depends on axioms: [propext]",
+          "endPos": {
+            "column": 6,
+            "line": 26
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 26
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.forcing_row_equation' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 27
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 27
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.finite_sum_support' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 28
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 28
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.finite_sum_congr' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 29
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 29
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.cross_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 30
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 30
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.single_forcing_step' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 31
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 31
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.propagate_contains' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 32
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 32
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.forcing_prefix' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 33
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 33
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.horizon_budget' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 34
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 34
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.forcing_coverage' does not depend on any axioms",
+          "endPos": {
+            "column": 6,
+            "line": 35
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 35
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.midpoint_error' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 36
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 36
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.finite_sum_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 37
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 37
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.summed_midpoint_bound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 38
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 38
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.renewal_sum_map' depends on axioms: [propext]",
+          "endPos": {
+            "column": 6,
+            "line": 39
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 39
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.renewal_sum_fin_succ' depends on axioms: [propext, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 40
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 40
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.renewal_sum_split' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 41
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 41
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.renewal_occupancy_one' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 42
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 42
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.first_hit_renewal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 43
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 43
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.boundary_renewal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 44
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 44
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.propagation_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 45
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 45
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.recovered_moment_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 46
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 46
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.recovered_reconstruction' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 47
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 47
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.recovered_error_bound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 48
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 48
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.full_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 49
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 49
+          },
+          "severity": "information"
+        },
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQProof.hidden_q_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 50
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQAxiomAudit.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 50
+          },
+          "severity": "information"
+        }
+      ]
+    }
+  },
+  "full_target": {
+    "status": "verified",
+    "theorem": "MathAILab.HiddenQProof.hidden_q_recovery",
+    "target": "MathAILab.HiddenQRecoveryGoal",
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "compiler": {
+      "status": "passed",
+      "return_code": 0,
+      "seconds": 1.263,
+      "diagnostics": [
+        {
+          "caption": "",
+          "data": "'MathAILab.HiddenQExactMainWitness' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "endPos": {
+            "column": 6,
+            "line": 9
+          },
+          "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-34zoa8iq\\HiddenQMainWitness.lean",
+          "isSilent": false,
+          "keepFullRange": false,
+          "kind": "[anonymous]",
+          "pos": {
+            "column": 0,
+            "line": 9
+          },
+          "severity": "information"
+        }
+      ]
+    },
+    "reason": "The exact original target has a closed, axiom-audited proof."
+  },
+  "validation_passed": true,
+  "full_theorem_verified": true,
+  "specification_sha256": "fff6dc058f6ff0202b50b0bc6aa66b607606a850bdc8bad647483703bda0c434"
+}

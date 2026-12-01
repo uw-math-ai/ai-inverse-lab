@@ -27,10 +27,11 @@ from uuid import uuid4
 
 from .benchmarks import BENCHMARK_IDS, DEFAULT_BENCHMARK_ID, load_benchmark
 from .credentials import openai_key_configured, openrouter_key_configured
+from .q_scoped import SCOPED_Q_ID
 from .evaluation import aggregate_runs
 from .records import utc_now, write_json
 from .response_call import apply_review, reviewed_summary
-from .runtime import DEFAULT_ITERATIONS, MAX_ITERATIONS, RunConfig
+from .runtime import MAX_ITERATIONS, RunConfig
 from .ledger import describe_verification
 from .research_suite import frozen_problem, SUITE_ID, SUITE_BENCHMARK_IDS
 from .verification import lean_status
@@ -43,11 +44,14 @@ MAX_REQUEST_BYTES = 256 * 1024
 MAX_JSON_BYTES = 16 * 1024 * 1024
 MAX_TAIL_BYTES = 8 * 1024 * 1024
 MAX_PENDING_JOBS = 4
-JOB_TIMEOUT_SECONDS = 4 * 3600
+JOB_TIMEOUT_SECONDS = 3600
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}\Z")
 MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,119}\Z")
 RUN_FILES = ("report.md", "summary.json", "events.jsonl", "iterations.jsonl", "manifest.json",
-             "summary_adjudicated.json", "proof.lean", "lean-verification.json", "agent_evaluations.jsonl", "proof-ledger.json", "verified-proof.lean", "verified-checkpoint.json")
+             "summary_adjudicated.json", "proof.lean", "lean-verification.json", "agent_evaluations.jsonl", "proof-ledger.json", "verified-proof.lean", "verified-checkpoint.json", "discovery-state.json")
+RUN_FILES += ("state.json", "contract.json", "execution-audit.json", "independent-audit.md", "q-assessments.json", "theorem.md")
+RUN_FILES += ("midpoint-component.lean",)
+RUN_FILES += ("campaign-ledger.json",)
 KATEX_FONT_STEMS = (
     "KaTeX_AMS-Regular", "KaTeX_Caligraphic-Bold", "KaTeX_Caligraphic-Regular",
     "KaTeX_Fraktur-Bold", "KaTeX_Fraktur-Regular", "KaTeX_Main-Bold",
@@ -70,10 +74,11 @@ STATIC_TYPES = {
     ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf",
     ".md": "text/plain; charset=utf-8", "": "text/plain; charset=utf-8",
 }
-DEFAULTS = {"backend": "demo", "model": "gpt-4o-mini", "rounds": DEFAULT_ITERATIONS,
+DEFAULTS = {"backend": "openrouter", "model": "openai/gpt-5.1", "rounds": 10,
             "max_output_tokens": 16000, "max_simulator_calls": 0, "seed": 2026,
-            "benchmark_id": "bench-two-measurements", "ca_model": "", "sa_model": "", "verifier_model": "", "budget_policy": "iterations", "reasoning_effort": "", "stop_on_verified": False}
-LIMITS = {"rounds": {"min": 1, "max": MAX_ITERATIONS}, "max_output_tokens": {"min": 256, "max": 131072},
+            "benchmark_id": SCOPED_Q_ID, "ca_model": "", "sa_model": "", "verifier_model": "openai/gpt-5.1", "budget_policy": "iterations", "reasoning_effort": "medium", "stop_on_verified": True}
+DEFAULTS.update(pipeline="classic", formalizer_model="", reuse_lemmas=False)
+LIMITS = {"rounds": {"min": 1, "max": 30}, "max_output_tokens": {"min": 256, "max": 131072},
           "max_simulator_calls": {"min": 0, "max": 80}, "seed": {"min": 0, "max": 2**31 - 1},
           "trials": {"min": 1, "max": 10}, "max_queued_jobs": MAX_PENDING_JOBS,
           "max_active_jobs": 1, "job_timeout_seconds": JOB_TIMEOUT_SECONDS}
@@ -239,9 +244,30 @@ class DashboardStore:
                 raise APIError("A saved review is unreadable; inspect the local review artifact before adding another.", 409)
 
     def _run_data(self, directory: Path, files: set[str]) -> dict:
+        if "campaign.json" in files:
+            campaign = self.read_object(directory / "campaign.json")
+            if campaign and campaign.get("schema_version") == 1 and isinstance(campaign.get("attempts"), list):
+                return self._campaign_data(directory, campaign)
         manifest = self.read_object(directory / "manifest.json") or {}
         original = self.read_object(directory / "summary.json")
         summary = original
+        if original is None and 'state.json' in files and 'contract.json' in files:
+            research = self.read_object(directory / 'state.json')
+            contract = self.read_object(directory / 'contract.json')
+            if isinstance(research, dict) and isinstance(research.get('records'), list) and _object(contract).get('id') == 'hidden-q-reference-v2':
+                from .q_assessment import assess
+                for r in research['records']:
+                    if isinstance(r, dict):
+                        r['q_assessment'] = r.get('q_assessment') or assess(r)
+                tests_q = [t for r in research['records'] if isinstance(r, dict) for t in r.get('tests', []) if isinstance(t, dict)]
+                counts = {'executed': sum(t.get('execution_status') == 'executed' for t in tests_q),
+                          'rejected': sum('error' in t or t.get('execution_status') == 'rejected' for t in tests_q),
+                          'model_executed': sum(t.get('origin') == 'model_recipe' and t.get('execution_status') == 'executed' for t in tests_q),
+                          'control_executed': sum(t.get('origin') == 'fixed_control' and t.get('execution_status') == 'executed' for t in tests_q)}
+                manifest = {**manifest, 'run_id': directory.name, 'pipeline': 'q_research', 'mode': 'q_research',
+                            'backend': 'openai', 'model': research.get('model'), 'benchmark': contract}
+                summary = {**research, 'run_id': directory.name, 'pipeline': 'q_research', 'mode': 'q_research',
+                           'backend': 'openai', 'max_model_calls': 60, 'test_counts': counts}
         reviews = []
         warnings = []
         if "manifest.json" in files and not manifest:
@@ -293,6 +319,8 @@ class DashboardStore:
             "score_evidence": score.get("evidence_type"),
             "verification_status": _object(last.get("verification")).get("status"),
             "role_models": source.get("role_models", {}), "budget_policy": source.get("budget_policy"),
+            "pipeline": source.get("pipeline", "classic"), "pipeline_metrics": source.get("pipeline_metrics", {}),
+            "test_counts": source.get("test_counts", {}),
             "trajectory": source.get("trajectory", {}),
             "has_verified_proof": any(r.get("score", {}).get("evidence_type") == "lean_kernel" and r["score"].get("score") == 3 and r["score"].get("provisional") is False for r in records),
             "benchmark_id": source.get("benchmark_id", _object(source.get("benchmark")).get("id")),
@@ -310,13 +338,80 @@ class DashboardStore:
         return {"run": compact, "manifest": manifest, "summary": summary, "records": records,
                 "reviews": reviews, "available_files": available, "directory": directory}
 
+    def _campaign_data(self, directory: Path, campaign: dict) -> dict:
+        """Display durable orchestration separately from individual proof scores."""
+        config = _object(campaign.get("config"))
+        targets = [deepcopy(item) for item in campaign.get("targets", []) if isinstance(item, dict)]
+        saved_verified = set(campaign.get("verified_targets", []))
+        receipts = _object(campaign.get("verification_receipts"))
+        # This is a view of saved evidence, never an execution-time proof gate.
+        # Main success needs the scheduler's final outcome AND its main receipt.
+        verified = {item.get("id") for item in targets if item.get("id") in saved_verified and
+                    _object(receipts.get(item.get("id"))).get("status") == "verified"}
+        main_target = next((item.get("id") for item in targets if item.get("is_main")), None)
+        main_verified = (campaign.get("status") == "succeeded" and
+                         campaign.get("stop_reason") == "main_theorem_lean_verified" and main_target in verified)
+        initial = set(campaign.get("initial_verified_targets") or [])
+        records = []
+        for raw in campaign["attempts"]:
+            if not isinstance(raw, dict):
+                continue
+            item = {key: deepcopy(value) for key, value in raw.items() if key != "run_dir"}
+            item["native_run_id"] = None
+            if isinstance(raw.get("run_dir"), str):
+                try:
+                    path = self.confined(Path(raw["run_dir"]))
+                    path.relative_to(directory / "attempts")
+                    if _valid_id(path.name) and any((path / name).is_file() for name in ("manifest.json", "summary.json", "events.jsonl")):
+                        item["native_run_id"] = path.name
+                except (ValueError, APIError, OSError):
+                    pass
+            records.append(item)
+        counts = {"verified": len(verified), "baseline_verified": len(verified & initial),
+                  "new_verified": len(verified - initial), "total": len(targets),
+                  "blocked": sum(item.get("status") == "blocked" for item in targets),
+                  "pending": sum(item.get("id") not in verified and item.get("status") != "blocked" for item in targets)}
+        completed = sum(item.get("status") == "completed" for item in records)
+        finished = sum(item.get("status") != "running" for item in records)
+        full_cycles = sum(all(role in item.get("roles", []) for role in ("SA", "VA")) and
+                          any(role in item.get("roles", []) for role in ("CA", "Repair")) for item in records)
+        source_status = campaign.get("status", "ready")
+        status = {"succeeded": "completed", "stopped": "completed", "ready": "incomplete"}.get(source_status, source_status)
+        compact = {
+            "id": directory.name, "run_id": directory.name, "mode": "multi", "pipeline": "q_campaign",
+            "backend": config.get("backend", "openrouter"), "model": config.get("model", "openai/gpt-5.1"),
+            "status": status, "campaign_status": source_status, "stop_reason": campaign.get("stop_reason"),
+            "created_at": campaign.get("created_at"), "updated_at": campaign.get("updated_at"),
+            "deadline": campaign.get("deadline"), "iteration_count": completed, "completed_attempts": completed,
+            "finished_attempts": finished, "full_cycles": full_cycles,
+            "iterations_reserved": _nonnegative_int(campaign.get("iterations_reserved")),
+            "max_iterations": _nonnegative_int(campaign.get("max_iterations")),
+            "model_calls": _nonnegative_int(campaign.get("model_calls_reported")),
+            "model_calls_charged": _nonnegative_int(campaign.get("model_calls_charged")),
+            "max_model_calls": _nonnegative_int(campaign.get("max_model_calls")), "usage": {},
+            "final_score": 3 if main_verified else None, "provisional": not main_verified,
+            "reviewed": False, "score_evidence": "lean_kernel" if main_verified else "component_progress",
+            "verification_status": "verified" if main_verified else "incomplete", "has_verified_proof": main_verified,
+            "main_verified": main_verified, "target_counts": counts, "benchmark_id": "q-hidden-zero-forcing-v1",
+            "comparison_id": None, "pair_id": None, "job_id": None, "error": None,
+        }
+        summary = {"run_id": directory.name, "pipeline": "q_campaign", "status": source_status,
+                   "stop_reason": campaign.get("stop_reason"), "targets": targets, "records": records,
+                   "verification_checked_at": campaign.get("verification_checked_at"), "target_counts": counts,
+                   "main_verified": main_verified, "blocked_targets": _object(campaign.get("blocked_targets"))}
+        manifest = {"pipeline": "q_campaign", "mode": "multi", "backend": compact["backend"], "model": compact["model"],
+                    "benchmark": {"id": compact["benchmark_id"], "title": "Hidden-q proof dependency campaign"}}
+        available = [name for name in ("report.md", "campaign-ledger.json") if self.confined(directory / name).is_file()]
+        return {"run": compact, "manifest": manifest, "summary": summary, "records": records, "reviews": [],
+                "available_files": available, "directory": directory}
+
     def catalog(self) -> tuple[dict[str, dict], dict[str, dict]]:
         runs, comparisons = {}, {}
         comparison_paths = {}
         for directory, files in self._walk():
             if directory.name.startswith("comparison-") and _valid_id(directory.name):
                 comparison_paths[directory.name] = directory
-            if not files.intersection({"manifest.json", "summary.json", "iterations.jsonl", "events.jsonl"}):
+            if not files.intersection({"manifest.json", "summary.json", "iterations.jsonl", "events.jsonl", "campaign.json"}):
                 continue
             data = self._run_data(directory, files)
             identifier = data["run"]["id"]
@@ -377,10 +472,10 @@ class DashboardStore:
                                 "suite_id": load_benchmark(key).get("suite_id") }
                                for key in BENCHMARK_IDS],
                 "settings": {"api_key_configured": openai_key_configured(),
-                             "openrouter_key_configured": openrouter_key_configured(),
-                             "preferred_live_backend": "openrouter" if openrouter_key_configured() else "openai",
+                             "openrouter_key_configured":openrouter_key_configured(),
                              "defaults": deepcopy(DEFAULTS), "limits": deepcopy(LIMITS), "lean": lean_status()},
-                "runs": sorted((data["run"] for data in runs.values()), key=lambda run: run["created_at"], reverse=True),
+                "runs": sorted((data["run"] for data in runs.values()),
+                               key=lambda run: (run.get("updated_at") if run.get("pipeline") == "q_campaign" else None) or run["created_at"], reverse=True),
                 "jobs": sorted(jobs, key=lambda job: job["created_at"], reverse=True),
                 "comparisons": sorted(comparisons.values(), key=lambda comparison: comparison["created_at"], reverse=True)}
 
@@ -456,34 +551,36 @@ class DashboardStore:
         write_json(destination, job)
 
     def _validate_job(self, payload: dict) -> dict:
-        allowed = {"kind", "mode", "backend", "model", "rounds", "max_output_tokens", "max_simulator_calls", "seed", "trials", "benchmark_id", "ca_model", "sa_model", "verifier_model", "budget_policy", "reasoning_effort", "stop_on_verified", "resume_run_id"}
+        allowed = {"kind", "mode", "backend", "model", "rounds", "max_output_tokens", "max_simulator_calls", "seed", "trials", "benchmark_id", "ca_model", "sa_model", "verifier_model", "budget_policy", "reasoning_effort", "stop_on_verified", "pipeline", "formalizer_model", "reuse_lemmas"}
         if not isinstance(payload, dict) or set(payload) - allowed:
             raise APIError("Only documented job configuration fields are allowed.")
         kind = payload.get("kind", "run")
         if kind not in ("run", "compare", "suite"):
             raise APIError("kind must be run, compare or suite.")
         config = {**DEFAULTS, "mode": "multi", "trials": 1, **payload}
+        if config['backend'] != 'openrouter':
+            if 'model' not in payload: config['model']='gpt-4.1'
+            if 'verifier_model' not in payload: config['verifier_model']=''
+            if 'reasoning_effort' not in payload: config['reasoning_effort']=''
+        if config['backend']=='demo' and 'benchmark_id' not in payload:
+            config['benchmark_id']='bench-two-measurements'
+        if config["backend"] == "demo" and "pipeline" not in payload:
+            config["pipeline"] = "classic"
         config.pop("kind", None)
         if not isinstance(config["model"], str) or MODEL_NAME.fullmatch(config["model"]) is None:
             raise APIError("model must be a model identifier of at most 120 characters.")
         if type(config["trials"]) is not int or not 1 <= config["trials"] <= 10:
             raise APIError("trials must be an integer from 1 to 10.")
-        if config.get("resume_run_id"):
-            if kind != "run" or not _valid_id(config["resume_run_id"]):
-                raise APIError("Continuation requires a run job and a valid saved run ID.")
-            runs, _ = self.catalog()
-            if config["resume_run_id"] not in runs:
-                raise APIError("Continuation source run was not found.", 404)
         try:
-            RunConfig(**{key: value for key, value in config.items() if key not in ("trials", "resume_run_id")})
+            RunConfig(**{key: value for key, value in config.items() if key != "trials"})
         except (TypeError, ValueError) as exc:
             raise APIError(str(exc)) from exc
         if config["seed"] + (config["trials"] - 1 if kind in ("compare", "suite") else 0) > LIMITS["seed"]["max"]:
             raise APIError("The seed plus trial count exceeds the supported seed range.")
         if config["backend"] == "openai" and not openai_key_configured():
             raise APIError("No OpenAI API key configured. Run python -m workflow.response_call configure-openai in a terminal.", 409)
-        if config["backend"] == "openrouter" and not openrouter_key_configured():
-            raise APIError("No OpenRouter API key configured. OpenAI fallback is disabled.", 409)
+        if config['backend']=='openrouter' and not openrouter_key_configured():
+            raise APIError('No OpenRouter API key configured on this server.',409)
         return {"kind": kind, "config": config}
 
     def submit_job(self, payload: dict) -> dict:
@@ -507,18 +604,14 @@ class DashboardStore:
         directory = self.confined(self.root / "managed" / job["id"])
         command = [sys.executable, "-m", "workflow.response_call", job["kind"],
                    "--output", str(directory)]
-        for key in ("backend", "model", "rounds", "max_output_tokens", "max_simulator_calls", "seed", "ca_model", "sa_model", "verifier_model", "budget_policy", "reasoning_effort"):
+        for key in ("backend", "model", "rounds", "max_output_tokens", "max_simulator_calls", "seed", "ca_model", "sa_model", "verifier_model", "budget_policy", "reasoning_effort", "pipeline", "formalizer_model"):
             if key not in config or config[key] == "":
                 continue
             command.extend(["--" + key.replace("_", "-"), str(config[key])])
-        if config.get("resume_run_id"):
-            runs, _ = self.catalog()
-            source = runs.get(config["resume_run_id"])
-            if source is None:
-                raise APIError("Continuation source run is no longer available.", 404)
-            command.extend(["--resume-from", str(self.confined(source["directory"]))])
         if config.get("stop_on_verified", False):
             command.append("--stop-on-verified")
+        if config.get("reuse_lemmas", False):
+            command.append("--reuse-lemmas")
         if "benchmark_id" in config:
             command.extend(["--benchmark", config["benchmark_id"]])
         command.extend(["--mode", config["mode"]] if job["kind"] == "run" else ["--trials", str(config["trials"])])
@@ -620,7 +713,7 @@ class DashboardStore:
                             self._terminate(process, force=time.monotonic() - interrupted_at > 2)
                         if time.monotonic() - start > JOB_TIMEOUT_SECONDS:
                             self._terminate(process, force=True)
-                            raise TimeoutError("Job exceeded the four-hour dashboard time limit; partial artifacts were preserved.")
+                            raise TimeoutError("Job exceeded the one-hour dashboard time limit; partial artifacts were preserved.")
                         time.sleep(0.05)
                     with self.condition:
                         if job["status"] == "running":

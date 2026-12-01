@@ -6,85 +6,43 @@ from pathlib import Path
 import sys
 import tempfile
 import warnings
-import json
-from urllib.request import Request, urlopen
 
 
 KEY_FILE = Path(__file__).resolve().parent / ".secrets" / "openai.key"
-OPENROUTER_KEY_FILE = Path(__file__).resolve().parent / ".secrets" / "openrouter.key"
+OPENROUTER_KEY_FILE = KEY_FILE.with_name('openrouter.key')
 
 
 def openrouter_api_key() -> str | None:
-    """OpenRouter credentials are isolated; never fall back to an OpenAI key."""
     if OPENROUTER_KEY_FILE.is_symlink() or OPENROUTER_KEY_FILE.parent.is_symlink():
-        raise ValueError("The local credential path must not be a symbolic link.")
+        raise ValueError('The credential path must not be a symbolic link.')
     try:
-        with OPENROUTER_KEY_FILE.open(encoding="utf-8") as handle:
-            return _validate_key(handle.read(4097))
+        return _validate_key(OPENROUTER_KEY_FILE.read_text(encoding='utf-8'))
     except FileNotFoundError:
-        value = os.environ.get("OPENROUTER_API_KEY", "").strip()
+        value = os.environ.get('OPENROUTER_API_KEY', '')
         return _validate_key(value) if value else None
 
 
 def openrouter_key_configured() -> bool:
+    try: return bool(openrouter_api_key())
+    except (OSError, ValueError): return False
+
+
+def import_openrouter_key(source: Path) -> None:
+    """Explicit local import; never print the source or include it in run artifacts."""
+    import re
+    matches=re.findall(r'\bsk-or-v1-[A-Za-z0-9_-]+', source.read_text(encoding='utf-8'))
+    if len(set(matches)) != 1:
+        raise ValueError('Expected exactly one OpenRouter credential in the supplied file.')
+    value=_validate_key(matches[0])
+    if OPENROUTER_KEY_FILE.is_symlink() or OPENROUTER_KEY_FILE.parent.is_symlink():
+        raise ValueError('The credential path must not be a symbolic link.')
+    OPENROUTER_KEY_FILE.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    fd, name=tempfile.mkstemp(prefix='.openrouter-',dir=OPENROUTER_KEY_FILE.parent)
+    temporary=Path(name)
     try:
-        return bool(openrouter_api_key())
-    except (OSError, ValueError):
-        return False
-
-
-def save_openrouter_key(value: str) -> None:
-    value = _validate_key(value)
-    if not value.startswith("sk-or-"):
-        raise ValueError("Expected an OpenRouter API key.")
-    path = OPENROUTER_KEY_FILE
-    if path.is_symlink() or path.parent.is_symlink():
-        raise ValueError("The local credential path must not be a symbolic link.")
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    path.parent.chmod(0o700)
-    descriptor, filename = tempfile.mkstemp(prefix=".openrouter-", dir=path.parent)
-    temporary = Path(filename)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(value + "\n")
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
-
-
-def check_openrouter_key(key: str) -> tuple[bool, str]:
-    """Authenticated metadata check only. Never expose headers or error bodies."""
-    try:
-        request = Request("https://openrouter.ai/api/v1/key", headers={"Authorization": "Bearer " + key})
-        with urlopen(request, timeout=20) as response:
-            result = json.load(response)
-        if not isinstance(result.get("data"), dict):
-            return False, "OpenRouter returned an unexpected key-metadata response."
-    except Exception as exc:
-        code = getattr(exc, "code", None)
-        return False, f"OpenRouter key check failed (HTTP {code})." if type(code) is int else "Unable to check OpenRouter access."
-    return True, "OpenRouter accepted the key. No model generation was run."
-
-
-def configure_openrouter() -> int:
-    if not sys.stdin.isatty():
-        raise ValueError("Run configure-openrouter in an interactive terminal to enter the key privately.")
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", getpass.GetPassWarning)
-            key = _validate_key(getpass.getpass("OpenRouter API key (hidden): "))
-    except getpass.GetPassWarning:
-        raise ValueError("This terminal cannot hide input. Use the VS Code terminal.") from None
-    except (EOFError, KeyboardInterrupt):
-        print("\nSetup cancelled; the saved keys were not changed.")
-        return 1
-    success, message = check_openrouter_key(key)
-    print(message)
-    if not success:
-        return 1
-    save_openrouter_key(key)
-    print("Saved privately for OpenRouter. The OpenAI key was not changed.")
-    return 0
+        with os.fdopen(fd,'w',encoding='utf-8') as handle: handle.write(value+'\n')
+        temporary.replace(OPENROUTER_KEY_FILE)
+    finally: temporary.unlink(missing_ok=True)
 
 
 def _validate_key(value: str) -> str:

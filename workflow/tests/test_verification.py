@@ -18,6 +18,19 @@ def candidate(benchmark_id=DEFAULT_BENCHMARK_ID, stage="Repair"):
 
 
 class VerificationTests(unittest.TestCase):
+    def test_complete_by_term_is_not_double_wrapped(self):
+        packet=load_benchmark('q-forcing-horizon')
+        proposal={'claim':packet['statement'],'assumptions':packet['assumptions'],
+                  'certificate':{'kind':'lean4','target_id':packet['id'],
+                                 'proof':'by\n  intro m T k hT hk\n  omega'}}
+        result=verify(proposal,packet)
+        self.assertEqual(result['status'],'verified',result)
+        self.assertTrue(is_verified_receipt(proposal,result))
+        proposal['certificate']['proof']='by\n  rfl'
+        self.assertEqual(verify(proposal,packet)['status'],'failed')
+        proposal['certificate']['proof']='by\n  sorry'
+        self.assertEqual(verify(proposal,packet)['status'],'rejected')
+
     def test_user_chosen_local_names_are_checked_by_lean(self):
         packet, proposal = candidate("bench-affine-injective")
         proposal["certificate"]["proof"] = (
@@ -77,7 +90,7 @@ class VerificationTests(unittest.TestCase):
             "#eval IO.println \"x\"", "import MathAILab.Proofs",
             "axiom falseProof : False", "set_option debug.skipKernelTC true in rfl",
             "rfl\nend MathAILab\ntheorem fake : True := by trivial",
-            "rfl /- comment -/", "rfl -- comment", "rfl\n\u202e",
+            "rfl /- unclosed comment", "rfl\n\u202e",
             "exact MathAILab.recoveryFormula", "__import__('os').system('false')",
         ]
         for body in attacks:
