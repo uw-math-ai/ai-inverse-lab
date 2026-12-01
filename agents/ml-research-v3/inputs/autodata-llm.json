@@ -1,0 +1,1 @@
+{"llm": "platform", "autodata": {"agent": "autodata-inverse-llm", "inputs": {"scenario_ids": ["paper9_grid", "tree_leaves"], "max_rounds": 8}, "time_budget_seconds": 1800}}

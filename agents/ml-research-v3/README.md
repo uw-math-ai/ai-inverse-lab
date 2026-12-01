@@ -68,6 +68,58 @@ On the platform a run has one connection. This agent uses two plan tiers:
 
 `run.log` ends with the same summary: calls per role and tier, then the astra calls by route.
 
+## Researching an autodata instance (`autodata` input)
+
+The [`autodata-inverse-llm`](../autodata-inverse-llm/README.md) agent makes inverse-problem instances (vertex
+centrality μ from first-passage times on an observed set B) that are verified hard for a weak solver and
+solvable for a strong one. With the `autodata` input, this agent connects to it:
+
+1. Before the program starts, it spawns `autodata-inverse-llm` (or the free `autodata-inverse`) as a
+   **subagent**, with `autodata.inputs` passed through unchanged as that agent's own inputs. Anything that
+   agent's form accepts can be set here, with no code change: scenarios, rounds, gates, solvers, limits,
+   strategy, custom scenarios.
+2. It waits for the subagent and reads the accepted instances from its `dataset.jsonl`.
+3. It picks one instance: `autodata.item_id`, or else the one with the largest strong-minus-weak score gap.
+4. It turns that instance into the simulator
+   [`examples/autodata_fpt_simulator.py`](examples/autodata_fpt_simulator.py): the same graph W, set B,
+   killing q, dt, horizon T and N walks per pair.
+
+The V3 program then learns the inverse map r′ → μ on the unobserved vertices for that configuration, with
+the exact forward operator available as `context.forward`. The default preset becomes `autodata_fpt`
+([`specs/autodata_fpt.yaml`](specs/autodata_fpt.yaml)), and `spec` / `spec_yaml` merge over it as usual.
+
+| `autodata` field | Default | Meaning |
+|---|---|---|
+| `agent` | `autodata-inverse-llm` | `autodata-inverse-llm`: a model proposes the instances. `autodata-inverse`: the free rule-based challenger, with no model calls. |
+| `inputs` | `{"scenario_ids": ["paper9_grid"], "max_rounds": 8}` | The autodata agent's own inputs, in `mode` `run`. |
+| `connection` | `auto` | The account for the LLM subagent. `auto` lets the router pick an approved **sol** plan. |
+| `server` | this run's server | The server for the subagent. |
+| `time_budget_seconds` | 1800 | The subagent's time budget (120–7200). It is also capped at half of this run's time, and it counts against this run's wall budget. |
+| `item` | none | One `dataset.jsonl` line from an earlier autodata run. It skips the subagent. It needs `arrays` W, mu_true, B, q, dt, T and N; `counts` and `r_exact` may be dropped to keep the input small. |
+| `item_id` | largest gap | The accepted item to use. |
+| `spread` | 2 | Each sample draws μ on the unobserved vertices uniformly within this factor of the instance's μ, above the floor that keeps the kernel stochastic. |
+| `noise` | `multinomial` | `multinomial`: r′ = counts / N, as in autodata. `exact`: noise-free r. |
+
+Sample inputs:
+
+- [`inputs/autodata-llm.json`](inputs/autodata-llm.json): the LLM challenger with V3 on the platform
+  connection;
+- [`inputs/autodata-free-offline.json`](inputs/autodata-free-offline.json): no model calls anywhere.
+
+**At launch, for the LLM agent, tick a sol account under Subagents** (or name one in
+`autodata.connection`). Without one, the spawn is rejected and the run stops with
+`status: autodata_failed`. It never silently falls back to another simulator. The subagent reports its
+model usage to its own plan.
+
+Outputs added: `autodata_report.md`, `autodata_result.json`, `autodata_rounds.jsonl` and
+`autodata_dataset.jsonl` (if under 5 MB) from the subagent; `autodata_item.json`, the chosen instance; and
+`result.json → autodata`, which records the child's status, item, scores, features and targets.
+
+The simulator reproduces `agents/shared/autodata_core/forward.py` to about 1e-16. It computes each row
+bit-identically whatever batch the row is in, which the export certificate's partition check needs. The
+feature count is T·|B|², so `run.py` scales the data splits down when they would exceed 6 million feature
+values.
+
 ## Inputs (all optional)
 
 | Field | Default | Meaning |
@@ -80,6 +132,7 @@ On the platform a run has one connection. This agent uses two plan tiers:
 | `time_budget_seconds` | spec `budget.wall_seconds` | Upper bound on wall time. It is always capped below the 4 h run timeout. |
 | `memory_records` | none | Lines of an earlier run's `memory.jsonl`, to seed research memory. |
 | `method_packages` | none | Lines of an earlier run's `method_packages.jsonl`, usable as `method_package` arms. |
+| `autodata` | none | Research an instance made by the autodata agents. See the section above. |
 
 Sample inputs are in [`inputs/`](inputs/):
 
@@ -162,8 +215,8 @@ LLM-driven ablation runs used about 17 MB of ledger.
 - **Resources:** no CPU cap (the manifest leaves `cpu` out), 2,048 MiB, 4 h timeout. The VPS has 1 CPU, so
   the workers run one at a time there. `v3_example` and `heat_v3_smoke` take a few minutes on the VPS.
   **Run the ablation presets on doppio.**
-- **Datasets:** none; data is simulated in the run. **Swarm:** used for the astra subagents (at most 2 at a
-  time, 200 per run).
+- **Datasets:** none; data is simulated in the run. **Swarm:** used for the astra subagents and, with the
+  `autodata` input, one autodata subagent before the program starts (at most 2 at a time, 200 per run).
 - **Dependencies:** what `research-agent-runtime:v1` provides: Python 3.12, NumPy, SciPy, scikit-learn,
   PyYAML, and the `claude`/`codex` CLIs. Also `agents/shared/platform_usage.py`.
 
@@ -179,7 +232,11 @@ Each change is marked `[agents/ml-research-v3]` in the code.
 | `scheduler_v3.py` | Optional `stop_check` and `on_action` hooks in the action loop, used for handoff, the export wall reserve and progress. |
 | `methods.py` | Agent-written models that don't inherit `BaseEstimator` are wrapped, because scikit-learn ≥ 1.6 rejects them inside a `Pipeline`. With `MLH_REMOTE_TORCH=1`, set by the GPU variant, `torch_mlp` is offered although this process has no PyTorch. |
 
-Four files sit beside the package:
+Five files sit beside the package (the package itself is not changed for the autodata connection):
+
+- `autodata_link.py` spawns the autodata agent, picks an accepted instance and builds the simulator block
+  for `examples/autodata_fpt_simulator.py`, which plugs in through the harness's existing `python`
+  simulator hook.
 
 - `astra_swarm.py` gives the orchestrator and critic their backends. They are injected through the
   scheduler's existing `role_llms` hook, and each call goes to an astra subagent, with a fallback to sol.
@@ -218,6 +275,11 @@ The suite has two parts:
   - the GPU variant without subagents, with no GPU server approved, and against a local fake of the
     platform's swarm files. The fake runs `gpu_job.py` for real on a local Python with PyTorch. The test
     is skipped if no such Python exists.
+
+- **`test_autodata_link.py`:** the autodata connection. It checks the simulator against autodata's forward
+  map and for batch-partition bit-stability, and runs an offline run on an `item`. Through the fake swarm
+  it runs the real `autodata-inverse` agent, and `autodata-inverse-llm` on a fake sol account. It also
+  covers the failure cases.
 
 No test makes a paid call or uses the network. These tests check the input/output protocol only. Only a
 website run checks the real container, the egress proxy, tier routing and the GPU subagents.

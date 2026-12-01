@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "ML research harness V3 + GPU subagents (orchestrator + critic astra, others sol)",
-  "description": "The lab's V3 automated ML research harness (mlharness, pipeline v3): an orchestrator, dynamically spawned researchers, an independent critic and bounded specialists run a registered-study research program on a simulated inverse problem. Studies have matched arms, typed claims, paired-bootstrap uncertainty and critic objections; the best executed arm is exported, certified (repeat/reload/partition) and evaluated once on the held-out split. The orchestrator and the critic (and their escalations) run at plan tier astra: each of their calls is a short subagent on an approved astra plan (tick an astra account under Subagents at launch; without one they fall back to the run's connection). Researchers and specialists run at tier sol on the run's connection, which must be on tier sol. lead_tier=sol keeps every role on sol. With llm=platform it incurs model charges or uses subscription limits (one call per role decision, capped by budget.llm_calls; lead-role calls are charged to the astra plan); llm=none runs the V3 offline policy with no model calls. Internet access is used for model calls and TheoremSearch literature queries. GPU variant: runs on a CPU server like ml-research-v3, and sends every torch experiment (torch_mlp arms, torch agent code, a torch export) to a GPU subagent on americano. Tick americano under Subagents at launch; without it the run continues CPU only. Recommended server: doppio.",
+  "description": "The lab's V3 automated ML research harness (mlharness, pipeline v3): an orchestrator, dynamically spawned researchers, an independent critic and bounded specialists run a registered-study research program on a simulated inverse problem. Studies have matched arms, typed claims, paired-bootstrap uncertainty and critic objections; the best executed arm is exported, certified (repeat/reload/partition) and evaluated once on the held-out split. The orchestrator and the critic (and their escalations) run at plan tier astra: each of their calls is a short subagent on an approved astra plan (tick an astra account under Subagents at launch; without one they fall back to the run's connection). Researchers and specialists run at tier sol on the run's connection, which must be on tier sol. lead_tier=sol keeps every role on sol. With llm=platform it incurs model charges or uses subscription limits (one call per role decision, capped by budget.llm_calls; lead-role calls are charged to the astra plan); llm=none runs the V3 offline policy with no model calls. Internet access is used for model calls and TheoremSearch literature queries. GPU variant: runs on a CPU server like ml-research-v3, and sends every torch experiment (torch_mlp arms, torch agent code, a torch export) to a GPU subagent on americano. Tick americano under Subagents at launch; without it the run continues CPU only. Recommended server: doppio. The autodata input first runs the autodata(-llm) agent as a subagent and researches one of its accepted instances.",
   "image": "research-agent-runtime:v1",
   "command": [
     "python",
@@ -16,10 +16,11 @@
           "v3_example",
           "heat_v3_smoke",
           "heat_v3_ablation",
-          "heat_v3_ablation_offline"
+          "heat_v3_ablation_offline",
+          "autodata_fpt"
         ],
         "title": "Preset",
-        "description": "v3_example: specs/v3_example.yaml (registered ridge study). heat_v3_smoke: the ablation's small live check. heat_v3_ablation: the V3 ablation benchmark, arm v3_full (TheoremSearch on). heat_v3_ablation_offline: the same, arm v3_offline. Default v3_example when no spec is given."
+        "description": "v3_example: specs/v3_example.yaml (registered ridge study). heat_v3_smoke: the ablation's small live check. heat_v3_ablation: the V3 ablation benchmark, arm v3_full (TheoremSearch on). heat_v3_ablation_offline: the same, arm v3_offline. Default v3_example when no spec is given. autodata_fpt: research an instance from the autodata input (the default when autodata is given)."
       },
       "llm": {
         "type": "string",
@@ -44,6 +45,65 @@
         "maxLength": 128,
         "title": "Astra account",
         "description": "Account alias for the astra subagents, or auto (default): the router picks an approved astra plan."
+      },
+      "autodata": {
+        "type": "object",
+        "title": "Autodata instance",
+        "additionalProperties": false,
+        "description": "Research an inverse-problem instance made by the autodata agents. Before the program starts, this run spawns agents/autodata-inverse-llm (or the free autodata-inverse) as a subagent with `inputs` as its own inputs, takes one accepted instance from its dataset.jsonl and uses it as the simulator (preset autodata_fpt by default). Or pass `item`, one dataset.jsonl line of an earlier autodata run, to skip the subagent. The LLM agent needs a sol account ticked under Subagents (connection auto) and incurs its own model charges.",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "enum": [
+              "autodata-inverse-llm",
+              "autodata-inverse"
+            ],
+            "description": "autodata-inverse-llm (default): model challenger. autodata-inverse: free rule-based challenger."
+          },
+          "inputs": {
+            "type": "object",
+            "description": "The autodata agent's inputs, passed through unchanged (mode run). Default {\"scenario_ids\": [\"paper9_grid\"], \"max_rounds\": 8}."
+          },
+          "connection": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Account alias for the LLM autodata subagent, or auto (default: router picks an approved sol plan)."
+          },
+          "server": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Server for the subagent (default: this run's server)."
+          },
+          "time_budget_seconds": {
+            "type": "integer",
+            "minimum": 120,
+            "maximum": 7200,
+            "description": "Time budget of the autodata subagent (default 1800, at most half the run)."
+          },
+          "item": {
+            "type": "object",
+            "description": "One dataset.jsonl line of an earlier autodata run (needs arrays W, mu_true, B, q, dt, T, N). Skips the subagent."
+          },
+          "item_id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Accepted item to use (default: the largest strong-minus-weak score gap)."
+          },
+          "spread": {
+            "type": "number",
+            "minimum": 1.05,
+            "maximum": 20,
+            "description": "mu on the unobserved vertices is sampled within this factor of the instance's mu (default 2)."
+          },
+          "noise": {
+            "type": "string",
+            "enum": [
+              "multinomial",
+              "exact"
+            ],
+            "description": "multinomial (default): r' from N walks per pair, as in autodata. exact: noise-free r."
+          }
+        }
       },
       "spec": {
         "type": "object",

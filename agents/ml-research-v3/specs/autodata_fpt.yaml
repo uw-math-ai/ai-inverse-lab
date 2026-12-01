@@ -1,0 +1,74 @@
+# V3 research on an instance accepted by the autodata agents (agents/autodata-inverse[-llm]).
+# run.py fills in `simulator` (examples/autodata_fpt_simulator.py with the instance's graph, B, q, dt, T, N)
+# and `problem` from the `autodata` input, so this preset needs that input. Everything else can be
+# overridden with `spec` / `spec_yaml` as for the other presets.
+name: autodata_fpt
+pipeline: v3
+data:
+  n_train: 2000
+  n_val: 500
+  n_test: 500
+  seed: 11
+seed: 17
+metrics:
+  primary: rel_l2
+  secondary:
+  - r2
+  - rmse
+success:
+  threshold: 0.05
+budget:
+  compute_seconds: 600
+  experiment_timeout: 120
+  wall_seconds: 3600
+hardware:
+  workers: auto
+  gpus: auto
+constraints:
+  allowed_methods: all
+  forbidden_methods: []
+  allow_custom_code: true
+  allow_forward_model: true
+  max_forward_evals: 3000000
+  notes:
+  - Models may only be trained on simulated data; the test split is never used for selection
+  - The forward operator is the exact first-passage recursion of the autodata instance (context.forward(mu_U))
+research:
+  researchers:
+  - mathematical
+  - ml
+  - experimental
+  llm_calls: 40
+literature:
+  enabled: true
+  max_total_queries: 16
+  n_results: 4
+memory:
+  enabled: true
+  mode: cumulative
+execution:
+  ensemble: true
+  bootstrap: 200
+evaluation:
+  shift_n: 300
+  shift_sets:
+  - name: quarter_walks
+    params:
+      N_scale: 0.25
+  strict_holdout: false
+program:
+  max_actions: 16
+  max_agents: 10
+  max_active_agents: 6
+  max_depth: 2
+  max_children: 4
+  max_specialist_tasks: 6
+  max_agent_turns: 8
+  max_studies: 4
+  budget_mode: soft
+  confirmation_fraction: 0.25
+  auto_followup: true
+  roles: {}
+llm:
+  backend: platform
+  timeout: 900
