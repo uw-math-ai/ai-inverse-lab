@@ -13,11 +13,18 @@ With the ``autodata`` input, run.py does the following before the research progr
 
 The autodata subagent reports its own model usage to its own plan. Its report, result and dataset are
 copied into this run's outputs as autodata_*.
+
+During the research program the orchestrator can call autodata again as a tool (``AutodataTool``, actions
+``generate_data`` and ``benchmark`` of mlharness/scheduler_v3.py). Each request runs another autodata subagent in
+the background with inputs the orchestrator chooses. Every accepted instance becomes its own dataset (its own
+graph, so its own feature size): ``development`` batches can be benchmarked with any executed arm during the
+program; ``test`` batches stay sealed and are evaluated once, with the exported model, after the program stops.
 """
 from __future__ import annotations
 
 import json
 import math
+import re
 import shutil
 import time
 from pathlib import Path
@@ -26,7 +33,7 @@ AGENTS = ("autodata-inverse-llm", "autodata-inverse")
 DEFAULT_AGENT = "autodata-inverse-llm"
 DEFAULT_CHILD_INPUTS = {"scenario_ids": ["paper9_grid"], "max_rounds": 8}
 DEFAULT_BUDGET_S = 1800
-MIN_BUDGET_S, MAX_BUDGET_S = 120, 7200
+MIN_BUDGET_S, MAX_BUDGET_S = 120, 14400     # the autodata agents' own timeout is 14,400 s
 CHILD_ID = "autodata"
 STARTUP_SECONDS = 300               # container start and output writing on top of the child's time budget
 QUEUE_SECONDS = 900                 # longest wait for the subagent to be scheduled
@@ -34,7 +41,14 @@ SIMULATOR_PATH = "examples/autodata_fpt_simulator.py"
 REQUIRED_ARRAYS = ("W", "mu_true", "B", "q", "dt", "T", "N")
 MAX_DATASET_COPY = 5 * 1024 * 1024
 OPTION_KEYS = {"agent", "inputs", "connection", "server", "time_budget_seconds", "item", "item_id", "spread",
-               "noise"}
+               "noise", "tool"}
+TOOL_DEFAULTS = {"enabled": True, "max_requests": 12, "max_concurrent": 2, "max_instances": 6,
+                 "time_budget_seconds": DEFAULT_BUDGET_S, "final_reserve_seconds": 1200}
+TOOL_LIMITS = {"max_requests": (1, 100), "max_concurrent": (1, 6), "max_instances": (1, 20),
+               "time_budget_seconds": (MIN_BUDGET_S, MAX_BUDGET_S), "final_reserve_seconds": (0, 14400)}
+PURPOSES = ("development", "test")
+MAX_CHILD_INPUT_BYTES = 60 * 1024
+AGENTS_DIR = Path(__file__).resolve().parent.parent
 
 
 class AutodataError(RuntimeError):
@@ -82,6 +96,20 @@ def validate(opts) -> dict:
             raise ValueError(f"autodata.{key} must be a non-empty string")
     if "item" in o:
         _check_item(o["item"])
+    tool = o.get("tool", {})
+    if isinstance(tool, bool):
+        tool = {"enabled": tool}
+    if not isinstance(tool, dict) or set(tool) - set(TOOL_DEFAULTS):
+        raise ValueError(f"autodata.tool must be an object with fields {sorted(TOOL_DEFAULTS)}")
+    tool = {**TOOL_DEFAULTS, **tool}
+    if not isinstance(tool["enabled"], bool):
+        raise ValueError("autodata.tool.enabled must be true or false")
+    for key, (lo, hi) in TOOL_LIMITS.items():
+        v = tool[key]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:
+            raise ValueError(f"autodata.tool.{key} must be between {lo} and {hi}")
+        tool[key] = int(v)
+    o["tool"] = tool
     return o
 
 
@@ -97,6 +125,14 @@ def _check_item(item):
         raise ValueError("autodata.item.arrays.W must be an n x n matrix matching mu_true")
     if not arrays["B"] or len(arrays["B"]) >= n:
         raise ValueError("autodata.item has no unobserved vertices")
+
+
+def fingerprint(item: dict) -> str:
+    """Identity of an instance: graph, mu, observed set, killing, dt, T and N."""
+    import hashlib
+    a = item["arrays"]
+    blob = json.dumps([a["W"], a["mu_true"], a["B"], a["q"], a["dt"], a["T"], a["N"]], default=float)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
 def _gap(item) -> float:
@@ -164,13 +200,9 @@ def _read_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def run_child(swarm, opts: dict, budget: int, out: Path, log=print) -> tuple[list[dict], dict]:
-    """Spawn the autodata agent, wait for it, copy its outputs; (accepted items, info)."""
-    if not swarm.available():
-        raise AutodataError("this run cannot start subagents, so the autodata agent cannot run here; pass an "
-                            "accepted instance as autodata.item instead")
+def _spawn_kwargs(opts: dict, inputs: dict, budget: int) -> dict:
     agent = opts["agent"]
-    kwargs = {"agent": agent, "inputs": _child_inputs(opts, budget), "timeout_seconds": budget + STARTUP_SECONDS}
+    kwargs = {"agent": agent, "inputs": inputs, "timeout_seconds": budget + STARTUP_SECONDS}
     if agent == "autodata-inverse":
         kwargs["connection"] = "none"
     else:
@@ -179,6 +211,28 @@ def run_child(swarm, opts: dict, budget: int, out: Path, log=print) -> tuple[lis
             kwargs["tier"] = "sol"
     if opts.get("server"):
         kwargs["server"] = opts["server"]
+    return kwargs
+
+
+def _copy_child_outputs(outdir: Path, dest: Path, prefix: str) -> list[dict]:
+    """Copy report/result/rounds (and dataset.jsonl when small) to dest; return the accepted items."""
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ("report.md", "result.json", "rounds.jsonl", "HANDOFF.md"):     # HANDOFF.md: its plan ran low
+        if (outdir / name).is_file():
+            shutil.copyfile(outdir / name, dest / f"{prefix}{name}")
+    ds = outdir / "dataset.jsonl"
+    if ds.is_file() and ds.stat().st_size <= MAX_DATASET_COPY:
+        shutil.copyfile(ds, dest / f"{prefix}dataset.jsonl")
+    return _read_jsonl(ds)
+
+
+def run_child(swarm, opts: dict, budget: int, out: Path, log=print) -> tuple[list[dict], dict]:
+    """Spawn the autodata agent, wait for it, copy its outputs; (accepted items, info)."""
+    if not swarm.available():
+        raise AutodataError("this run cannot start subagents, so the autodata agent cannot run here; pass an "
+                            "accepted instance as autodata.item instead")
+    agent = opts["agent"]
+    kwargs = _spawn_kwargs(opts, _child_inputs(opts, budget), budget)
     info = {"agent": agent, "child_id": CHILD_ID, "connection": kwargs["connection"], "server": opts.get("server"),
             "inputs": kwargs["inputs"], "time_budget_seconds": budget}
     log(f"autodata: spawning {agent} (connection {kwargs['connection']}"
@@ -201,13 +255,7 @@ def run_child(swarm, opts: dict, budget: int, out: Path, log=print) -> tuple[lis
     outdir = Path(swarm.output_dir(CHILD_ID)) if final.get("status") not in ("timeout", "unknown") else None
     items = []
     if outdir is not None and outdir.is_dir():
-        for name in ("report.md", "result.json", "rounds.jsonl"):
-            if (outdir / name).is_file():
-                shutil.copyfile(outdir / name, out / f"autodata_{name}")
-        ds = outdir / "dataset.jsonl"
-        items = _read_jsonl(ds)
-        if ds.is_file() and ds.stat().st_size <= MAX_DATASET_COPY:
-            shutil.copyfile(ds, out / "autodata_dataset.jsonl")
+        items = _copy_child_outputs(outdir, out, "autodata_")
         try:
             child_result = json.loads((outdir / "result.json").read_text(encoding="utf-8"))
             info["summary"] = {k: (child_result.get("summary") or {}).get(k) for k in
@@ -242,10 +290,259 @@ def prepare(opts: dict, swarm, out: Path, budget_cap: float, log=print) -> tuple
     info.update(item_id=item.get("item_id"), scenario=item.get("scenario"), instance=item.get("instance"),
                 weak_avg=(item.get("weak") or {}).get("avg"), strong_avg=(item.get("strong") or {}).get("avg"),
                 n_features=int(p["T"]) * len(p["B"]) ** 2, n_targets=p["n_vertices"] - len(p["B"]),
-                noise=opts["noise"], spread=opts["spread"])
+                noise=opts["noise"], spread=opts["spread"], fingerprint=fingerprint(item))
     log(f"autodata: using {item.get('item_id')} ({info['n_targets']} unknowns, {info['n_features']} features, "
         f"weak {info['weak_avg']}, strong {info['strong_avg']})")
     return sim, problem_text(item, opts), info
+
+
+def _split_sizes(sizes: dict, n_features: int, max_values: int = 6_000_000) -> dict:
+    total = sum(sizes.values())
+    if total * max(n_features, 1) <= max_values:
+        return dict(sizes)
+    f = max_values / (total * n_features)
+    return {k: max(50, int(v * f)) for k, v in sizes.items()}
+
+
+class AutodataTool:
+    """The orchestrator's data-generation tool (the ``data_tool`` hook of mlharness/scheduler_v3.py).
+
+    ``request`` starts an autodata subagent in the background and returns at once; ``poll`` collects finished
+    ones without blocking; ``wait`` blocks for one batch; ``dataset`` turns one accepted instance into a V3
+    dataset file (train and held-out splits drawn from examples/autodata_fpt_simulator.py on that instance).
+    Records returned to the scheduler are JSON and hold no arrays, so they can go into model prompts.
+    """
+
+    def __init__(self, swarm, opts: dict, out: Path, work: Path, data: dict, seed: int, deadline: float,
+                 log=print, clock=time.monotonic, seen=()):
+        self.swarm, self.opts, self.log, self.clock = swarm, opts, log, clock
+        self.cfg = opts["tool"]
+        self.out, self.work = Path(out) / "autodata_generated", Path(work)
+        self.work.mkdir(parents=True, exist_ok=True)
+        self.sizes = {"n_train": int(data.get("n_train", 2000)), "n_val": int(data.get("n_val", 500))}
+        self.seed, self.deadline = int(seed), float(deadline)
+        self.batches: dict[str, dict] = {}       # public records
+        self.items: dict[str, dict] = {}         # instance id -> accepted dataset.jsonl line (with arrays)
+        self.datasets: dict[str, dict] = {}
+        self.started: dict[str, float] = {}
+        self.seen = {s for s in seen if s}       # fingerprints of the primary instance and kept instances
+
+    # -- what the orchestrator is told -----------------------------------------------------------------
+    def describe(self) -> dict:
+        used = len(self.batches)
+        return {
+            "agent": self.opts["agent"],
+            "how": "generate_data starts an autodata subagent in the background (it takes minutes); its accepted "
+                   "instances appear in program.datasets when it finishes. Each instance is a different graph, so "
+                   "methods are re-trained per instance: benchmark trains an executed arm's exact method on the "
+                   "instance's own training split and scores it on that instance's held-out split.",
+            "purposes": {"development": "benchmark any executed arms on it during the program, as often as needed",
+                         "test": "sealed: no benchmark during the program; after the program stops, the exported "
+                                 "model's methods are evaluated once on every test instance"},
+            "inputs": "the autodata agent's own inputs (merged over this run's defaults); see autodata_inputs. "
+                      "Without a seed each request gets a fresh one. Instances identical to the primary instance or "
+                      "to an earlier batch are dropped.",
+            "autodata_inputs": _agent_inputs_hint(self.opts["agent"]),
+            "scenarios": _scenario_list(),
+            "defaults": self.opts["inputs"],
+            "limits": {"requests_left": max(0, self.cfg["max_requests"] - used),
+                       "running_at_most": self.cfg["max_concurrent"],
+                       "instances_per_batch": self.cfg["max_instances"],
+                       "time_budget_seconds_max": self.cfg["time_budget_seconds"]}}
+
+    # -- requests --------------------------------------------------------------------------------------
+    def request(self, req: dict) -> dict:
+        """Start one autodata subagent. Raises ValueError (the action is rejected) on a bad or unaffordable request."""
+        purpose = req.get("purpose") or "development"
+        if purpose not in PURPOSES:
+            raise ValueError(f"purpose must be one of {list(PURPOSES)}")
+        if len(self.batches) >= self.cfg["max_requests"]:
+            raise ValueError(f"data request limit reached ({self.cfg['max_requests']})")
+        running = [b for b in self.poll() if b["status"] == "running"]
+        if len(running) >= self.cfg["max_concurrent"]:
+            raise ValueError(f"{len(running)} data requests are still running (at most {self.cfg['max_concurrent']} "
+                             f"at once): benchmark or wait for {[b['batch_id'] for b in running]} first")
+        extra = req.get("inputs") or {}
+        if not isinstance(extra, dict):
+            raise ValueError("generate_data.inputs must be an object of autodata inputs")
+        inputs = {**self.opts["inputs"], **extra}
+        if "seed" not in extra:          # a deterministic agent would otherwise return the same instances
+            inputs["seed"] = int(self.opts["inputs"].get("seed") or 0) + 1000 * (len(self.batches) + 1)
+        if inputs.get("mode", "run") != "run":
+            raise ValueError("autodata inputs.mode must be run")
+        left = self.deadline - self.clock() - STARTUP_SECONDS
+        want = req.get("time_budget_seconds") or inputs.get("time_budget_seconds") or self.cfg["time_budget_seconds"]
+        try:
+            want = float(want)
+        except (TypeError, ValueError):
+            raise ValueError("time_budget_seconds must be a number") from None
+        budget = int(min(want, self.cfg["time_budget_seconds"], left))
+        if budget < MIN_BUDGET_S:
+            raise ValueError(f"too little run time left for another autodata request ({max(0, int(left))} s)")
+        inputs["time_budget_seconds"] = budget
+        if len(json.dumps(inputs)) > MAX_CHILD_INPUT_BYTES:
+            raise ValueError("autodata inputs are too large")
+        batch_id = f"D{len(self.batches) + 1:02d}"
+        cid = f"autodata-gen-{batch_id.lower()}"
+        kwargs = _spawn_kwargs(self.opts, inputs, budget)
+        self.swarm.spawn(cid, **kwargs)
+        self.started[batch_id] = self.clock()
+        rec = {"batch_id": batch_id, "purpose": purpose, "status": "running", "child_id": cid,
+               "goal": str(req.get("goal") or "")[:500], "inputs": inputs, "time_budget_seconds": budget,
+               "instances": [], "error": None}
+        self.batches[batch_id] = rec
+        self.log(f"autodata tool: {batch_id} ({purpose}) spawned {kwargs['agent']} with inputs {json.dumps(inputs)}")
+        return dict(rec)
+
+    def poll(self) -> list[dict]:
+        for rec in self.batches.values():
+            if rec["status"] == "running":
+                self._check(rec, 0)
+        return [dict(r) for r in self.batches.values()]
+
+    def wait(self, batch_id: str, timeout: float) -> dict:
+        rec = self.batches[batch_id]
+        if rec["status"] == "running":
+            self._check(rec, max(0.0, float(timeout)))
+        return dict(rec)
+
+    def _check(self, rec: dict, timeout: float):
+        cid = rec["child_id"]
+        try:
+            final = None
+            for item in self.swarm.wait([cid], timeout=timeout):
+                final = dict(item)
+        except TimeoutError:
+            limit = rec["time_budget_seconds"] + STARTUP_SECONDS + QUEUE_SECONDS
+            if self.clock() - self.started[rec["batch_id"]] > limit:
+                self.swarm.cancel(cid)
+                rec.update(status="failed", error="the autodata subagent did not finish in time")
+            return
+        if final is None:
+            return
+        rec["seconds"] = round(self.clock() - self.started[rec["batch_id"]], 1)
+        if final.get("status") == "rejected":
+            hint = (" (tick a sol account under Subagents at launch, or name one in autodata.connection)"
+                    if self.opts["agent"] == "autodata-inverse-llm" else "")
+            rec.update(status="failed", error=f"rejected: {final.get('error')}{hint}")
+            return
+        items = []
+        outdir = Path(self.swarm.output_dir(cid))
+        if outdir.is_dir():
+            items = _copy_child_outputs(outdir, self.out / rec["batch_id"], "")
+        good = []
+        for it in items:
+            try:
+                _check_item(it)
+                good.append(it)
+            except ValueError:
+                continue
+        good.sort(key=_gap, reverse=True)
+        fresh = []
+        for it in good:
+            fp = fingerprint(it)
+            if fp not in self.seen:
+                self.seen.add(fp)
+                fresh.append(it)
+        rec["duplicates_dropped"] = len(good) - len(fresh)
+        for it in fresh[: self.cfg["max_instances"]]:
+            iid = f"{rec['batch_id']}/{it.get('item_id', len(rec['instances']))}"
+            self.items[iid] = it
+            rec["instances"].append(_public_instance(iid, it))
+        rec["accepted"] = len(good)
+        if rec["instances"]:
+            rec["status"] = "ready"
+        else:
+            rec.update(status="failed", error=(f"the autodata subagent {final.get('status')}: "
+                                               f"{final.get('error') or 'no accepted instances'}"
+                                               + (f" ({rec['duplicates_dropped']} duplicate(s) of earlier instances "
+                                                  "dropped; vary seed or scenarios)" if rec["duplicates_dropped"] else "")))
+        self.log(f"autodata tool: {rec['batch_id']} {rec['status']} after {rec['seconds']}s, "
+                 f"{len(rec['instances'])} instance(s)")
+
+    # -- datasets --------------------------------------------------------------------------------------
+    def dataset(self, instance_id: str) -> dict:
+        if instance_id in self.datasets:
+            return self.datasets[instance_id]
+        if instance_id not in self.items:
+            raise ValueError(f"unknown generated instance {instance_id!r}")
+        import numpy as np
+        from mlharness.simulators import get_simulator
+        item = self.items[instance_id]
+        sim_cfg = simulator_config(item, self.opts)
+        sim_cfg["params"]["path"] = str(Path(__file__).resolve().parent / SIMULATOR_PATH)
+        sim = get_simulator(sim_cfg)
+        p = sim_cfg["params"]
+        n_features = int(p["T"]) * len(p["B"]) ** 2
+        sizes = _split_sizes(self.sizes, n_features)
+        index = len(self.datasets) + 1
+        data_seed = self.seed + 7919 * index
+        X, y = sim.generate(sizes["n_train"] + sizes["n_val"], data_seed)
+        k = sizes["n_train"]
+        path = self.work / (re.sub(r"[^A-Za-z0-9_.-]", "_", instance_id) + ".npz")
+        np.savez(path, X_train=X[:k], y_train=y[:k], X_val=X[k:], y_val=y[k:])
+        ds = {"instance_id": instance_id, "data_path": str(path), "simulator": sim_cfg,
+              "simulator_hash": sim.config_hash(), "feature_shape": sim.feature_shape, "data_seed": data_seed,
+              "n_train": sizes["n_train"], "n_heldout": sizes["n_val"], "n_features": n_features}
+        self.datasets[instance_id] = ds
+        return ds
+
+    # -- run.py side -----------------------------------------------------------------------------------
+    def reserve_seconds(self) -> float:
+        """Wall time to keep free at the end of the program for the sealed test evaluation."""
+        if any(b["purpose"] == "test" and b["status"] in ("running", "ready") for b in self.batches.values()):
+            return float(self.cfg["final_reserve_seconds"])
+        return 0.0
+
+    def cancel_running(self):
+        for rec in self.batches.values():
+            if rec["status"] == "running":
+                try:
+                    self.swarm.cancel(rec["child_id"])
+                except Exception:      # noqa: BLE001  the parent is ending anyway
+                    pass
+                rec.update(status="cancelled", error="still running when the research run ended")
+
+    def summary(self) -> dict:
+        return {"agent": self.opts["agent"], "limits": self.cfg, "batches": [dict(b) for b in self.batches.values()]}
+
+
+def _public_instance(iid: str, item: dict) -> dict:
+    a, inst = item["arrays"], item.get("instance") or {}
+    n, k = len(a["mu_true"]), len(a["B"])
+    return {"instance_id": iid, "item_id": item.get("item_id"), "scenario": item.get("scenario"),
+            "family": inst.get("family"), "n_vertices": n, "observed": k, "unknowns": n - k, "T": int(a["T"]),
+            "N": int(a["N"]), "n_features": int(a["T"]) * k * k,
+            "autodata_weak_score": (item.get("weak") or {}).get("avg"),
+            "autodata_strong_score": (item.get("strong") or {}).get("avg")}
+
+
+def _scenario_list() -> list[dict]:
+    try:
+        d = json.loads((AGENTS_DIR / "shared" / "autodata_core" / "scenarios.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = d if isinstance(d, list) else d.get("scenarios", list(d.values()) if isinstance(d, dict) else [])
+    return [{"id": s.get("id"), "brief": str(s.get("brief", ""))[:200]} for s in items if isinstance(s, dict)]
+
+
+def _agent_inputs_hint(agent: str) -> dict:
+    """Names, types and (shortened) descriptions of the autodata agent's form inputs."""
+    try:
+        manifest = json.loads((AGENTS_DIR / agent / "agent.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    props = (manifest.get("inputs_schema") or {}).get("properties") or {}
+    hint = {}
+    for name, schema in props.items():
+        if name in ("mode", "time_budget_seconds"):
+            continue
+        desc = str(schema.get("description") or schema.get("title") or "")
+        hint[name] = {"type": schema.get("type"), "about": desc[:240]}
+        for key in ("enum", "minimum", "maximum"):
+            if key in schema:
+                hint[name][key] = schema[key]
+    return hint
 
 
 def cap_data_sizes(raw: dict, n_features: int, max_values: int = 6_000_000) -> str | None:

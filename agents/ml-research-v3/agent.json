@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "ML research harness V3 (orchestrator + critic astra, others sol)",
-  "description": "The lab's V3 automated ML research harness (mlharness, pipeline v3): an orchestrator, dynamically spawned researchers, an independent critic and bounded specialists run a registered-study research program on a simulated inverse problem. Studies have matched arms, typed claims, paired-bootstrap uncertainty and critic objections; the best executed arm is exported, certified (repeat/reload/partition) and evaluated once on the held-out split. The orchestrator and the critic (and their escalations) run at plan tier astra: each of their calls is a short subagent on an approved astra plan (tick an astra account under Subagents at launch; without one they fall back to the run's connection). Researchers and specialists run at tier sol on the run's connection, which must be on tier sol. lead_tier=sol keeps every role on sol. With llm=platform it incurs model charges or uses subscription limits (one call per role decision, capped by budget.llm_calls; lead-role calls are charged to the astra plan); llm=none runs the V3 offline policy with no model calls. Internet access is used for model calls and TheoremSearch literature queries. The autodata input first runs the autodata(-llm) agent as a subagent and researches one of its accepted instances. CPU only; ml-research-v3-gpu adds torch arms on GPU subagents. Recommended server: doppio.",
+  "description": "The lab's V3 automated ML research harness (mlharness, pipeline v3): an orchestrator, dynamically spawned researchers, an independent critic and bounded specialists run a registered-study research program on a simulated inverse problem. Studies have matched arms, typed claims, paired-bootstrap uncertainty and critic objections; the best executed arm is exported, certified (repeat/reload/partition) and evaluated once on the held-out split. The orchestrator and the critic (and their escalations) run at plan tier astra: each of their calls is a short subagent on an approved astra plan (tick an astra account under Subagents at launch; without one they fall back to the run's connection). Researchers and specialists run at tier sol on the run's connection, which must be on tier sol. lead_tier=sol keeps every role on sol. With llm=platform it incurs model charges or uses subscription limits (one call per role decision, capped by budget.llm_calls; lead-role calls are charged to the astra plan); llm=none runs the V3 offline policy with no model calls. Internet access is used for model calls and TheoremSearch literature queries. The autodata input first runs the autodata(-llm) agent as a subagent and researches one of its accepted instances; during the program the orchestrator can call autodata again to generate development and sealed test data (autodata.tool). Runs can last up to 24 h (time_budget_seconds); preset autodata_fpt is a long run. CPU only; ml-research-v3-gpu adds torch arms on GPU subagents. Recommended server: doppio.",
   "image": "research-agent-runtime:v1",
   "command": [
     "python",
@@ -20,7 +20,7 @@
           "autodata_fpt"
         ],
         "title": "Preset",
-        "description": "v3_example: specs/v3_example.yaml (registered ridge study). heat_v3_smoke: the ablation's small live check. heat_v3_ablation: the V3 ablation benchmark, arm v3_full (TheoremSearch on). heat_v3_ablation_offline: the same, arm v3_offline. Default v3_example when no spec is given. autodata_fpt: research an instance from the autodata input (the default when autodata is given)."
+        "description": "v3_example: specs/v3_example.yaml (registered ridge study). heat_v3_smoke: the ablation's small live check. heat_v3_ablation: the V3 ablation benchmark, arm v3_full (TheoremSearch on). heat_v3_ablation_offline: the same, arm v3_offline. Default v3_example when no spec is given. autodata_fpt: a long run (up to 8 h, 400 actions) on an instance from the autodata input, with the autodata data tool (the default when autodata is given)."
       },
       "llm": {
         "type": "string",
@@ -50,7 +50,7 @@
         "type": "object",
         "title": "Autodata instance",
         "additionalProperties": false,
-        "description": "Research an inverse-problem instance made by the autodata agents. Before the program starts, this run spawns agents/autodata-inverse-llm (or the free autodata-inverse) as a subagent with `inputs` as its own inputs, takes one accepted instance from its dataset.jsonl and uses it as the simulator (preset autodata_fpt by default). Or pass `item`, one dataset.jsonl line of an earlier autodata run, to skip the subagent. The LLM agent needs a sol account ticked under Subagents (connection auto) and incurs its own model charges.",
+        "description": "Research an inverse-problem instance made by the autodata agents. Before the program starts, this run spawns agents/autodata-inverse-llm (or the free autodata-inverse) as a subagent with `inputs` as its own inputs, takes one accepted instance from its dataset.jsonl and uses it as the simulator (preset autodata_fpt by default). Or pass `item`, one dataset.jsonl line of an earlier autodata run, to skip the subagent. The LLM agent needs a sol account ticked under Subagents (connection auto) and incurs its own model charges. During the program the orchestrator can request more autodata runs (see tool).",
         "properties": {
           "agent": {
             "type": "string",
@@ -77,8 +77,8 @@
           "time_budget_seconds": {
             "type": "integer",
             "minimum": 120,
-            "maximum": 7200,
-            "description": "Time budget of the autodata subagent (default 1800, at most half the run)."
+            "maximum": 14400,
+            "description": "Time budget of the first autodata subagent (default 1800, at most half the run)."
           },
           "item": {
             "type": "object",
@@ -102,6 +102,48 @@
               "exact"
             ],
             "description": "multinomial (default): r' from N walks per pair, as in autodata. exact: noise-free r."
+          },
+          "tool": {
+            "type": "object",
+            "additionalProperties": false,
+            "title": "Data tool",
+            "description": "Lets the orchestrator call autodata during the program (actions generate_data and benchmark). Each call runs another autodata subagent in the background with inputs the orchestrator picks; development batches are benchmarked during the program, test batches are sealed and evaluated once with the exported model. On by default with the autodata input.",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "Default true."
+              },
+              "max_requests": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Autodata runs the orchestrator may start (default 12)."
+              },
+              "max_concurrent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6,
+                "description": "Autodata runs at once (default 2)."
+              },
+              "max_instances": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "Instances kept per run, largest strong-weak gap first (default 6)."
+              },
+              "time_budget_seconds": {
+                "type": "integer",
+                "minimum": 120,
+                "maximum": 14400,
+                "description": "Longest time budget of one autodata run (default 1800)."
+              },
+              "final_reserve_seconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 14400,
+                "description": "Wall time kept for the sealed test evaluation (default 1200)."
+              }
+            }
           }
         }
       },
@@ -119,7 +161,7 @@
       "time_budget_seconds": {
         "type": "integer",
         "minimum": 300,
-        "maximum": 14400,
+        "maximum": 86400,
         "title": "Time budget",
         "description": "Upper bound on the program's wall time in seconds (default: the spec's budget.wall_seconds, capped below the run timeout)."
       },
@@ -153,10 +195,10 @@
     "openai"
   ],
   "tier": "sol",
-  "timeout_seconds": 14400,
+  "timeout_seconds": 86400,
   "memory_mb": 2048,
   "swarm": {
-    "max_children": 2,
-    "max_total": 200
+    "max_children": 6,
+    "max_total": 500
   }
 }

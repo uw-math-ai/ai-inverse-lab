@@ -8,6 +8,9 @@
 * the autodata subagent through a local fake of the platform's swarm files: the free autodata-inverse agent,
   and autodata-inverse-llm on a sol account pointed at a local fake OpenRouter server (its replies hold no
   spec, so the agent falls back to its rule-based challenger, which still exercises the connection);
+* the orchestrator's data tool (AutodataTool, actions generate_data / benchmark): the offline policy requests a
+  development batch, benchmarks the executed arms on it, requests a sealed test batch, has an early stop refused
+  (min_wall_fraction), and the exported model is evaluated once on the sealed instances;
 * failures: no subagents, no sol account approved, preset autodata_fpt without the input, bad options.
 """
 from __future__ import annotations
@@ -34,8 +37,9 @@ from test_platform_agent import FakeOpenRouter, FakeSwarmPlatform, run_and_diff,
 
 CHILD_INPUTS = {"scenario_ids": ["paper9_grid"], "max_rounds": 8}
 SMALL = {"data": {"n_train": 400, "n_val": 100, "n_test": 100}, "literature": {"enabled": False},
-         "program": {"max_actions": 6}, "budget": {"wall_seconds": 400, "compute_seconds": 120},
+         "program": {"max_actions": 6, "min_wall_fraction": 0}, "budget": {"wall_seconds": 400, "compute_seconds": 120},
          "execution": {"bootstrap": 50}}
+NO_TOOL = {"enabled": False}
 
 
 def autodata_item() -> dict:
@@ -164,7 +168,8 @@ class Subagent(unittest.TestCase):
 
     def test_free_autodata_subagent(self):
         fake = FakeAgentSwarm(Path(tempfile.mkdtemp(prefix="mlh3_swarm_")))
-        proc, result, tmp, created = self.run_with(fake, {"agent": "autodata-inverse", "inputs": CHILD_INPUTS})
+        proc, result, tmp, created = self.run_with(fake, {"agent": "autodata-inverse", "inputs": CHILD_INPUTS,
+                                                          "tool": NO_TOOL})
         self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-3000:])
         self.assertEqual(result["status"], "ok")
         (req,) = fake.spawned
@@ -181,7 +186,7 @@ class Subagent(unittest.TestCase):
 
     def test_llm_autodata_subagent_on_sol(self):
         fake = FakeAgentSwarm(Path(tempfile.mkdtemp(prefix="mlh3_swarm_")), sol_url=self.url)
-        proc, result, tmp, _ = self.run_with(fake, {"inputs": CHILD_INPUTS})
+        proc, result, tmp, _ = self.run_with(fake, {"inputs": CHILD_INPUTS, "tool": NO_TOOL})
         self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-3000:])
         (req,) = fake.spawned
         self.assertEqual((req["agent"], req["connection"], req["tier"]), ("autodata-inverse-llm", "auto", "sol"))
@@ -197,6 +202,114 @@ class Subagent(unittest.TestCase):
         self.assertEqual(proc.returncode, 1, proc.stdout[-2000:])
         self.assertEqual(result["status"], "autodata_failed")
         self.assertIn("sol account", result["error"])
+
+
+class DataTool(unittest.TestCase):
+    def test_orchestrator_generates_benchmarks_and_seals_test_data(self):
+        fake = FakeAgentSwarm(Path(tempfile.mkdtemp(prefix="mlh3_swarm_")))
+        spec = json.loads(json.dumps(SMALL))
+        spec["program"].update(max_actions=14, min_wall_fraction=0.99, max_refused_stops=1)
+        try:
+            proc, result, tmp, created = run_and_diff(
+                {"llm": "none", "spec": spec,
+                 "autodata": {"agent": "autodata-inverse", "inputs": CHILD_INPUTS, "tool": {"max_instances": 2}}},
+                fake.env())
+        finally:
+            fake.stop.set()
+        self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-3000:])
+        self.assertEqual(created, [])
+        # the first autodata run picks the primary instance; the orchestrator then starts two more
+        self.assertEqual([r["id"] for r in fake.spawned], ["autodata", "autodata-gen-d01", "autodata-gen-d02"])
+        for req, seed in zip(fake.spawned[1:], (1000, 2000)):
+            self.assertEqual((req["agent"], req["connection"]), ("autodata-inverse", "none"))
+            self.assertEqual((req["inputs"]["scenario_ids"], req["inputs"]["seed"]), (["paper9_grid"], seed))
+        batches = {b["batch_id"]: b for b in result["data_tool"]["batches"]}
+        self.assertEqual({k: (b["purpose"], b["status"]) for k, b in batches.items()},
+                         {"D01": ("development", "ready"), "D02": ("test", "ready")})
+        trace = json.loads((tmp / "out" / "research_trace_v3.json").read_text(encoding="utf-8"))
+        types = [(a["type"], a["status"]) for a in trace["actions"]]
+        self.assertIn(("generate_data", "complete"), types)
+        self.assertIn(("benchmark", "complete"), types)
+        refused = [a for a in trace["actions"] if a["type"] == "stop" and a["status"] == "rejected"]
+        self.assertEqual(len(refused), 1)
+        self.assertIn("stop refused", refused[0]["error"])
+        (bench,) = trace["benchmarks"]
+        self.assertEqual(bench["batch_id"], "D01")
+        self.assertTrue(bench["results"] and all(r["status"] == "ok" for r in bench["results"]), bench["results"])
+        for s in bench["summary"].values():
+            self.assertIsNotNone(s["generated_mean"])
+        final = json.loads((tmp / "out" / "v3_final.json").read_text(encoding="utf-8"))
+        gt = final["generated_test"]
+        self.assertNotIn("error", gt)
+        rows = [row for b in gt["batches"] for row in b["instances"]]
+        self.assertTrue(rows)
+        for row in rows:
+            self.assertTrue(row["instance_id"].startswith("D02/"))
+            self.assertIn("rel_l2", row["export"])
+        self.assertTrue(result["final"]["certified"])
+        report = (tmp / "out" / "report.md").read_text(encoding="utf-8")
+        self.assertIn("## Generated data", report)
+        self.assertIn("Sealed generated test", report)
+        self.assertTrue((tmp / "out" / "autodata_generated" / "D01" / "report.md").is_file())
+
+    def test_duplicates_of_known_instances_are_dropped(self):
+        import autodata_link
+
+        class StubSwarm:
+            def __init__(self, root):
+                self.root, self.spawned = root, []
+
+            def spawn(self, cid, **kw):
+                self.spawned.append((cid, kw))
+
+            def wait(self, ids, timeout=None):
+                yield {"id": ids[0], "status": "succeeded", "delivered": True}
+
+            def output_dir(self, cid):
+                return self.root / cid
+
+            def cancel(self, cid):
+                pass
+
+        root = Path(tempfile.mkdtemp(prefix="mlh3_stub_"))
+        primary = autodata_item_stub()
+        other = json.loads(json.dumps(primary))
+        other["arrays"]["mu_true"] = [1, 2, 1]
+        for cid in ("autodata-gen-d01", "autodata-gen-d02"):
+            (root / cid).mkdir()
+            (root / cid / "dataset.jsonl").write_text(
+                "".join(json.dumps(dict(it, item_id=f"i{n}")) + chr(10) for n, it in enumerate((primary, other))),
+                encoding="utf-8")
+        swarm = StubSwarm(root)
+        tool = autodata_link.AutodataTool(swarm, autodata_link.validate({"item": primary}), root / "out",
+                                          root / "work", {"n_train": 60, "n_val": 20}, 0, deadline=1e12,
+                                          seen=[autodata_link.fingerprint(primary)])
+        first = tool.wait(tool.request({"purpose": "development"})["batch_id"], 0)
+        self.assertEqual(([i["item_id"] for i in first["instances"]], first["duplicates_dropped"]), (["i1"], 1))
+        second = tool.wait(tool.request({"purpose": "test", "inputs": {"seed": 5}})["batch_id"], 0)
+        self.assertEqual((second["status"], second["duplicates_dropped"]), ("failed", 2))
+        self.assertIn("duplicate", second["error"])
+        self.assertEqual([kw["inputs"]["seed"] for _, kw in swarm.spawned], [1000, 5])
+        ds = tool.dataset(first["instances"][0]["instance_id"])
+        with np.load(ds["data_path"]) as z:
+            self.assertEqual((z["X_train"].shape, z["y_val"].shape), ((60, 3), (20, 2)))
+        with self.assertRaises(ValueError):
+            tool.request({"purpose": "other"})
+
+    def test_tool_options(self):
+        import autodata_link
+        o = autodata_link.validate({"item": autodata_item_stub()})
+        self.assertEqual(o["tool"], autodata_link.TOOL_DEFAULTS)
+        self.assertFalse(autodata_link.validate({"tool": False})["tool"]["enabled"])
+        for bad in ({"tool": {"max_requests": 0}}, {"tool": {"x": 1}}, {"tool": {"max_concurrent": 9}},
+                    {"tool": {"enabled": "yes"}}, {"tool": 3}):
+            with self.assertRaises(ValueError, msg=bad):
+                autodata_link.validate(bad)
+
+
+def autodata_item_stub() -> dict:
+    W = [[0, 1, 0], [1, 0, 1], [0, 1, 0]]
+    return {"arrays": {"W": W, "mu_true": [1, 1, 1], "B": [0], "q": [0, 0, 0], "dt": 0.1, "T": 3, "N": 100}}
 
 
 class Failures(unittest.TestCase):

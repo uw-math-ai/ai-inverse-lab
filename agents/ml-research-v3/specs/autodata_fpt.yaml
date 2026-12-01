@@ -2,6 +2,10 @@
 # run.py fills in `simulator` (examples/autodata_fpt_simulator.py with the instance's graph, B, q, dt, T, N)
 # and `problem` from the `autodata` input, so this preset needs that input. Everything else can be
 # overridden with `spec` / `spec_yaml` as for the other presets.
+#
+# Long-run preset: up to 8 h of research (shorten with the time_budget_seconds input). The orchestrator
+# may not stop before 60% of the wall budget (min_wall_fraction; 3 refused stops at most), can call autodata
+# as a tool (generate_data / benchmark), and the model view keeps only recent history (model_*_window).
 name: autodata_fpt
 pipeline: v3
 data:
@@ -18,9 +22,10 @@ metrics:
 success:
   threshold: 0.05
 budget:
-  compute_seconds: 600
-  experiment_timeout: 120
-  wall_seconds: 3600
+  compute_seconds: 172800       # worker-seconds (soft): e.g. 6 workers x 8 h
+  experiment_timeout: 1800
+  wall_seconds: 28800
+  llm_calls: 4000               # every role call counts (orchestrator, critic, researchers, specialists)
 hardware:
   workers: auto
   gpus: auto
@@ -38,10 +43,10 @@ research:
   - mathematical
   - ml
   - experimental
-  llm_calls: 40
+  llm_calls: 200
 literature:
   enabled: true
-  max_total_queries: 16
+  max_total_queries: 64
   n_results: 4
 memory:
   enabled: true
@@ -57,16 +62,24 @@ evaluation:
       N_scale: 0.25
   strict_holdout: false
 program:
-  max_actions: 16
-  max_agents: 10
-  max_active_agents: 6
-  max_depth: 2
-  max_children: 4
-  max_specialist_tasks: 6
-  max_agent_turns: 8
-  max_studies: 4
+  max_actions: 400
+  max_agents: 40
+  max_active_agents: 12
+  max_depth: 3
+  max_children: 8
+  max_specialist_tasks: 200
+  max_agent_turns: 60
+  max_studies: 150
+  max_specialist_seconds: 7200
+  max_benchmark_jobs: 48
+  min_wall_fraction: 0.6
+  max_refused_stops: 3
+  model_action_window: 60
+  model_study_window: 24
+  model_evidence_window: 80
   budget_mode: soft
   confirmation_fraction: 0.25
+  confirmation_max_seconds: 1800   # cap on the export reserve (25% of compute_seconds)
   auto_followup: true
   roles: {}
 llm:

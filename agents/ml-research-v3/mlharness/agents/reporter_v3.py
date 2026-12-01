@@ -68,6 +68,29 @@ def write_report_v3(run_dir, bundle=None):
     result = final.get("result") or {}
     for key in ("test_bootstrap", "test_per_target_rel_l2", "test_uncertainty", "shift"):
         lines += ["", f"{key}: `{json.dumps(result.get(key), sort_keys=True)}`."]
+    program = bundle.get("program", {})
+    if program.get("datasets") or final.get("generated_test"):
+        lines += ["", "## Generated data (orchestrator's data tool)", "",
+                  "Each generated instance is its own problem (graph); methods are re-trained on its training split "
+                  "and scored on its held-out split. None of it changes the primary export above.", ""]
+        for b in program.get("datasets", {}).values():
+            lines.append(f"- `{b.get('batch_id')}` ({b.get('purpose')}): {b.get('status')}, "
+                         f"{len(b.get('instances', []))} instance(s). Goal: {b.get('goal') or '-'}"
+                         + (f" Error: {b['error']}" if b.get("error") else ""))
+        for bench in program.get("benchmarks", []):
+            lines.append(f"- Benchmark `{bench.get('id')}` on `{bench.get('batch_id')}` ({bench.get('metric')}): "
+                         f"`{json.dumps(bench.get('summary'), sort_keys=True, default=str)}`")
+        gt = final.get("generated_test")
+        if gt:
+            lines += ["", f"Sealed generated test ({gt.get('metric')}), evaluated once after the export:"]
+            for b in gt.get("batches", []):
+                for row in b.get("instances", []):
+                    lines.append(f"- `{row.get('instance_id')}`: export `{json.dumps(row.get('export'), sort_keys=True)}`; "
+                                 f"members `{json.dumps([(m['label'], m['status'], m['heldout'].get(gt.get('metric'))) for m in row.get('members', [])], default=str)}`")
+                if b.get("status") != "ready":
+                    lines.append(f"- `{b.get('batch_id')}`: {b.get('status')} ({b.get('error')})")
+            if gt.get("error"):
+                lines.append(f"- error: {gt['error']}")
     lines += ["", "## Scientific contract", "", "```json", json.dumps(bundle.get("contract", {}), indent=2, sort_keys=True), "```",
               "", "## Delegation, fallback attribution and costs", "",
               f"Agent instances: `{len(bundle.get('agents', {}))}`; specialist tasks: `{len(bundle.get('specialist_tasks', []))}`.", ""]

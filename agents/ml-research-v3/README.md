@@ -94,17 +94,20 @@ the exact forward operator available as `context.forward`. The default preset be
 | `inputs` | `{"scenario_ids": ["paper9_grid"], "max_rounds": 8}` | The autodata agent's own inputs, in `mode` `run`. |
 | `connection` | `auto` | The account for the LLM subagent. `auto` lets the router pick an approved **sol** plan. |
 | `server` | this run's server | The server for the subagent. |
-| `time_budget_seconds` | 1800 | The subagent's time budget (120–7200). It is also capped at half of this run's time, and it counts against this run's wall budget. |
+| `time_budget_seconds` | 1800 | The first subagent's time budget (120–14400). It is also capped at half of this run's time, and it counts against this run's wall budget. |
 | `item` | none | One `dataset.jsonl` line from an earlier autodata run. It skips the subagent. It needs `arrays` W, mu_true, B, q, dt, T and N; `counts` and `r_exact` may be dropped to keep the input small. |
 | `item_id` | largest gap | The accepted item to use. |
 | `spread` | 2 | Each sample draws μ on the unobserved vertices uniformly within this factor of the instance's μ, above the floor that keeps the kernel stochastic. |
 | `noise` | `multinomial` | `multinomial`: r′ = counts / N, as in autodata. `exact`: noise-free r. |
+| `tool` | on | The orchestrator's data tool, described in the next section: `enabled` (true), `max_requests` (12), `max_concurrent` (2), `max_instances` per request (6), `time_budget_seconds` per request (1800, at most 14400), `final_reserve_seconds` for the sealed test (1200). `false` turns it off. |
 
 Sample inputs:
 
 - [`inputs/autodata-llm.json`](inputs/autodata-llm.json): the LLM challenger with V3 on the platform
   connection;
 - [`inputs/autodata-free-offline.json`](inputs/autodata-free-offline.json): no model calls anywhere.
+- [`inputs/autodata-long-llm.json`](inputs/autodata-long-llm.json): an 8 h run in which the orchestrator
+  generates data with the LLM agent.
 
 **At launch, for the LLM agent, tick a sol account under Subagents** (or name one in
 `autodata.connection`). Without one, the spawn is rejected and the run stops with
@@ -120,6 +123,51 @@ bit-identically whatever batch the row is in, which the export certificate's par
 feature count is T·|B|², so `run.py` scales the data splits down when they would exceed 6 million feature
 values.
 
+### The orchestrator calls autodata during the program (`autodata.tool`)
+
+With the `autodata` input, the orchestrator gets two more actions. It can call them at any point, as often
+as `tool.max_requests` allows:
+
+- **`generate_data`** `{"purpose": "development" | "test", "goal": "...", "inputs": {...}}` starts another
+  autodata subagent **in the background** and returns at once. `inputs` are the autodata agent's own inputs
+  (scenarios, rounds, gates, solvers, custom scenarios, ...), merged over `autodata.inputs`. The
+  orchestrator's prompt lists those inputs and the scenario catalogue. A request without a `seed` gets a fresh
+  one. When the subagent finishes, its accepted instances (at most `max_instances`, largest strong−weak gap
+  first) appear in `program.datasets`. Instances identical to the primary instance or to an earlier batch are
+  dropped.
+- **`benchmark`** `{"target": "D01" | "D01/<item>", "arms": [...] | "study_id": "..."}` takes executed arms
+  (default: the three best). It re-trains each arm's exact method on every instance's own training split
+  and scores it on that instance's held-out split. Each instance is a different graph, so there is no single
+  model to transfer: this measures whether a *method* transfers. Results go to `program.benchmarks` and into
+  the evidence the roles see. If the batch is still running, `benchmark` waits for it.
+
+**Test batches are sealed.** `benchmark` refuses them. After the program stops and the export is frozen,
+each exported member is re-trained and scored once on every test instance, and the export's ensemble
+weights are applied (`v3_final.json → generated_test`, plus a report section). None of the generated data
+changes the primary problem, its held-out split or the export. The offline policy (`llm: none`) uses the tool
+once each way: one development batch, a benchmark, then one test batch.
+
+Outputs: `autodata_generated/<batch>/` (each subagent's report, result, rounds and dataset), and
+`result.json → data_tool`, which lists every batch with its inputs, status and instances.
+
+### Long runs
+
+`autodata_fpt` is a long-run preset. Shorten it with `time_budget_seconds`, or override fields with `spec`:
+
+| Setting | Value | Why |
+|---|---|---|
+| `budget.wall_seconds` | 28800 (8 h) | Runs may now last up to 24 h (`timeout_seconds` 86400, the platform maximum). |
+| `budget.llm_calls` | 4000 | Every role call counts. At the old value (48) a long run would fall back to the offline policy. |
+| `budget.compute_seconds`, `experiment_timeout` | 172800, 1800 | Worker-seconds (soft) and the time per experiment. |
+| `program.max_actions`, `max_studies` | 400, 150 | Many iterations. |
+| `program.max_specialist_tasks`, `max_agent_turns`, `max_agents` | 200, 60, 40 | |
+| `program.max_specialist_seconds` | 7200 | Was 60 s. The harness-wide default is now 1800. |
+| `program.min_wall_fraction`, `max_refused_stops` | 0.6, 3 | A `stop` before 60% of the wall budget is refused, with a prompt to keep researching, at most 3 times. |
+| `program.confirmation_max_seconds` | 1800 | Caps the export reserve. Otherwise 25% of the compute budget would idle the end of the run. |
+| `program.model_action_window`, `model_study_window`, `model_evidence_window` | 60, 24, 80 | Model prompts keep the most recent actions, studies and evidence in full. Older studies shrink to their verdicts and arm scores, so prompts stay bounded over hundreds of actions. The full record stays in `research_trace_v3.json`. |
+
+Every role prompt now has a `time` block (elapsed, remaining, actions used, when stopping is allowed).
+
 ## Inputs (all optional)
 
 | Field | Default | Meaning |
@@ -129,7 +177,7 @@ values.
 | `lead_tier` | `astra` | `astra`: orchestrator and critic calls run on astra subagents.<br>`sol`: every role uses the run's sol connection. |
 | `astra_connection` | `auto` | The account alias for the astra subagents. `auto` lets the router pick an approved astra plan. |
 | `spec` / `spec_yaml` | none | V3 spec fields with the same layout as `specs/*.yaml`, as an object or as YAML text. They are deep-merged over the preset; a `simulator` given here replaces the preset's. |
-| `time_budget_seconds` | spec `budget.wall_seconds` | Upper bound on wall time. It is always capped below the 4 h run timeout. |
+| `time_budget_seconds` | spec `budget.wall_seconds` | Upper bound on wall time (300–86400). It is always capped below the 24 h run timeout. |
 | `memory_records` | none | Lines of an earlier run's `memory.jsonl`, to seed research memory. |
 | `method_packages` | none | Lines of an earlier run's `method_packages.jsonl`, usable as `method_package` arms. |
 | `autodata` | none | Research an instance made by the autodata agents. See the section above. |
@@ -212,11 +260,14 @@ LLM-driven ablation runs used about 17 MB of ledger.
 - **Handoff:** when the plan reaches its threshold, the program stops before its next action and makes no
   further model calls. It still exports, certifies and reports from the evidence it has, then writes
   `HANDOFF.md` and exits 0. The program also stops early enough to keep wall time for the certified export.
-- **Resources:** no CPU cap (the manifest leaves `cpu` out), 2,048 MiB, 4 h timeout. The VPS has 1 CPU, so
+- **Resources:** no CPU cap (the manifest leaves `cpu` out), 2,048 MiB, 24 h timeout. The VPS has 1 CPU, so
   the workers run one at a time there. `v3_example` and `heat_v3_smoke` take a few minutes on the VPS.
   **Run the ablation presets on doppio.**
 - **Datasets:** none; data is simulated in the run. **Swarm:** used for the astra subagents and, with the
-  `autodata` input, one autodata subagent before the program starts (at most 2 at a time, 200 per run).
+  `autodata` input, one autodata subagent before the program starts plus the orchestrator's data requests.
+  At most 6 run at a time (8 in the GPU variant) and 500 per run, the platform maximum. Each orchestrator or
+  critic call is one astra subagent, so a very long run can use up the 500. Further lead calls then fall back
+  to sol, which the existing switch-off rule handles.
 - **Dependencies:** what `research-agent-runtime:v1` provides: Python 3.12, NumPy, SciPy, scikit-learn,
   PyYAML, and the `claude`/`codex` CLIs. Also `agents/shared/platform_usage.py`.
 
@@ -228,15 +279,17 @@ Each change is marked `[agents/ml-research-v3]` in the code.
 |---|---|
 | `__init__.py`, `agents/simulation.py`, `memory/store.py`, `scheduler_v3.py`, `tools/theoremsearch.py` | Writable state (dataset cache, memory, method packages, exposure registry, TheoremSearch cache) moves to `STATE_ROOT`, set by `MLH_STATE_DIR`. It defaults to the harness folder, so local use is unchanged. |
 | `llm.py` | New `platform` backend for the run's connection, at tier sol, with usage reporting. `auto` picks it when `AGENT_PROVIDER` is set. `LLMResponse.plan_tier` records the tier a call actually ran at. |
-| `research/program_v3.py` | Each role event records `plan_tier` (the tier the call actually ran at), `escalated`, and for astra calls `subagent` or `astra_fallback`. No model call is made once the handoff signal exists. |
-| `scheduler_v3.py` | Optional `stop_check` and `on_action` hooks in the action loop, used for handoff, the export wall reserve and progress. |
+| `research/program_v3.py` | Each role event records `plan_tier` (the tier the call actually ran at), `escalated`, and for astra calls `subagent` or `astra_fallback`. No model call is made once the handoff signal exists. The default `max_specialist_seconds` is 1800 (was 60). |
+| `scheduler_v3.py` | Optional `stop_check` and `on_action` hooks in the action loop, used for handoff, the export wall reserve and progress. An optional `data_tool` hook adds the `generate_data` and `benchmark` actions and the sealed generated test after the export. Also: `program.min_wall_fraction` (stops refused early), `program.confirmation_max_seconds`, the windowed model view (`program.model_*_window`), and a `time` block in role prompts. |
+| `scheduler_v2.py` | `plan_v2(..., overrides=)`: a job can point at another dataset and simulator (benchmarks on generated instances). |
+| `agents/reporter_v3.py` | A "Generated data" report section when the data tool was used. |
 | `methods.py` | Agent-written models that don't inherit `BaseEstimator` are wrapped, because scikit-learn ≥ 1.6 rejects them inside a `Pipeline`. With `MLH_REMOTE_TORCH=1`, set by the GPU variant, `torch_mlp` is offered although this process has no PyTorch. |
 
-Five files sit beside the package (the package itself is not changed for the autodata connection):
+Five files sit beside the package:
 
 - `autodata_link.py` spawns the autodata agent, picks an accepted instance and builds the simulator block
   for `examples/autodata_fpt_simulator.py`, which plugs in through the harness's existing `python`
-  simulator hook.
+  simulator hook. Its `AutodataTool` is the orchestrator's data tool (the scheduler's `data_tool` hook).
 
 - `astra_swarm.py` gives the orchestrator and critic their backends. They are injected through the
   scheduler's existing `role_llms` hook, and each call goes to an astra subagent, with a fallback to sol.
@@ -279,7 +332,10 @@ The suite has two parts:
 - **`test_autodata_link.py`:** the autodata connection. It checks the simulator against autodata's forward
   map and for batch-partition bit-stability, and runs an offline run on an `item`. Through the fake swarm
   it runs the real `autodata-inverse` agent, and `autodata-inverse-llm` on a fake sol account. It also
-  covers the failure cases.
+  covers the failure cases. For the data tool, an offline run goes through the whole sequence: generate a
+  development batch, benchmark it, generate a sealed test batch, have one early `stop` refused, and evaluate
+  the export on the sealed test after the export. A stub-swarm test checks the per-request seeds, duplicate
+  filtering, and the dataset files.
 
 No test makes a paid call or uses the network. These tests check the input/output protocol only. Only a
 website run checks the real container, the egress proxy, tier routing and the GPU subagents.
