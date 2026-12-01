@@ -14,8 +14,11 @@ Network: "internet" (agents/instructions.md, section 5): model calls and Theorem
 through the platform's egress proxy. GPU work (agents/ml-research-v3-gpu) runs on GPU subagents
 (gpu_swarm.py), because the platform runs whole agents on CPU servers only.
 
-Exit codes: 0 success (or a clean handoff), 1 research run failed, 2 invalid input/spec, 3 the run's connection
-is not on tier sol.
+Autodata: with the ``autodata`` input, the autodata(-llm) agent first runs as a subagent and one of its accepted
+instances becomes the simulator (autodata_link.py, examples/autodata_fpt_simulator.py, preset autodata_fpt).
+
+Exit codes: 0 success (or a clean handoff), 1 research run failed (or the autodata step gave no instance),
+2 invalid input/spec, 3 the run's connection is not on tier sol.
 """
 from __future__ import annotations
 
@@ -44,7 +47,8 @@ FINISH_MARGIN_S = 300              # reporting/copying time kept free before the
 MAX_OUTPUT_BYTES = 45 * 1024 * 1024
 MAX_WORKERS = 6                    # parallel runner processes (~150 MiB each) within the 2,048 MiB job memory cap
 PRESETS = {"v3_example": "v3_example.yaml", "heat_v3_smoke": "heat_v3_smoke.yaml",
-           "heat_v3_ablation": "heat_v3_ablation.yaml", "heat_v3_ablation_offline": "heat_v3_ablation_offline.yaml"}
+           "heat_v3_ablation": "heat_v3_ablation.yaml", "heat_v3_ablation_offline": "heat_v3_ablation_offline.yaml",
+           "autodata_fpt": "autodata_fpt.yaml"}
 ROLE_TIERS = [f"{r}{s}" for r in ("orchestrator", "researcher", "critic", "specialist") for s in ("", "_escalated")]
 LEAD_ROLES = ("orchestrator", "orchestrator_escalated", "critic", "critic_escalated")
 RUN_FILES = ["report.md", "evidence_bundle.json", "research_trace_v3.json", "program_evaluation.json", "status.json",
@@ -92,7 +96,8 @@ def _cpu_limit() -> int:
 
 
 def resolve_spec(inputs: dict) -> tuple[dict, str | None]:
-    """A preset alone, a spec alone, or a spec deep-merged over a preset (default preset v3_example)."""
+    """A preset alone, a spec alone, or a spec deep-merged over a preset (default preset v3_example, or
+    autodata_fpt with the autodata input)."""
     import yaml
     from mlharness.spec import deep_merge
     name = inputs.get("preset")
@@ -106,6 +111,8 @@ def resolve_spec(inputs: dict) -> tuple[dict, str | None]:
             raise InputError(f"spec_yaml is not valid YAML: {exc}") from None
     if over is not None and not isinstance(over, dict):
         raise InputError("spec must be a mapping")
+    if name is None and inputs.get("autodata") is not None:
+        name = "autodata_fpt"             # spec then deep-merges over it, like any preset
     if name is None and over is None:
         name = "v3_example"
     if name is not None and name not in PRESETS:
@@ -253,6 +260,15 @@ def _calls_by_tier(calls: list[dict]) -> dict:
     return dict(sorted(table.items()))
 
 
+def _user_sets(inputs: dict, key: str) -> bool:
+    """Whether the spec / spec_yaml input itself (not the preset) sets a top-level key."""
+    over = inputs.get("spec")
+    if inputs.get("spec_yaml"):
+        import yaml
+        over = yaml.safe_load(inputs["spec_yaml"])
+    return isinstance(over, dict) and key in over
+
+
 def _lead_inputs(inputs: dict) -> tuple[str, str]:
     lead = inputs.get("lead_tier") or LEAD_TIER
     if lead not in LEAD_TIERS:
@@ -283,6 +299,30 @@ def main(gpu: bool = False) -> int:
                              "llm to none for the offline policy")
         lead_tier, astra_connection = _lead_inputs(inputs)
         notes = apply_platform_policy(raw, mode)
+        import autodata_link
+        autodata_opts = autodata_link.validate(inputs["autodata"]) if inputs.get("autodata") is not None else None
+        if preset_name == "autodata_fpt" and autodata_opts is None:
+            raise InputError("preset autodata_fpt needs the autodata input, which supplies its simulator")
+        autodata_info = None
+        if autodata_opts is not None:
+            import platform_swarm
+            remaining = min(TIMEOUT_S, inputs.get("time_budget_seconds") or TIMEOUT_S) - (time.monotonic() - t0)
+            try:
+                sim_cfg, problem, autodata_info = autodata_link.prepare(
+                    autodata_opts, platform_swarm, out, 0.5 * remaining - autodata_link.STARTUP_SECONDS, log)
+            except autodata_link.AutodataError as exc:
+                log(f"autodata failed: {exc}")
+                _atomic(out / "result.json", json.dumps({"status": "autodata_failed", "error": str(exc),
+                                                         "autodata": exc.info}, indent=2, default=str))
+                return 1
+            raw["simulator"] = sim_cfg
+            if not _user_sets(inputs, "problem"):
+                raw["problem"] = problem
+            notes.append(f"simulator: autodata instance {autodata_info.get('item_id')} "
+                         f"({autodata_info.get('agent') or 'given as input'}) via {autodata_link.SIMULATOR_PATH}")
+            size_note = autodata_link.cap_data_sizes(raw, autodata_info["n_features"])
+            if size_note:
+                notes.append(size_note)
         gpu_runner = None
         if gpu:
             import gpu_swarm
@@ -325,7 +365,7 @@ def main(gpu: bool = False) -> int:
     budget = inputs.get("time_budget_seconds")
     cap = TIMEOUT_S - FINISH_MARGIN_S - (time.monotonic() - t0)
     if isinstance(budget, (int, float)) and budget > 0:
-        cap = min(cap, float(budget) - FINISH_MARGIN_S / 2)
+        cap = min(cap, float(budget) - FINISH_MARGIN_S / 2 - (time.monotonic() - t0))
     spec.budget["wall_seconds"] = int(max(120, min(float(spec.budget["wall_seconds"]), cap)))
     n_mem, n_pkg = _seed_state(state, inputs)
     log(f"V3 research harness | preset {preset_name or '(custom spec)'} | {spec.name} | llm {spec.llm.get('backend')} "
@@ -384,6 +424,7 @@ def main(gpu: bool = False) -> int:
     result = {"status": "handoff" if handoff else ("error" if error else "ok"), "preset": preset_name,
               "spec_name": spec.name, "llm": mode, "gpu_agent": gpu, "platform_notes": notes, "tier_policy": tier_policy,
               "literature": bool(spec.literature.get("enabled")),
+              "autodata": autodata_info,
               "tier_routing": astra.summary() if astra else None,
               "gpu_subagents": {"enabled": gpu_runner is not None,
                                 "disabled_after_errors": bool(gpu_runner and gpu_runner.disabled),

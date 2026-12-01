@@ -1,0 +1,1 @@
+{"llm": "none", "autodata": {"agent": "autodata-inverse", "inputs": {"scenario_ids": ["paper9_grid"], "max_rounds": 8}}}
