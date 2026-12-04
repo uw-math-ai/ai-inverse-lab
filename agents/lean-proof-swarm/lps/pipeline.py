@@ -1,0 +1,683 @@
+"""The model-free scheduler: statement -> plan -> prove (rolling swarm) -> gate -> critique -> report.
+
+The parent never trusts a child's claim: children return proof *text*, and the parent writes every
+declaration header from the frozen statement, compiles candidates in batches with ``lean --json`` and
+decides acceptance itself (no errors in the candidate's lines, no ``sorry``, axiom allowlist at the end).
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import gate, literature, prompts
+from .lean_env import LeanEnv
+from .llm import extract_json
+from .statement import Statement, StatementError, from_parts, parse_statement, safe_lemma_name
+
+NS = "LPSRun"
+AUTOMATION = ["by rfl", "by decide", "by norm_num", "by simp", "by omega", "by linarith", "by positivity",
+              "by ring", "by nlinarith", "by aesop", "by simp_all", "by exact?"]
+VACUITY = ["by simp_all", "by omega", "by linarith", "by contradiction"]
+TRY_THIS = re.compile(r"Try this:\s*(?:\[apply\]\s*)?(.+)", re.S)
+
+
+class FatalError(RuntimeError):
+    pass
+
+
+@dataclass
+class Node:
+    name: str
+    stmt: Statement
+    kind: str = "lemma"                 # lemma | main
+    deps: list[str] = field(default_factory=list)
+    hint: str = ""
+    status: str = "open"                # open | proved | disproved | parked | dropped
+    proof: str | None = None
+    disproof: str | None = None
+    closed_by: str | None = None
+    uses: list[str] = field(default_factory=list)
+    attempts: int = 0
+    inflight: int = 0
+    failures: list[dict] = field(default_factory=list)
+    plan: int = 0
+
+    def summary(self) -> dict:
+        return {"name": self.name, "kind": self.kind, "statement": self.stmt.header(self.name), "deps": self.deps,
+                "status": self.status, "closed_by": self.closed_by, "uses": self.uses, "attempts": self.attempts,
+                "failures": len(self.failures), "plan": self.plan, "proof": self.proof, "disproof": self.disproof}
+
+
+@dataclass
+class Cand:
+    node: Node
+    kind: str                           # prove | disprove | stmt | vacuity
+    proof: str
+    source: str
+    allowed: list[str] = field(default_factory=list)
+    id: str = ""
+    verdict: str = ""                   # accepted | rejected | duplicate | unchecked
+    error: str = ""
+
+    def record(self) -> dict:
+        return {"id": self.id, "node": self.node.name, "kind": self.kind, "source": self.source,
+                "verdict": self.verdict, "error": self.error[:1500], "proof": self.proof[:4000]}
+
+
+class Pipeline:
+    def __init__(self, cfg: dict, out: Path, lean: LeanEnv | None, dispatcher, log=print, progress=None,
+                 handoff=None):
+        self.cfg, self.out, self.lean, self.d, self.log = cfg, Path(out), lean, dispatcher, log
+        self.progress = progress or (lambda x: None)
+        self.handoff = handoff or (lambda: False)
+        self.t0 = time.time()
+        self.nodes: dict[str, Node] = {}
+        self.order: list[str] = []          # lemma declaration order (topological)
+        self.pending: list[Cand] = []
+        self.seen: set[tuple] = set()
+        self.records = (self.out / "attempts.jsonl").open("w", encoding="utf-8")
+        self.context = cfg.get("context_lean") or ""
+        self.problem = cfg.get("problem") or ""
+        self.result: dict = {"status": "running", "claim_type": "unproved", "notes": []}
+        self.informal = ""
+        self.plans = 0
+        self.lit: dict = {}
+        self._cid = 0
+        self.compiles = 0
+        self.compile_seconds = 0.0
+        self.taken_names: set[str] = set()
+        self.statement_source = ""
+        self.vacuous = False
+        self.main: Node | None = None
+        self.final_file = ""
+
+    # ------------------------------------------------------------------------------------------- utils
+    def elapsed(self) -> float:
+        return time.time() - self.t0
+
+    def out_of_time(self) -> bool:
+        return self.elapsed() > float(self.cfg.get("time_budget_seconds", 10800))
+
+    def lemma_nodes(self) -> list[Node]:
+        return [self.nodes[n] for n in self.order if self.nodes[n].status != "dropped"]
+
+    def available_lemmas(self, for_node: Node | None) -> list[str]:
+        if for_node is None or for_node.kind == "main":
+            names = [n.name for n in self.lemma_nodes() if n.status != "disproved"]
+        else:
+            names = self._closure(for_node.deps)
+        return names
+
+    def _closure(self, names: list[str]) -> list[str]:
+        seen, stack = [], list(names)
+        while stack:
+            n = stack.pop()
+            if n in seen or n not in self.nodes:
+                continue
+            seen.append(n)
+            stack.extend(self.nodes[n].deps + self.nodes[n].uses)
+        return [n for n in self.order if n in seen]
+
+    def _req(self, role: str, prompt: str, brief: dict | None = None) -> dict:
+        imports = self.lean.prelude if self.lean else (self.cfg.get("prelude") or [])
+        return {"system": prompts.system(role, self.lean.version if self.lean else "", imports), "prompt": prompt,
+                "timeout": int(self.cfg.get("call_timeout", 900)), "brief": brief or {}, "mock": self.cfg.get("mock")}
+
+    # ------------------------------------------------------------------------------------------ checking
+    def _decl(self, c: Cand) -> str:
+        s = c.node.stmt
+        b = (" " + s.binders) if s.binders.strip() else ""
+        if c.kind == "disprove":
+            return f"theorem {c.id} : ¬ ({s.prop()}) := {gate.normalize_proof(c.proof)}"
+        if c.kind == "vacuity":
+            return f"theorem {c.id}{b} : False := {gate.normalize_proof(c.proof)}"
+        if c.kind == "stmt":
+            return f"theorem {c.id}{b} : {s.conclusion} := by sorry"
+        return f"theorem {c.id}{b} : {s.conclusion} := {gate.normalize_proof(c.proof)}"
+
+    def _context_decls(self, with_lemmas: bool) -> str:
+        if not with_lemmas:
+            return ""
+        return "".join(f"{n.stmt.header(n.name)} := by sorry\n" for n in self.lemma_nodes()
+                       if n.status != "disproved")
+
+    def check(self, cands: list[Cand], with_lemmas: bool = True, _depth: int = 0) -> list[Cand]:
+        """Pre-scan, then compile all surviving candidates in one Lean process; sets each verdict."""
+        todo = []
+        for c in cands:
+            if not c.id:
+                self._cid += 1
+                c.id = f"lps_c{self._cid:05d}"
+            reasons = [] if c.kind == "stmt" else gate.scan(c.proof)
+            if c.kind == "prove":
+                for n in self.lemma_nodes():
+                    if n.name not in c.allowed and gate.mentions(c.proof, n.name):
+                        reasons.append(f"uses {n.name}, which this node may not use")
+            if reasons:
+                c.verdict, c.error = "rejected", "pre-scan: " + "; ".join(reasons)
+                self._log_cand(c)
+                continue
+            key = (c.node.name, c.kind, " ".join(c.proof.split()))
+            if key in self.seen and c.kind in ("prove", "disprove"):
+                c.verdict, c.error = "duplicate", "already checked"
+                continue
+            self.seen.add(key)
+            todo.append(c)
+        if not todo:
+            return cands
+        if self.lean is None:
+            for c in todo:
+                c.verdict, c.error = "unchecked", "no Lean in this run"
+                self._log_cand(c)
+            return cands
+        head = self.lean.header(self.context) + f"namespace {NS}\n\n" + self._context_decls(with_lemmas)
+        lines = head.count("\n")
+        parts, ranges = [head], {}
+        hb = int(self.cfg.get("max_heartbeats", 200000))
+        for c in todo:
+            # The sentinel keeps the parse error of a cut-off proof ("by exact (") inside this candidate's lines;
+            # without it Lean reads on into the next candidate's `set_option ... in`, which is also term syntax.
+            block = f"set_option maxHeartbeats {hb} in\n{self._decl(c)}\nexample : True := trivial\n\n"
+            ranges[c.id] = (lines + 1, lines + block.count("\n"))
+            lines += block.count("\n")
+            parts.append(block)
+        parts.append(f"end {NS}\n")
+        res = self.lean.compile("".join(parts), timeout=float(self.cfg.get("lean_timeout", 900)))
+        self.compiles += 1
+        self.compile_seconds += res.seconds
+        hdr_lines = self.lean.header(self.context).count("\n")
+        head_errors = [m for m in res.messages if m.severity == "error" and m.line <= hdr_lines]
+        if head_errors and not res.crashed:
+            # an error in the imports or the user's context breaks every candidate: stop instead of blaming them
+            raise FatalError("the Lean imports or context_lean do not compile: " + head_errors[0].short(800))
+        if res.crashed:
+            if len(todo) > 1 and _depth < 5:
+                self.log(f"  lean crashed or timed out on a batch of {len(todo)}; splitting it")
+                for c in todo:
+                    self.seen.discard((c.node.name, c.kind, " ".join(c.proof.split())))
+                mid = len(todo) // 2
+                self.check(todo[:mid], with_lemmas, _depth + 1)
+                self.check(todo[mid:], with_lemmas, _depth + 1)
+                return cands
+            for c in todo:
+                c.verdict = "rejected"
+                c.error = ("timed out" if res.timed_out else f"lean exited {res.returncode}") + ": " + res.raw_tail[-600:]
+                self._log_cand(c)
+            return cands
+        for c in todo:
+            msgs = res.in_range(*ranges[c.id])
+            errors = [m for m in msgs if m.severity == "error"]
+            uses_sorry = c.kind != "stmt" and any("declaration uses `sorry`" in m.text or
+                                                  "declaration uses 'sorry'" in m.text for m in msgs)
+            if errors:
+                c.verdict, c.error = "rejected", " | ".join(m.short(500) for m in errors[:3])
+            elif uses_sorry:
+                c.verdict, c.error = "rejected", "uses sorry"
+            else:
+                c.verdict = "accepted"
+                sugg = next((TRY_THIS.search(m.text) for m in msgs if "Try this" in m.text), None)
+                if sugg:
+                    text = sugg.group(1).strip().splitlines()[0].strip()
+                    c.proof = "by\n  " + text
+                    bad = gate.scan(c.proof) + [f"uses {n.name}" for n in self.lemma_nodes()
+                                                if n.name not in c.allowed and gate.mentions(c.proof, n.name)]
+                    if bad:
+                        c.verdict, c.error = "rejected", "suggested proof not allowed: " + "; ".join(bad)
+            self._log_cand(c)
+        return cands
+
+    def _log_cand(self, c: Cand) -> None:
+        self.records.write(json.dumps({**c.record(), "t": round(self.elapsed(), 1)}, ensure_ascii=False) + "\n")
+        self.records.flush()
+
+    # ------------------------------------------------------------------------------------------- phases
+    def setup_checks(self) -> dict:
+        """Gate self-test with canaries: one good proof must pass; sorry, native_decide and a false
+        statement must not. Aborts the run if the gate misbehaves."""
+        if self.lean is None:
+            return {"skipped": "no Lean"}
+        good = Node("canary_true", Statement("canary_true", "", "(2 : ℕ) + 2 = 4"))
+        false = Node("canary_false", Statement("canary_false", "", "(1 : ℕ) = 2"))
+        cands = [Cand(good, "prove", "by norm_num", "canary")] + \
+                [Cand(false, "prove", p, "canary") for p in AUTOMATION if p != "by exact?"]
+        self.check(cands, with_lemmas=False)
+        # trust-base canaries compiled directly (they would be stopped by the pre-scan otherwise)
+        src = (self.lean.header(self.context) +
+               "theorem lps_canary_sorry : (1 : ℕ) = 2 := by sorry\n"
+               "theorem lps_canary_native : 2 ^ 10 = 1024 := by native_decide\n"
+               "#print axioms lps_canary_sorry\n#print axioms lps_canary_native\n")
+        res = self.lean.compile(src, timeout=float(self.cfg.get("lean_timeout", 900)))
+        axioms = {}
+        for m in res.messages:
+            p = gate.parse_axioms(m.text)
+            if p:
+                axioms[p[0]] = p[1]
+        out = {"true_accepted": cands[0].verdict == "accepted",
+               "false_rejected": all(c.verdict != "accepted" for c in cands[1:]),
+               "sorry_flagged": bool(gate.disallowed_axioms(axioms.get("lps_canary_sorry", []))),
+               "native_flagged": bool(gate.disallowed_axioms(axioms.get("lps_canary_native", []))),
+               "axioms": axioms, "seconds": round(res.seconds, 1)}
+        if not out["true_accepted"]:
+            raise FatalError("Lean self-test failed: a trivially true canary was not accepted: " + cands[0].error[:800])
+        if not (out["false_rejected"] and out["sorry_flagged"] and out["native_flagged"]):
+            raise FatalError(f"gate self-test failed (a canary got through): {out}")
+        self.seen = set()
+        return out
+
+    def literature_intake(self) -> None:
+        if not self.cfg.get("literature", True):
+            return
+        q = self.problem or self.cfg.get("lean_statement") or ""
+        self.lit["intake"] = literature.search(q, int(self.cfg.get("literature_hits", 5)))
+        r = self.lit["intake"]
+        self.log(f"TheoremSearch intake: {len(r['hits'])} hits" + (f" (error: {r['error']})" if r["error"] else ""))
+
+    def freeze_statement(self) -> None:
+        raw = (self.cfg.get("lean_statement") or "").strip()
+        if raw:
+            try:
+                stmt = parse_statement(raw)
+            except StatementError as exc:
+                raise FatalError(f"lean_statement could not be parsed: {exc}") from None
+            self.statement_source = "human (input lean_statement)"
+            node = Node(stmt.name, stmt, "main")
+            if self.lean is not None:
+                c = self.check([Cand(node, "stmt", "", "input")], with_lemmas=False)[0]
+                if c.verdict != "accepted":
+                    raise FatalError("lean_statement does not elaborate: " + c.error[:1200])
+        else:
+            if self.d is None:
+                raise FatalError("give lean_statement, or a problem plus a model connection (llm platform/mock)")
+            if not self.problem.strip():
+                raise FatalError("give a problem (informal statement) or a lean_statement")
+            stmt = self._formalize()
+            self.statement_source = "auto-formalized (unsigned: a human must check it before any claim)"
+        self.main = Node(stmt.name, stmt, "main")
+        self.taken_names.add(stmt.name)
+        (self.out / "statement.json").write_text(json.dumps({**stmt.to_dict(), "source": self.statement_source},
+                                                            ensure_ascii=False, indent=2), encoding="utf-8")
+        self.log(f"frozen statement {stmt.sha256()[:12]}: {stmt.header()}")
+
+    def _formalize(self) -> Statement:
+        k = max(1, int(self.cfg.get("formalizer_candidates", 3)))
+        prompt = prompts.formalizer(self.problem, self.context, literature.digest(self.lit.get("intake")))
+        ids = [self.d.submit("formalizer", self._req("formalizer", prompt, {"index": i}), f"f{i}") for i in range(k)]
+        ids = [i for i in ids if i]
+        cands: list[Statement] = []
+        while any(i in self.d.inflight for i in ids):
+            for f in self.d.poll(10):
+                if f.child_id not in ids and f.meta.get("retry_of") not in ids:
+                    continue
+                data = extract_json((f.response or {}).get("text") or "") or {}
+                for j, c in enumerate(data.get("candidates") or []):
+                    try:
+                        s = from_parts(self.cfg.get("theorem_name") or "main_theorem", c.get("binders"),
+                                       c.get("conclusion") or "")
+                    except (StatementError, AttributeError):
+                        continue
+                    if gate.scan_statement(s.binders + "\n" + s.conclusion):
+                        continue
+                    if all(s.sha256() != x.sha256() for x in cands):
+                        cands.append(s)
+        if not cands:
+            raise FatalError("no formalizer returned a usable Lean statement")
+        nodes = [Node(f"cand{i}", s, "main") for i, s in enumerate(cands)]
+        checks = [Cand(n, "stmt", "", "formalizer") for n in nodes]
+        vac = [Cand(n, "vacuity", p, "vacuity-check") for n in nodes for p in VACUITY]
+        if self.lean is not None:
+            self.check(checks + vac, with_lemmas=False)
+            ok = [n for n, c in zip(nodes, checks) if c.verdict == "accepted"]
+        else:
+            ok = nodes
+        vacuous = {c.node.name for c in vac if c.verdict == "accepted"}
+        good = [n for n in ok if n.name not in vacuous] or ok
+        if not good:
+            raise FatalError("no formalized statement elaborates: " + "; ".join(c.error[:300] for c in checks[:3]))
+        chosen = good[0]
+        judge = None
+        if len(good) > 1:
+            listing = [{"index": i, "lean": n.stmt.header("main_theorem")} for i, n in enumerate(good)]
+            f = self.d.call("judge", self._req("judge", prompts.judge(self.problem, listing)), "stmt")
+            judge = extract_json((f.response or {}).get("text") or "") or {}
+            try:
+                chosen = good[int(judge.get("choice", 0))]
+            except (ValueError, TypeError, IndexError):
+                chosen = good[0]
+        self.result["formalization"] = {"candidates": [n.stmt.header("main_theorem") for n in nodes],
+                                        "elaborated": [n.name for n in ok], "vacuous": sorted(vacuous),
+                                        "judge": judge}
+        return chosen.stmt
+
+    # ------------------------------------------------------------------------------------------- plan
+    def plan(self, failures: str = "") -> None:
+        main = self.main
+        if self.plans == 0:
+            self.nodes[main.name] = main
+        self.plans += 1
+        if self.d is None:
+            return
+        avail = [self.nodes[n].stmt.header(n) for n in self.order if self.nodes[n].status == "proved"]
+        prompt = prompts.planner(self.problem, main.stmt.header(), self.context,
+                                 literature.digest(self.lit.get("intake")), avail, failures)
+        f = self.d.call("planner", self._req("planner", prompt, {"plan": self.plans}), f"p{self.plans}")
+        data = extract_json((f.response or {}).get("text") or "") or {}
+        (self.out / f"plan_{self.plans}.json").write_text(json.dumps({"response_ok": f.ok, "error": f.error,
+                                                                     "plan": data}, ensure_ascii=False, indent=2),
+                                                         encoding="utf-8")
+        if not data:
+            self.log(f"planner gave no usable plan ({f.error or 'unparseable reply'}); proving the theorem directly")
+            return
+        self.informal = str(data.get("informal_proof") or self.informal)[:6000]
+        rename, new = {}, []
+        for i, item in enumerate(data.get("lemmas") or []):
+            if not isinstance(item, dict):
+                continue
+            raw = str(item.get("name") or f"lemma{i}")
+            name = safe_lemma_name(raw, i, self.taken_names)
+            rename[raw] = name
+            try:
+                stmt = from_parts(name, item.get("binders"), str(item.get("conclusion") or ""))
+            except StatementError as exc:
+                self.result["notes"].append(f"plan {self.plans}: lemma {raw} dropped ({exc})")
+                continue
+            if gate.scan_statement(stmt.binders + "\n" + stmt.conclusion):
+                self.result["notes"].append(f"plan {self.plans}: lemma {raw} dropped (forbidden text)")
+                continue
+            new.append(Node(name, stmt, "lemma", [str(d) for d in item.get("deps") or []],
+                            str(item.get("hint") or "")[:1500], plan=self.plans))
+        sub = lambda text: self._rename(text, rename)                                   # noqa: E731
+        for n in new:
+            n.deps = [rename.get(d, d) for d in n.deps]
+            n.hint = sub(n.hint)
+        known = set(self.order)
+        for n in new:
+            n.deps = [d for d in n.deps if d in known]       # only earlier lemmas: keeps the DAG acyclic
+            known.add(n.name)
+        if new and self.lean is not None:
+            checks = [Cand(n, "stmt", "", f"planner-{self.plans}") for n in new]
+            self.check(checks, with_lemmas=False)
+            for n, c in zip(new, checks):
+                if c.verdict != "accepted":
+                    n.status = "dropped"
+                    self.result["notes"].append(f"plan {self.plans}: lemma {n.name} does not elaborate: {c.error[:200]}")
+        for n in new:
+            self.nodes[n.name] = n
+            if n.status != "dropped":
+                self.order.append(n.name)
+        mp = data.get("main_proof")
+        if isinstance(mp, str) and mp.strip() and main.status == "open":
+            self.pending.append(Cand(main, "prove", sub(mp), f"planner-{self.plans}", self.available_lemmas(main)))
+        self.log(f"plan {self.plans}: {len([n for n in new if n.status != 'dropped'])} lemmas "
+                 f"({len([n for n in new if n.status == 'dropped'])} dropped); main proof "
+                 f"{'proposed' if mp else 'not given'}")
+
+    @staticmethod
+    def _rename(text: str, mapping: dict) -> str:
+        for a, b in sorted(mapping.items(), key=lambda kv: -len(kv[0])):
+            if a != b:
+                text = re.sub(r"(?<![A-Za-z0-9_'.])" + re.escape(a) + r"(?![A-Za-z0-9_'])", b, text)
+        return text
+
+    # ---------------------------------------------------------------------------------------- proving
+    def automation(self, nodes: list[Node]) -> None:
+        if not self.cfg.get("automation", True) or self.lean is None:
+            return
+        cands = []
+        for n in nodes:
+            for p in AUTOMATION:
+                cands.append(Cand(n, "prove", p, "automation", self.available_lemmas(n)))
+        if self.main in nodes and self.main.kind == "main":
+            cands += [Cand(self.main, "vacuity", p, "vacuity-check") for p in VACUITY]
+        self.pending.extend(cands)
+        self.flush_pending()
+
+    def flush_pending(self) -> None:
+        batch_max = int(self.cfg.get("batch_size", 40))
+        while self.pending:
+            batch, self.pending = self.pending[:batch_max], self.pending[batch_max:]
+            batch = [c for c in batch if c.node.status == "open" or c.kind == "vacuity"]
+            if not batch:
+                continue
+            self.check(batch)
+            for c in batch:
+                self.apply(c)
+
+    def apply(self, c: Cand) -> None:
+        n = c.node
+        if c.kind == "vacuity":
+            if c.verdict == "accepted":
+                self.vacuous = True
+                self.result["notes"].append(f"the hypotheses of {n.name} are contradictory ({c.proof} proves False)")
+            return
+        if c.verdict == "accepted" and n.status == "open":
+            if c.kind == "prove":
+                n.status, n.proof, n.closed_by = "proved", c.proof, c.source
+                n.uses = [m.name for m in self.lemma_nodes() if m.name != n.name and gate.mentions(c.proof, m.name)]
+                self.log(f"  proved {n.name} ({c.source})" + (f", uses {n.uses}" if n.uses else ""))
+            else:
+                n.status, n.disproof, n.closed_by = "disproved", c.proof, c.source
+                self.log(f"  DISPROVED {n.name} ({c.source})")
+                if n.kind == "lemma" and self.main.status == "proved" and n.name in self._closure(self.main.uses):
+                    self.main.status, self.main.proof = "open", None
+                    self.log(f"  main proof relied on {n.name}; main reopened")
+        elif c.verdict in ("rejected",) and c.source != "automation":
+            n.failures.append({"proof": c.proof, "error": c.error})
+            n.failures = n.failures[-6:]
+
+    def needed(self) -> list[Node]:
+        if self.main.status in ("disproved",):
+            return []
+        if self.main.status == "proved":
+            return [self.nodes[x] for x in self._closure(self.main.uses) if self.nodes[x].status == "open"]
+        return ([self.main] if self.main.status == "open" else []) + \
+            [n for n in self.lemma_nodes() if n.status == "open"]
+
+    def pick(self) -> Node | None:
+        cap, per = int(self.cfg.get("max_attempts_per_node", 6)), int(self.cfg.get("parallel_per_node", 3))
+        opts = [n for n in self.needed() if n.attempts < cap and n.inflight < per]
+        if not opts:
+            return None
+        return min(opts, key=lambda n: (n.attempts + n.inflight, n.kind == "main", self.order.index(n.name)
+                                        if n.name in self.order else 0))
+
+    def dispatch(self, n: Node) -> bool:
+        avail = [self.nodes[x].stmt.header(x) for x in self.available_lemmas(n)]
+        strategy = prompts.STRATEGIES[(n.attempts + n.inflight) % len(prompts.STRATEGIES)]
+        target = n.stmt.header(n.name)
+        prompt = prompts.prover(target, avail, self.informal, n.hint, n.failures[-3:], self.context, strategy)
+        brief = {"node": n.name, "attempt": n.attempts + n.inflight}
+        cid = self.d.submit("prover", self._req("prover", prompt, brief), n.name[-20:])
+        if cid is None:
+            return False
+        self._child_node[cid] = n.name
+        n.inflight += 1
+        n.attempts += 1
+        return True
+
+    def on_result(self, f) -> None:
+        name = self._child_node.pop(f.child_id, None) or self._child_node.pop(f.meta.get("retry_of") or "", None)
+        if name is None or name not in self.nodes:
+            return
+        n = self.nodes[name]
+        n.inflight = max(0, n.inflight - 1)
+        data = extract_json((f.response or {}).get("text") or "") if f.ok else None
+        if not data:
+            n.failures.append({"proof": "(no proof)", "error": f.error or "unparseable reply"})
+            return
+        for p in (data.get("proofs") or [])[:4]:
+            if isinstance(p, str) and p.strip():
+                self.pending.append(Cand(n, "prove", p, f.child_id, self.available_lemmas(n)))
+        dp = data.get("disproof")
+        if isinstance(dp, str) and dp.strip():
+            self.pending.append(Cand(n, "disprove", dp, f.child_id))
+
+    def prove_loop(self) -> None:
+        self._child_node: dict[str, str] = {}
+        self.automation(self.needed())
+        self.flush_pending()              # the planner's main proof is checked before any prover is spent
+        self.try_finalize()
+        if self.d is None:
+            return
+        replans = int(self.cfg.get("max_replans", 1))
+        while not self.result.get("final_ok"):
+            if self.out_of_time():
+                self.result["notes"].append("time budget reached")
+                break
+            if self.handoff():
+                self.result["notes"].append("plan usage threshold reached (handoff)")
+                break
+            while self.d.free_slots() > 0:
+                n = self.pick()
+                if n is None or not self.dispatch(n):
+                    break
+            for f in self.d.take_orphans() + self.d.poll(timeout=2 if self.pending else 15):
+                self.on_result(f)
+            if self.pending:
+                self.flush_pending()
+                self.try_finalize()
+            open_needed = self.needed()
+            self.progress(0.3 + 0.5 * min(1.0, self.d.spawned / max(1, self.d.max_total)))
+            if not self.d.inflight and not self.pending and self.pick() is None:
+                if self.main.status == "disproved" or not open_needed:
+                    break
+                for n in open_needed:
+                    n.status = "parked"
+                if replans > 0 and not self.d.exhausted():
+                    replans -= 1
+                    digest = "\n".join(f"- {n.name}: parked after {n.attempts} attempts; last error: "
+                                       f"{(n.failures[-1]['error'] if n.failures else '')[:300]}" for n in open_needed)
+                    digest += "".join(f"\n- {n.name} is FALSE (disproved)" for n in self.lemma_nodes()
+                                      if n.status == "disproved")
+                    if self.main.status == "parked":
+                        self.main.status, self.main.attempts = "open", 0
+                    self.log("all open nodes parked; replanning")
+                    self.plan(digest)
+                    self.automation([n for n in self.lemma_nodes() if n.status == "open"])
+                    self.try_finalize()
+                    continue
+                break
+            if self.d.exhausted() and not self.d.inflight and not self.pending:
+                self.result["notes"].append("subagent budget exhausted")
+                break
+        self.d.cancel_all()
+
+    # ------------------------------------------------------------------------------------------ gating
+    def try_finalize(self) -> None:
+        m = self.main
+        if self.result.get("final_ok") or self.lean is None:
+            return
+        if m.status == "disproved":
+            body = f"theorem {m.name}_is_false : ¬ ({m.stmt.prop()}) := {gate.normalize_proof(m.disproof)}\n"
+            self._gate(body, f"{m.name}_is_false", "disproved", [])
+            return
+        if m.status != "proved":
+            return
+        need = self._closure(m.uses)
+        if any(self.nodes[x].status != "proved" for x in need):
+            return
+        body = "".join(f"{self.nodes[x].stmt.header(x)} := {gate.normalize_proof(self.nodes[x].proof)}\n\n" for x in need)
+        body += f"{m.stmt.header(m.name)} := {gate.normalize_proof(m.proof)}\n"
+        self._gate(body, m.name, "proved", need)
+
+    def _gate(self, body: str, decl: str, verdict: str, lemmas: list[str]) -> None:
+        src = (self.lean.header(self.context) + f"namespace {NS}\n\n" + body + f"\nend {NS}\n\n"
+               f"#print axioms {NS}.{decl}\n")
+        res = self.lean.compile(src, timeout=float(self.cfg.get("lean_timeout", 900)))
+        self.compiles += 1
+        errors = [m for m in res.messages if m.severity == "error"]
+        sorry = [m for m in res.messages if "sorry" in m.text and m.severity == "warning"]
+        axioms = None
+        for msg in res.messages:
+            p = gate.parse_axioms(msg.text)
+            if p and p[0].endswith(decl):
+                axioms = p[1]
+        bad = gate.disallowed_axioms(axioms or []) if axioms is not None else ["(no #print axioms output)"]
+        ok = not res.crashed and not errors and not sorry and not bad
+        g = {"verdict": verdict, "ok": ok, "axioms": axioms, "disallowed_axioms": bad, "lemmas": lemmas,
+             "errors": [m.short(400) for m in errors[:5]], "sorry_warnings": len(sorry), "seconds": round(res.seconds, 1)}
+        self.result.setdefault("gate_attempts", []).append(g)
+        if ok:
+            self.final_file = src
+            self.result.update(final_ok=True, status=verdict,
+                               claim_type="kernel_verified" if verdict == "proved" else "kernel_disproved", gate=g)
+            (self.out / "final.lean").write_text(src, encoding="utf-8", newline="\n")
+            self.log(f"GATE PASSED: {verdict}; axioms {axioms}")
+        else:
+            self.log(f"gate failed for {decl}: {g['errors'][:1] or bad}")
+            node = self.main
+            node.failures.append({"proof": node.proof or node.disproof or "", "error": f"final gate: {g['errors'][:1] or bad}"})
+            node.status, node.proof, node.disproof = "open", None, None
+
+    # ---------------------------------------------------------------------------------------- critique
+    def critique(self) -> None:
+        if self.d is None or not self.result.get("final_ok") or not self.cfg.get("critic", True):
+            return
+        lemmas = [self.nodes[x].stmt.header(x) for x in (self.result.get("gate") or {}).get("lemmas", [])]
+        closed = self.main.closed_by or "?"
+        prompt = prompts.critic(self.problem, self.main.stmt.header(), self.statement_source, lemmas,
+                                self.final_file, closed)
+        f = self.d.call("critic", self._req("critic", prompt), "final")
+        data = extract_json((f.response or {}).get("text") or "") or {}
+        self.result["critic"] = {"ok": f.ok, "error": f.error, "tier": f.meta.get("tier"), **data}
+
+    def literature_claim(self) -> None:
+        if not self.cfg.get("literature", True) or not self.result.get("final_ok"):
+            return
+        q = (self.problem.strip()[:500] + " " if self.problem else "") + self.main.stmt.conclusion[:300]
+        self.lit["claim"] = literature.search(q, int(self.cfg.get("literature_hits", 5)))
+
+    # -------------------------------------------------------------------------------------------- run
+    def run(self) -> dict:
+        try:
+            self.progress(0.05)
+            self.result["self_test"] = self.setup_checks()
+            self.literature_intake()
+            self.progress(0.1)
+            self.freeze_statement()
+            self.progress(0.2)
+            self.plan()
+            self.progress(0.3)
+            self.prove_loop()
+            self.progress(0.85)
+            self.critique()
+            self.literature_claim()
+            if not self.result.get("final_ok"):
+                self.result["status"] = "unproved" if self.lean is not None else "unchecked"
+        except FatalError as exc:
+            self.result.update(status="error", error=str(exc)[:3000])
+            self.log(f"FATAL: {exc}")
+        finally:
+            self.records.close()
+            if self.d is not None:
+                self.d.cancel_all()
+        self.progress(0.95)
+        return self.finish()
+
+    def finish(self) -> dict:
+        r = self.result
+        r.update(statement=self.main.stmt.to_dict() if self.main else None, statement_source=self.statement_source,
+                 statement_signed=self.statement_source.startswith("human"), vacuous_hypotheses=self.vacuous,
+                 closed_by=self.main.closed_by if self.main else None,
+                 nodes=[n.summary() for n in self.nodes.values()], plans=self.plans,
+                 lean=self.lean.describe() if self.lean else None, lean_compiles=self.compiles,
+                 lean_compile_seconds=round(self.compile_seconds, 1), seconds=round(self.elapsed(), 1),
+                 literature={k: {"ok": v.get("ok"), "error": v.get("error"), "hits": len(v.get("hits") or [])}
+                             for k, v in self.lit.items()})
+        if self.d is not None:
+            ev = [e for e in self.d.events if "role" in e]
+            r["subagents"] = {"spawned": self.d.spawned, "astra_routing": self.d.astra_on,
+                              "by_role": {role: sum(1 for e in ev if e["role"] == role) for role in
+                                          sorted({e["role"] for e in ev})},
+                              "failed": sum(1 for e in ev if e.get("error")),
+                              "tokens": sum(int(e.get("tokens") or 0) for e in ev),
+                              "cost_usd": round(sum(float(e.get("cost_usd") or 0) for e in ev), 4)}
+            with (self.out / "subagents.jsonl").open("w", encoding="utf-8") as fh:
+                for e in self.d.events:
+                    fh.write(json.dumps(e, ensure_ascii=False) + "\n")
+        if self.lit:
+            (self.out / "literature.json").write_text(json.dumps(self.lit, ensure_ascii=False, indent=1),
+                                                      encoding="utf-8")
+        return r

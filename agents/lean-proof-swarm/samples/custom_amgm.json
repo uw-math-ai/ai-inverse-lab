@@ -1,0 +1,9 @@
+{
+  "preset": "custom",
+  "llm": "platform",
+  "problem": "For all rational numbers x and y, 2xy ≤ x² + y².",
+  "lean_statement": "theorem two_mul_le_sq_add_sq (x y : ℚ) : 2 * x * y ≤ x ^ 2 + y ^ 2",
+  "lean": "dataset",
+  "max_children": 12,
+  "max_concurrent": 4
+}

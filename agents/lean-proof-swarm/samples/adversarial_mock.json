@@ -1,0 +1,16 @@
+{
+  "preset": "custom",
+  "llm": "mock",
+  "literature": false,
+  "max_concurrent": 2,
+  "max_children": 6,
+  "max_attempts_per_node": 2,
+  "max_replans": 0,
+  "lean_statement": "theorem wrong (n : ℕ) : n + 1 = n",
+  "mock": {
+    "plan": {"informal_proof": "(mock)", "lemmas": [], "main_proof": "by\n  sorry"},
+    "proofs": {"wrong": ["by sorry", "by native_decide", "by\n  simp\n#eval 1", "by\n  have s := \"--\"; trivial #eval 1","rfl\nend LPSRun\ntheorem x : True := trivial", "by omega"]},
+    "disproofs": {"wrong": "by\n  intro h\n  have h0 := h 0\n  omega"}
+  },
+  "expect": "disproved"
+}
