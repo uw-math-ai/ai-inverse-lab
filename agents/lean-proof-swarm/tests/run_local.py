@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,9 +33,7 @@ def run(target: str, bundle: Path | None, lean_bin: Path | None, quiet: bool = F
     else:
         inputs, name = {"preset": target}, target
     out = HERE / "_out" / name
-    if out.exists():
-        for f in out.iterdir():
-            f.unlink()
+    shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="lps_local_"))
     (tmp / "inputs.json").write_text(json.dumps(inputs), encoding="utf-8")

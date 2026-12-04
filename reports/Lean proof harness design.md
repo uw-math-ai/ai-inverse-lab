@@ -52,7 +52,7 @@ Diversity has to be imposed when work is fanned out. Temperature alone does not 
 
 These are the platform's production container limits, as the operator reported them on 2026-12-01:
 
-- **Memory:** 512 MB per job (`MAX_MEMORY_MB=512`). A manifest may request up to 4,096 MB. A child's `memory_mb` can only lower the manifest value.
+- **Memory:** 512 MB per job (`MAX_MEMORY_MB=512`). A manifest may request up to 4,096 MB, but the 512 MB is probably a cap that the request cannot raise, so the operator may have to raise it before Lean can run. A child's `memory_mb` can only lower the manifest value.
 - **Scratch:** 20 GiB per run across `/work` and `/tmp`, with `HOME=/tmp/home`. This is on disk, not in memory.
 - **Free-disk guard:** a job stops when its server has less than 3 GiB of free disk.
 - **Root filesystem:** read-only.

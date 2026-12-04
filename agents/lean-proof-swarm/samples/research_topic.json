@@ -1,0 +1,10 @@
+{
+  "topic": "Which vertex-to-boundary random-walk data determine a weighted graph? Look for new uniqueness results, or pairs of different graphs with the same data, on small graphs.",
+  "background": "Finite connected weighted graphs with a marked boundary. Data: the distribution of the first-passage time from each interior vertex to the boundary.",
+  "lean": "dataset",
+  "research_rounds": 2,
+  "conjectures_per_round": 4,
+  "research_targets": 1,
+  "max_children": 60,
+  "max_concurrent": 8
+}
