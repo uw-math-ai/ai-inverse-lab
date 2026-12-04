@@ -35,7 +35,7 @@ class EndToEnd(unittest.TestCase):
         bad, good = Node("f", Statement("f", "(n : ℕ)", "n + 1 = n")), Node("t", Statement("t", "(n : ℕ)", "n + 0 = n"))
         cases = [(bad, "by exact ("), (good, "by simp"), (bad, "by\n  constructor <;>"), (good, "Nat.add_zero n"),
                  (bad, 'by\n  have s := "'), (good, "by rfl"), (bad, "by"), (good, "by omega"), (bad, ""),
-                 (good, "by exact Nat.add_zero n")]
+                 (good, "by exact Nat.add_zero n"), (bad, "by omega"), (bad, "by exact?"), (good, "by exact?")]
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, LPS_BUNDLE_DIR=BUNDLE, LPS_LEAN_BIN=LEAN):
             lean = lean_env.provision("dataset", workdir=Path(d) / "w", scratch=Path(d))
             pipe = Pipeline({}, Path(d), lean, None)
@@ -57,6 +57,15 @@ class EndToEnd(unittest.TestCase):
     def test_formalize(self):
         r, _ = self.check("smoke_formalize", "proved", "kernel_verified")
         self.assertFalse(r["statement_signed"])
+
+    def test_research(self):
+        """Conjecture, computer search, informal proof, Lean proof."""
+        r, _ = self.check(str(HERE.parent / "samples" / "research_mock.json"), "completed", "see conjectures")
+        self.assertEqual({c["id"]: c["outcome"] for c in r["conjectures"]}, {"C1": "refuted", "C2": "kernel_verified"})
+
+    def test_counterexample_search(self):
+        r, _ = self.check(str(HERE.parent / "samples" / "counterexample_mock.json"), "disproved", "kernel_disproved")
+        self.assertEqual((r["search"]["verdict"], r["search"]["hit"]), ("hit", "11"))
 
     def test_adversarial(self):
         r, out = self.check(str(HERE.parent / "samples" / "adversarial_mock.json"), "disproved", "kernel_disproved")

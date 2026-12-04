@@ -1,0 +1,44 @@
+{
+  "topic": "Parity and primality of simple quadratic polynomials.",
+  "llm": "mock",
+  "lean": "dataset",
+  "literature": false,
+  "explorers": 1,
+  "research_rounds": 1,
+  "research_targets": 1,
+  "formalizer_candidates": 1,
+  "search_seconds": 10,
+  "max_children": 40,
+  "max_concurrent": 4,
+  "mock": {
+    "conjectures": [
+      [
+        {
+          "title": "euler",
+          "statement": "n^2 + n + 41 is prime for every natural number n."
+        },
+        {
+          "title": "even",
+          "statement": "n(n+1) is even for every natural number n."
+        }
+      ]
+    ],
+    "programs": {
+      "euler": "\ndef prime(n):\n    return n > 1 and all(n % d for d in range(2, int(n ** 0.5) + 1))\ndef instances(rng):\n    yield from range(2000)\ndef hypotheses(x):\n    return True\ndef conclusion(x):\n    return prime(x*x + x + 41)\ndef control(x):\n    return x < 5\ndef certify(x):\n    return not conclusion(x)\n",
+      "even": "\ndef prime(n):\n    return n > 1 and all(n % d for d in range(2, int(n ** 0.5) + 1))\ndef instances(rng):\n    yield from range(2000)\ndef hypotheses(x):\n    return True\ndef conclusion(x):\n    return x*(x + 1) % 2 == 0\ndef control(x):\n    return x < 5\ndef certify(x):\n    return not conclusion(x)\n"
+    },
+    "statements": [
+      {
+        "binders": "(n : ℕ)",
+        "conclusion": "n * (n + 1) % 2 = 0"
+      }
+    ],
+    "proofs": {
+      "conjecture_C2": [
+        "by omega",
+        "Nat.even_iff.mp (Nat.even_mul_succ_self n)"
+      ]
+    }
+  },
+  "expect": "completed"
+}

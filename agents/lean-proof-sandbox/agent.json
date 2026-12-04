@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Lean proof swarm: search sandbox (subagent)",
+  "description": "Runs one model-written counterexample or construction search for 'Lean proof swarm' (lean-proof-swarm), with no network, no provider credential and no model calls. Started by that agent; not meant to be launched on its own.",
+  "image": "research-agent-runtime:v1",
+  "command": ["python", "run.py"],
+  "inputs_schema": {"type": "object", "properties": {}, "additionalProperties": false},
+  "connection": "none",
+  "network": "none",
+  "timeout_seconds": 7200,
+  "memory_mb": 1024
+}

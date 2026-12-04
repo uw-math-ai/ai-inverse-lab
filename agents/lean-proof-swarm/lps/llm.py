@@ -173,6 +173,20 @@ class MockLLM:
                    "notes": "mock prover"}
         elif role == "critic":
             out = {"faithful": True, "vacuous": False, "objections": [], "summary": "(mock critic)"}
+        elif role == "explorer":                # mock "conjectures": one list per round; only the first explorer replies
+            rounds = m.get("conjectures") or []
+            k = int(b.get("round", 0))
+            out = {"conjectures": rounds[k] if k < len(rounds) and not b.get("index") else []}
+        elif role == "experimenter":            # mock "programs": {conjecture title or "*": source}
+            table = m.get("programs") or {}
+            out = {"program": table.get(b.get("title")) or table.get("*") or "", "notes": "mock experimenter"}
+        elif role == "selector":
+            out = {"ranking": [{"id": i, "novelty": "no_match_found", "interest": 3, "formalizable": True,
+                                "reason": "(mock selector)"} for i in b.get("ids") or []]}
+        elif role == "mathematician":
+            out = {"status": "proof", "proved_statement": "", "proof": "(mock proof)"}
+        elif role == "referee":
+            out = {"accept": True, "objections": [], "summary": "(mock referee)"}
         else:
             raise LLMError(f"mock has no policy for role {role!r}")
         return LLMResponse(json.dumps(out), "mock", "mock", 0.0, 0.0, 0, 0)

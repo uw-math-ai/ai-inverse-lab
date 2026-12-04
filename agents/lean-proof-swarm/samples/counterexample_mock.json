@@ -1,0 +1,24 @@
+{
+  "problem": "Every natural number n satisfies n² < 10n + 11.",
+  "lean_statement": "theorem small_square (n : ℕ) : n ^ 2 < 10 * n + 11",
+  "llm": "mock",
+  "lean": "dataset",
+  "literature": false,
+  "search_seconds": 10,
+  "max_children": 12,
+  "max_concurrent": 2,
+  "mock": {
+    "programs": {
+      "*": "\ndef prime(n):\n    return n > 1 and all(n % d for d in range(2, int(n ** 0.5) + 1))\ndef instances(rng):\n    yield from range(2000)\ndef hypotheses(x):\n    return True\ndef conclusion(x):\n    return x**2 < 10*x + 11\ndef control(x):\n    return x < 5\ndef certify(x):\n    return not conclusion(x)\n"
+    },
+    "proofs": {
+      "*": [
+        "by omega"
+      ]
+    },
+    "disproofs": {
+      "small_square": "fun h => absurd (h 11) (by norm_num)"
+    }
+  },
+  "expect": "disproved"
+}

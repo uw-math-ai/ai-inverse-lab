@@ -1,10 +1,44 @@
-# Lean proof swarm
+# Math research swarm
 
-Proves or disproves one theorem in **Lean 4.36.0-rc2 + Mathlib** with a swarm of model subagents. Nothing is
-reported as proved unless the Lean kernel accepted it under an axiom allowlist. This is the first build of the
-design in `reports/Lean proof harness design.md` (repository root).
+Two modes, both run by a swarm of model subagents:
 
-## How it works
+- **Research** (give a `topic`): proposes conjectures, tries to refute them by computer search, and tries to prove
+  the best survivors.
+- **One theorem** (give a `problem` or a `lean_statement`): proves or disproves it.
+
+Nothing is reported as proved unless the kernel of **Lean 4.36.0-rc2 + Mathlib** accepted it under an axiom
+allowlist. This is a build of the design in `reports/Lean proof harness design.md` (repository root).
+
+## Research mode
+
+```
+ each round   explorers (astra, one angle each)  ─► conjectures
+              experimenter (sol) writes a search program ─► lean-proof-sandbox runs it (no network, no credential)
+              counterexamples and near misses go back to the next round's explorers
+ then         TheoremSearch for every survivor ─► selector (astra): novelty, interest, can Lean state it?
+              mathematician (astra) writes a proof ─► referee (astra, fresh context) ─► revise
+              the one-theorem pipeline below, for each chosen conjecture
+```
+
+`report.md` gives each conjecture the strongest outcome it reached:
+
+| Outcome | Meaning |
+|---|---|
+| `kernel_verified`, `kernel_disproved` | Lean accepted a proof. The Lean statement was written by a model, so **a person must check it**. |
+| `lean_statement_doubtful` | Lean accepted a proof, but the statement looks vacuous or unfaithful |
+| `informal_proof`, `informal_disproof` | An AI referee accepted a written proof. Not verified. |
+| `constructed`, `refuted` | The search found an exact example or counterexample. Check that the program states the claim correctly. |
+| `survived_search`, `no_witness_found` | The search found nothing, although it did find its control. Evidence, not proof. |
+| `suspected_*` | Found something, but not confirmed in exact arithmetic |
+| `known`, `untested` | Judged known or easy; search inconclusive |
+
+A `partial_` prefix means the result is for a weaker statement, given in the report. **Nothing is established as
+new**: the novelty check covers only TheoremSearch and the model's own knowledge.
+
+Discovery may use 60% of `max_children` and of the time; the rest is kept for proofs. Topics outside algebra,
+inequalities and matrices usually end at an informal proof, because the Lean prelude is small.
+
+## One-theorem mode
 
 ```
  parent (run.py, no model, 4096 MB, runs Lean itself)
@@ -12,6 +46,7 @@ design in `reports/Lean proof harness design.md` (repository root).
    intake    TheoremSearch query
    statement lean_statement as given (human-signed)        ─┐
              or: formalizer subagents (sol) ─► Lean elaboration + vacuity check ─► judge (astra)
+   search    experimenter (sol) ─► sandbox: look for a counterexample first (`counterexample_search`)
    plan      planner (astra): informal proof + helper lemmas L_* + main proof
    prove     automation ladder, then up to 20 rolling prover subagents (sol), one blueprint node each;
              every returned proof is pre-scanned, then batch-compiled by the parent
@@ -21,9 +56,9 @@ design in `reports/Lean proof harness design.md` (repository root).
 ```
 
 - **Subagents** run `role_call.py`: one model call each, JSON out. Subagents cannot spawn subagents, so all
-  decomposition lives in the parent. Lead roles (planner, judge, critic) use connection `auto` at tier
-  `astra` (or `astra_connection`). If no astra account was approved, the first astra spawn is rejected,
-  and astra routing switches off for the run; lead calls then run at sol. Workers (formalizer, prover)
+  decomposition lives in the parent. Lead roles (everything marked astra above) use connection `auto` at tier
+  `astra` (or `astra_connection`). If no astra account was approved, astra spawns are rejected
+  and lead calls run at sol for the rest of the run. Workers (formalizer, prover, experimenter)
   use `worker_connection` (default `auto`) at tier `sol`. Children use 1024 MB.
 - **Workers never write statements.** They return proof text only. The parent writes every declaration
   header from the frozen statement, so a proof cannot change what is proved. Before compiling, the parent
@@ -45,12 +80,15 @@ design in `reports/Lean proof harness design.md` (repository root).
 
 ## Lean in this job, and the dataset
 
-Lean has to run inside the job, for three reasons:
-- Jobs get 512 MB by default and at most 4096 MB.
+> **Memory:** production is configured with `MAX_MEMORY_MB=512`, which is probably a cap that the manifest's 4096
+> cannot raise. Lean needs about 1.3–1.7 GB, so the operator has to raise it to about 4096 before Lean can run
+> there. Research mode with `lean: none` does not need it.
+
+Lean has to run inside the job, for two reasons:
 - Jobs cannot reach lab machines, so there is no shared Lean service.
 - No approved image contains Lean.
 
-So the parent requests 4096 MB, and every file imports only a narrow **domain prelude** rather than
+A manifest can ask for at most 4096 MB. So the parent requests that, and every file imports only a narrow **domain prelude** rather than
 `import Mathlib`. On this pin, the prelude measured 1.3–1.7 GB of memory in use locally, while all of
 Mathlib does not fit. The default prelude is:
 
@@ -82,13 +120,17 @@ bundle.
 
 ## Inputs
 
-All inputs are optional except that a run needs a `problem` or a `lean_statement`. The schema in
+All inputs are optional except that a run needs a `topic`, a `problem` or a `lean_statement`. The schema in
 `agent.json` lists everything.
 
 | Input | Default | Meaning |
 |---|---|---|
-| `preset` | `custom` | `smoke_platform`, `smoke_gate`, `smoke_swarm` or `smoke_formalize` (no model calls) |
+| `preset` | `custom` | `smoke_platform`, `smoke_gate`, `smoke_swarm`, `smoke_formalize` or `smoke_research` (no model calls) |
 | `llm` | `platform` | `platform`: model calls with charges. `mock`: no-cost test subagents. `none`: Lean automation only. |
+| `topic`, `background` | — | Research mode: what to study, and definitions, known results or earlier findings |
+| `research_rounds`, `explorers`, `conjectures_per_round` | 2, 3, 6 | Size of the discovery phase |
+| `research_targets`, `proof_revisions` | 2, 1 | Conjectures that get a proof attempt; rewrites after referee objections |
+| `search_seconds` | 300 | Time per computer search |
 | `problem` | — | Informal statement |
 | `lean_statement` | — | `theorem name binders : conclusion`; counts as human-signed and is frozen |
 | `context_lean` | — | Trusted definitions placed after the imports, such as the lab's vetted graph definitions |
@@ -99,7 +141,14 @@ All inputs are optional except that a run needs a `problem` or a `lean_statement
 | `time_budget_seconds` | 10800 | Wall-clock budget |
 
 Sample inputs are in `samples/`: `smoke_platform.json`, `smoke_swarm.json`, `custom_amgm.json`,
-`custom_formalize.json` and `adversarial_mock.json`. A typical paid run:
+`custom_formalize.json`, `research_topic.json` (paid), and `*_mock.json` (tests, no model calls). A paid research run:
+
+```json
+{"topic": "Which first-passage data determine a small weighted graph?", "research_rounds": 2,
+ "research_targets": 1, "max_children": 60, "max_concurrent": 8, "lean": "dataset"}
+```
+
+A paid run on one theorem:
 
 ```json
 {"problem": "For all rational numbers x and y, 2xy ≤ x² + y².",
@@ -112,7 +161,9 @@ Sample inputs are in `samples/`: `smoke_platform.json`, `smoke_swarm.json`, `cus
 | File | Contents |
 |---|---|
 | `report.md` | Outcome, statement and its source, gate result, critic, blueprint table, subagents, literature |
-| `result.json` | The same, machine-readable: `status` is `proved`, `disproved`, `unproved`, `unchecked` or `error`; `claim_type` is `kernel_verified`, `kernel_disproved` or `unproved` |
+| `result.json` | The same, machine-readable: `status` is `proved`, `disproved`, `unproved`, `unchecked` or `error` (research: `completed` or `incomplete`); `claim_type` is `kernel_verified`, `kernel_disproved` or `unproved` |
+| `conjectures.json` | Research mode: every conjecture with its search program, literature hits, proofs and outcome |
+| `C<n>/` | Research mode: the files below for each conjecture taken to Lean |
 | `final.lean` | The file that passed the gate, ending in `#print axioms` |
 | `attempts.jsonl` | Every candidate checked: node, kind, source (subagent ID or automation), verdict, Lean error, proof text |
 | `subagents.jsonl` | Every subagent: role, tier, connection, status, seconds, model, tokens, cost |
@@ -138,7 +189,7 @@ is a filter, not a certificate.
 
 ```sh
 cd agents/lean-proof-swarm
-python -m unittest discover -s tests -p "test_units.py"       # no Lean, network or model
+python -m unittest tests.test_units tests.test_research       # no Lean, network or model
 LPS_TEST_BUNDLE=<bundle folder> LPS_TEST_LEAN=<lean binary> python -m unittest tests.test_e2e
 python tests/run_local.py smoke_swarm --bundle <bundle folder> --lean-bin <lean binary>
 ```
@@ -147,14 +198,14 @@ python tests/run_local.py smoke_swarm --bundle <bundle folder> --lean-bin <lean 
 subprocess, so the real `platform_swarm` code path is exercised. No test makes a paid model call.
 
 Suggested first website runs, all free:
-1. `smoke_platform`, which needs no dataset.
+1. `smoke_research`, which needs no Lean or dataset and checks that the sandbox subagent works.
 2. `smoke_gate` with the dataset selected. This confirms the Linux toolchain download and the memory use.
 3. `smoke_swarm`.
 
 ## Not built yet
 
 These parts of the design report are not implemented:
-- numeric counterexample and construction search with exact certificates;
+- turning a construction into a Lean certificate automatically (the search result is only shown to the provers);
 - `comparator` and a second kernel for anything released;
 - a meta-verifier for critic objections;
 - the in-domain benchmark and matched-budget ablations;

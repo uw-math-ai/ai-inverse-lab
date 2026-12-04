@@ -1,8 +1,8 @@
-"""lean-proof-swarm: prove (or disprove) a theorem in Lean 4 with a blueprint-DAG swarm.
+"""lean-proof-swarm: research a topic, or prove (or disprove) one theorem in Lean 4, with a swarm.
 
 The parent is a model-free scheduler that runs Lean itself; subagents (role_call.py) do one model call each:
-formalizer and prover at tier sol, planner, judge and critic at the lead tier (astra). See README.md.
-Exit codes: 0 finished (proved, disproved or honestly unproved), 1 failed run or a smoke preset that did not
+workers at tier sol, planning and judgment at the lead tier (astra). See README.md.
+Exit codes: 0 finished (research done; theorem proved, disproved or honestly unproved), 1 failed run or a smoke preset that did not
 reach its expected outcome, 2 invalid input.
 """
 from __future__ import annotations
@@ -28,6 +28,7 @@ import platform_usage  # noqa: E402
 from lps import lean_env, report  # noqa: E402
 from lps.lean_env import LeanUnavailable  # noqa: E402
 from lps.pipeline import Pipeline  # noqa: E402
+from lps.research import Research  # noqa: E402
 
 SMOKE_PLAN = {
     "informal_proof": "Multiplication of natural numbers is monotone in both factors; apply it with c = a, d = b.",
@@ -35,6 +36,25 @@ SMOKE_PLAN = {
                 "conclusion": "a * c ≤ b * d", "deps": [], "hint": "monotonicity of multiplication"}],
     "main_proof": "by\n  exact L_mul_mono a b a b h h",
 }
+
+
+def smoke_program(conclusion: str, control: str, certify: str) -> str:
+    return f"""
+def prime(n):
+    return n > 1 and all(n % d for d in range(2, int(n ** 0.5) + 1))
+def instances(rng):
+    yield from range(2000)
+def hypotheses(x):
+    return True
+def conclusion(x):
+    return {conclusion}
+def control(x):
+    return {control}
+def certify(x):
+    return {certify}
+"""
+
+
 PRESETS = {
     "smoke_gate": {"llm": "none", "lean_statement": "theorem smoke_gate (a b : ℕ) (h : a ≤ b) : a + 1 ≤ b + 1",
                    "problem": "If a ≤ b are natural numbers then a + 1 ≤ b + 1.", "expect": "proved"},
@@ -53,6 +73,18 @@ PRESETS = {
                        "problem": "If a ≤ b are natural numbers then a² ≤ b².",
                        "mock": {"plan": SMOKE_PLAN, "proofs": {"L_mul_mono": ["by\n  exact Nat.mul_le_mul h1 h2"]}},
                        "expect": "unchecked"},
+    "smoke_research": {"llm": "mock", "lean": "none", "max_concurrent": 4, "max_children": 30, "explorers": 1,
+                       "topic": "Values of simple quadratic polynomials at natural numbers.", "search_seconds": 10,
+                       "research_targets": 1, "mock": {
+                           "conjectures": [
+                               [{"title": "euler", "statement": "n^2 + n + 41 is prime for every natural number n."},
+                                {"title": "even", "statement": "n(n+1) is even for every natural number n."}],
+                               [{"title": "divisor", "statement": "43 divides n^2 + n + 41 for some natural number n.",
+                                 "kind": "existence"}]],
+                           "programs": {"euler": smoke_program("prime(x*x + x + 41)", "x < 5", "not conclusion(x)"),
+                                        "even": smoke_program("x*(x + 1) % 2 == 0", "x < 5", "not conclusion(x)"),
+                                        "divisor": smoke_program("(x*x + x + 41) % 43 == 0", "x > 2", "conclusion(x)")}},
+                       "expect": "completed"},
     "custom": {},
 }
 DEFAULTS = {"preset": "custom", "llm": "platform", "lead_tier": "astra", "astra_connection": "auto",
@@ -61,7 +93,9 @@ DEFAULTS = {"preset": "custom", "llm": "platform", "lead_tier": "astra", "astra_
             "max_concurrent": 20, "max_children": 120, "max_attempts_per_node": 6, "parallel_per_node": 3,
             "max_replans": 1, "formalizer_candidates": 3, "time_budget_seconds": 10800, "call_timeout": 900,
             "lean_timeout": 900, "max_heartbeats": 200000, "batch_size": 40, "context_lean": "", "problem": "",
-            "lean_statement": "", "prelude": None, "mock": None, "expect": None}
+            "lean_statement": "", "prelude": None, "mock": None, "expect": None, "counterexample_search": True,
+            "search_seconds": 300, "topic": "", "background": "", "research_rounds": 2, "explorers": 3,
+            "conjectures_per_round": 6, "research_targets": 2, "proof_revisions": 1}
 MODULE = re.compile(r"^[A-Z][A-Za-z0-9_']*(\.[A-Za-z0-9_']+)*$")
 
 
@@ -79,6 +113,9 @@ def config(inputs: dict) -> dict:
         raise ValueError(f"unknown preset {preset!r}")
     cfg = {**DEFAULTS, **PRESETS[preset], **{k: v for k, v in inputs.items() if v is not None}}
     cfg["preset"] = preset
+    if preset.startswith("smoke_"):
+        cfg["counterexample_search"] = False        # smoke_research tests the search itself
+    cfg["topic"], cfg["background"] = str(cfg["topic"]).strip(), str(cfg["background"])
     if cfg["llm"] not in ("platform", "mock", "none"):
         raise ValueError("llm must be platform, mock or none")
     if cfg["lead_tier"] not in ("astra", "sol"):
@@ -86,10 +123,15 @@ def config(inputs: dict) -> dict:
     if cfg["prelude"] is not None:
         if not isinstance(cfg["prelude"], list) or not all(isinstance(m, str) and MODULE.match(m) for m in cfg["prelude"]):
             raise ValueError("prelude must be a list of module names such as Mathlib.Tactic.Ring")
-    if not (cfg.get("lean_statement") or "").strip() and cfg["llm"] == "none":
+    if cfg["topic"]:
+        if (cfg.get("lean_statement") or "").strip() or (cfg.get("problem") or "").strip():
+            raise ValueError("give a topic (research mode) or one theorem (problem, lean_statement), not both")
+        if cfg["llm"] == "none":
+            raise ValueError("research on a topic needs subagents: llm must be platform or mock")
+    elif not (cfg.get("lean_statement") or "").strip() and cfg["llm"] == "none":
         raise ValueError("llm none needs a lean_statement")
-    if not (cfg.get("lean_statement") or cfg.get("problem") or "").strip():
-        raise ValueError("give a problem or a lean_statement")
+    if not (cfg["topic"] or cfg.get("lean_statement") or cfg.get("problem") or "").strip():
+        raise ValueError("give a topic, a problem or a lean_statement")
     cfg["max_concurrent"] = max(1, min(20, int(cfg["max_concurrent"])))
     cfg["max_children"] = max(1, min(500, int(cfg["max_children"])))
     return cfg
@@ -145,16 +187,18 @@ def main() -> int:
             (out / "result.json").write_text(json.dumps({"status": "error", "error": str(exc)}), encoding="utf-8")
             return 1
 
-    pipe = Pipeline(cfg, out, lean, dispatcher, log=log, progress=progress,
-                    handoff=platform_usage.handoff_requested)
-    result = pipe.run()
+    runner = Research if cfg["topic"] else Pipeline
+    result = runner(cfg, out, lean, dispatcher, log=log, progress=progress,
+                    handoff=platform_usage.handoff_requested).run()
     result["config"] = {k: v for k, v in cfg.items() if k not in ("mock",)}
     (out / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     (out / "report.md").write_text(report.render(result, cfg), encoding="utf-8")
     if "handoff" in " ".join(result.get("notes") or []):
         platform_usage.write_handoff("Stopped at the plan usage threshold.", completed=[
-            n["name"] for n in result.get("nodes") or [] if n["status"] == "proved"],
-            next_steps=["rerun with the same lean_statement"], state={"statement": result.get("statement")})
+            n["name"] for n in result.get("nodes") or [] if n["status"] == "proved"] + [
+            f"{c['id']}: {c['outcome']}" for c in result.get("conjectures") or []],
+            next_steps=["rerun with the same topic, and paste the conjectures worth keeping into background"
+                        if cfg["topic"] else "rerun with the same lean_statement"], state={"statement": result.get("statement")})
     progress(1.0)
     log(f"done: {result.get('status')} ({result.get('claim_type')})")
     if result.get("status") == "error":

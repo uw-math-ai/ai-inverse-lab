@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import gate, literature, prompts
+from . import experiments, gate, literature, prompts
 from .lean_env import LeanEnv
 from .llm import extract_json
 from .statement import Statement, StatementError, from_parts, parse_statement, safe_lemma_name
@@ -93,6 +93,11 @@ class Pipeline:
         self.vacuous = False
         self.main: Node | None = None
         self.final_file = ""
+        self.self_test: dict | None = None  # set when another pipeline in this run already tested the gate
+        self.evidence = ""                  # what a counterexample search found, for planner and provers
+        self.refuting = False               # that search found an exact counterexample to the main theorem
+        self._events0 = len(dispatcher.events) if dispatcher else 0
+        self._spawned0 = dispatcher.spawned if dispatcher else 0
 
     # ------------------------------------------------------------------------------------------- utils
     def elapsed(self) -> float:
@@ -128,15 +133,17 @@ class Pipeline:
 
     # ------------------------------------------------------------------------------------------ checking
     def _decl(self, c: Cand) -> str:
+        # Proof candidates are `example`s: Lean keeps a named theorem in scope even when its proof failed, and
+        # `exact?` in a later candidate of the same batch would then use it to "prove" a false statement.
         s = c.node.stmt
         b = (" " + s.binders) if s.binders.strip() else ""
         if c.kind == "disprove":
-            return f"theorem {c.id} : ¬ ({s.prop()}) := {gate.normalize_proof(c.proof)}"
+            return f"example : ¬ ({s.prop()}) := {gate.normalize_proof(c.proof)}"
         if c.kind == "vacuity":
-            return f"theorem {c.id}{b} : False := {gate.normalize_proof(c.proof)}"
+            return f"example{b} : False := {gate.normalize_proof(c.proof)}"
         if c.kind == "stmt":
             return f"theorem {c.id}{b} : {s.conclusion} := by sorry"
-        return f"theorem {c.id}{b} : {s.conclusion} := {gate.normalize_proof(c.proof)}"
+        return f"example{b} : {s.conclusion} := {gate.normalize_proof(c.proof)}"
 
     def _context_decls(self, with_lemmas: bool) -> str:
         if not with_lemmas:
@@ -351,6 +358,17 @@ class Pipeline:
                                         "judge": judge}
         return chosen.stmt
 
+    def counterexample_search(self) -> None:
+        """One model-written search program, run in the sandbox, before any prover is spent."""
+        if self.d is None or not self.cfg.get("counterexample_search"):
+            return
+        claim = (self.problem.strip() + "\n\n" if self.problem.strip() else "") + "In Lean: " + self.main.stmt.header()
+        rec = experiments.run(self.d, [{"id": "main", "title": self.main.name, "statement": claim, "kind": "universal"}],
+                              self._req, float(self.cfg.get("search_seconds", 300)), self.log)["main"]
+        self.result["search"] = rec
+        self.evidence = experiments.evidence(rec)
+        self.refuting = rec["verdict"] == "hit"
+
     # ------------------------------------------------------------------------------------------- plan
     def plan(self, failures: str = "") -> None:
         main = self.main
@@ -361,7 +379,7 @@ class Pipeline:
             return
         avail = [self.nodes[n].stmt.header(n) for n in self.order if self.nodes[n].status == "proved"]
         prompt = prompts.planner(self.problem, main.stmt.header(), self.context,
-                                 literature.digest(self.lit.get("intake")), avail, failures)
+                                 literature.digest(self.lit.get("intake")), avail, failures, self._notes())
         f = self.d.call("planner", self._req("planner", prompt, {"plan": self.plans}), f"p{self.plans}")
         data = extract_json((f.response or {}).get("text") or "") or {}
         (self.out / f"plan_{self.plans}.json").write_text(json.dumps({"response_ok": f.ok, "error": f.error,
@@ -413,6 +431,12 @@ class Pipeline:
         self.log(f"plan {self.plans}: {len([n for n in new if n.status != 'dropped'])} lemmas "
                  f"({len([n for n in new if n.status == 'dropped'])} dropped); main proof "
                  f"{'proposed' if mp else 'not given'}")
+
+    def _notes(self) -> str:
+        out = f"\nComputer search: {self.evidence}\n" if self.evidence else ""
+        if self.cfg.get("informal_proof"):
+            out += f"\nInformal proof to formalize (not verified):\n{str(self.cfg['informal_proof'])[:12000]}\n"
+        return out
 
     @staticmethod
     def _rename(text: str, mapping: dict) -> str:
@@ -486,6 +510,8 @@ class Pipeline:
     def dispatch(self, n: Node) -> bool:
         avail = [self.nodes[x].stmt.header(x) for x in self.available_lemmas(n)]
         strategy = prompts.STRATEGIES[(n.attempts + n.inflight) % len(prompts.STRATEGIES)]
+        if self.refuting and n.kind == "main":
+            strategy = f"the claim looks false; prove its negation as `disproof`. {self.evidence}"
         target = n.stmt.header(n.name)
         prompt = prompts.prover(target, avail, self.informal, n.hint, n.failures[-3:], self.context, strategy)
         brief = {"node": n.name, "attempt": n.attempts + n.inflight}
@@ -633,11 +659,12 @@ class Pipeline:
     def run(self) -> dict:
         try:
             self.progress(0.05)
-            self.result["self_test"] = self.setup_checks()
+            self.result["self_test"] = self.self_test or self.setup_checks()
             self.literature_intake()
             self.progress(0.1)
             self.freeze_statement()
             self.progress(0.2)
+            self.counterexample_search()
             self.plan()
             self.progress(0.3)
             self.prove_loop()
@@ -667,15 +694,15 @@ class Pipeline:
                  literature={k: {"ok": v.get("ok"), "error": v.get("error"), "hits": len(v.get("hits") or [])}
                              for k, v in self.lit.items()})
         if self.d is not None:
-            ev = [e for e in self.d.events if "role" in e]
-            r["subagents"] = {"spawned": self.d.spawned, "astra_routing": self.d.astra_on,
+            ev = [e for e in self.d.events[self._events0:] if "role" in e]
+            r["subagents"] = {"spawned": self.d.spawned - self._spawned0, "astra_routing": self.d.astra_on,
                               "by_role": {role: sum(1 for e in ev if e["role"] == role) for role in
                                           sorted({e["role"] for e in ev})},
                               "failed": sum(1 for e in ev if e.get("error")),
                               "tokens": sum(int(e.get("tokens") or 0) for e in ev),
                               "cost_usd": round(sum(float(e.get("cost_usd") or 0) for e in ev), 4)}
             with (self.out / "subagents.jsonl").open("w", encoding="utf-8") as fh:
-                for e in self.d.events:
+                for e in self.d.events[self._events0:]:
                     fh.write(json.dumps(e, ensure_ascii=False) + "\n")
         if self.lit:
             (self.out / "literature.json").write_text(json.dumps(self.lit, ensure_ascii=False, indent=1),

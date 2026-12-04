@@ -1,8 +1,67 @@
 """report.md from the result dictionary (everything in it is also in result.json)."""
 from __future__ import annotations
 
+from . import experiments
+
+
+MEANING = {                     # strongest result first; also the order of the report
+    "kernel_verified": "Lean proved it. Check by hand that the Lean statement says the same thing.",
+    "kernel_disproved": "Lean proved its negation. Check by hand that the Lean statement says the same thing.",
+    "lean_statement_doubtful": "Lean accepted a proof, but the Lean statement may not match the conjecture.",
+    "informal_proof": "Written proof accepted by an AI referee. Not verified: a person must check it.",
+    "informal_disproof": "Written disproof accepted by an AI referee. Not verified: a person must check it.",
+    "constructed": "The search built an exact example. Check that the program states the claim correctly.",
+    "survived_search": "No counterexample found. This is evidence, not proof.",
+    "suspected_witness": "Possible example, not confirmed exactly.",
+    "suspected_counterexample": "Possible counterexample, not confirmed exactly.",
+    "untested": "The search was inconclusive.",
+    "no_witness_found": "The search found no example.",
+    "known": "Judged to be known, or to follow easily from something known.",
+    "refuted": "The search found an exact counterexample. Check that the program states the claim correctly.",
+}
+
+
+def render_research(r: dict, cfg: dict) -> str:
+    order = list(MEANING)
+    items = sorted(r["conjectures"], key=lambda c: order.index(c["outcome"].removeprefix("partial_")))
+    L = ["# Research report", "", f"**Topic:** {r['topic']}", "",
+         f"{len(items)} conjectures, {r['seconds']:.0f} s, {r['subagents']['spawned']} subagents, "
+         f"${r['subagents']['cost_usd']} reported.", "",
+         "Nothing here is established as new. The novelty check covers TheoremSearch and the model's own knowledge, "
+         "so search the literature before claiming a result.", "",
+         "| ID | Conjecture | Outcome | Novelty |", "|---|---|---|---|"]
+    L += [f"| {c['id']} | {c['title'].replace('|', '/')} | {c['outcome']} | {c.get('novelty') or '-'} |" for c in items]
+    for c in items:
+        o = c["outcome"]
+        L += ["", f"## {c['id']}: {c['title']}", "", c["statement"], "",
+              f"**{o}.** " + ("Only for the weaker statement below. " if o.startswith("partial_") else "")
+              + MEANING[o.removeprefix("partial_")], "", f"- Computer search: {experiments.evidence(c['search'])}"]
+        if c.get("reason"):
+            L += [f"- Selector: novelty {c.get('novelty')}, interest {c.get('interest')}/5. {c['reason']}"]
+        for h in ((c.get("literature") or {}).get("hits") or [])[:3]:
+            L += [f"- Related: [{h.get('title') or h.get('id')}]({h.get('link') or ''}) ({h.get('year') or '?'}) {h.get('name') or ''}"]
+        f, i = c.get("formal"), c.get("informal")
+        if f:
+            L += [f"- Lean: {f.get('status')}" + (f" ({f['error'][:300]})" if f.get("error") else "")
+                  + (f"; files in `{c['id']}/`" if f.get("claim_type") else "")]
+            st = f.get("statement")
+            if st:
+                L += ["", "```lean", f"theorem {st['name']} {st['binders']} : {st['conclusion']}", "```"]
+        if i and i.get("proof"):
+            if i["status"] == "partial":
+                L += ["", f"Statement actually proved: {i['proved_statement'] or '(not given)'}"]
+            L += ["", f"### Informal {i['status']} ({'accepted' if i['accepted'] else 'NOT accepted'} by the referee)", "", i["proof"], ""]
+            L += [f"- **{x.get('severity')}**: {x.get('text')}" for x in (i.get("referee") or {}).get("objections") or []
+                  if isinstance(x, dict)]
+    if r["notes"]:
+        L += ["", "## Notes", ""] + [f"- {n}" for n in r["notes"]]
+    L += ["", "Search programs and full records are in `conjectures.json`.", ""]
+    return "\n".join(L)
+
 
 def render(r: dict, cfg: dict) -> str:
+    if r.get("mode") == "research":
+        return render_research(r, cfg)
     st = r.get("statement") or {}
     L = ["# Lean proof swarm report", ""]
     L += [f"**Outcome:** {r.get('status')} · **claim type:** `{r.get('claim_type')}` · "
@@ -38,6 +97,8 @@ def render(r: dict, cfg: dict) -> str:
         L += ["", f"Gate self-test: true canary accepted={st_test.get('true_accepted')}, false canary rejected="
                   f"{st_test.get('false_rejected')}, sorry flagged={st_test.get('sorry_flagged')}, "
                   f"native_decide flagged={st_test.get('native_flagged')}."]
+    if r.get("search"):
+        L += ["", "## Computer search", "", f"Before proving: {experiments.evidence(r['search'])}"]
     c = r.get("critic")
     if c:
         L += ["", "## Critic", "", f"Faithful: {c.get('faithful')} · vacuous: {c.get('vacuous')} · tier {c.get('tier')}"]

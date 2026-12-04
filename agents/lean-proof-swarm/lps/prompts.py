@@ -19,7 +19,8 @@ ROLES = {
         "exactly what the problem says: no stronger hypotheses, no weaker conclusion, explicit types, "
         "positivity/nonnegativity/finiteness hypotheses only when the problem has them. Use the vetted "
         "definitions in the context when they apply instead of inventing your own. Give up to 2 distinct "
-        "candidates when the informal text is ambiguous.\n"
+        "candidates when the informal text is ambiguous. If the problem cannot be stated faithfully with the "
+        "available imports, return an empty list instead of a weaker statement.\n"
         'JSON: {"candidates": [{"binders": "(n : ℕ) (h : 0 < n)", "conclusion": "...", '
         '"explanation": "how each hypothesis and the conclusion map to the problem"}]}'
     ),
@@ -59,7 +60,86 @@ ROLES = {
 }
 
 
+RESEARCH_COMMON = (
+    "You are one role in a mathematics research swarm. The harness tests conjectures by computer search, checks "
+    "them against the literature and tries to prove the survivors. Be precise and honest: a vague or overstated "
+    "claim wastes the whole run, and 'I could not do this' is a useful answer. Never invent references; cite only "
+    "what you are shown, by its id. Reply with exactly one JSON object and nothing else."
+)
+
+RESEARCH_ROLES = {
+    "explorer": (
+        "Role: explorer. Propose conjectures on the topic that would be new and worth proving. Each must be:\n"
+        "- precise and self-contained: every object defined, every quantifier and hypothesis written out;\n"
+        "- falsifiable on small finite instances that a Python program can enumerate or sample exactly;\n"
+        "- neither a restatement of a known result nor an immediate corollary of one.\n"
+        "Learn from the record of earlier conjectures. When one was refuted, study the counterexample and propose "
+        "the corrected or sharper statement it suggests. If a counterexample misreads the conjecture, say so in "
+        "`motivation` and restate it unambiguously. When one survived, look for a stronger version, a converse or "
+        "the sharp threshold. Do not repeat a conjecture. `kind` is `existence` for a claim that some object "
+        "exists (the search looks for a witness), otherwise `universal`.\n"
+        'JSON: {"conjectures": [{"title": "short name", "statement": "...", "kind": "universal|existence", '
+        '"motivation": "why it may be true and why it matters", "closest_known": "nearest known result, if any", '
+        '"test_plan": "which small instances would break it", "queries": ["one or two literature searches"]}]}'
+    ),
+    "experimenter": (
+        "Role: experimenter. Write one Python 3.12 program (standard library, NumPy and SciPy only; no files, no "
+        "network, no printing) that tries hard to break the claim, or to construct the object if the claim is an "
+        "existence claim. Define these top-level functions:\n"
+        "- `instances(rng)`: generator of candidates, small and structured or extreme cases first, then random ones "
+        "without end; `rng` is a random.Random\n"
+        "- `hypotheses(x)`: True if x satisfies every assumption of the claim\n"
+        "- `conclusion(x)`: True if the conclusion holds for x (for an existence claim: if x is a witness)\n"
+        "- `control(x)`: a related conclusion that this search must be able to decide. Universal claim: a slightly "
+        "stronger conclusion that is FALSE, so the search finds its counterexample. Existence claim: a weaker "
+        "property that small witnesses do have. Without a control hit, finding nothing counts for nothing.\n"
+        "- `certify(x)`: independent exact recheck, with integers or fractions.Fraction only, that x satisfies the "
+        "hypotheses and is a real counterexample (or witness). Never use a float tolerance here.\n"
+        "- `describe(x)`: JSON-ready exact description of x (integers, and fractions as 'p/q' strings; no floats)\n"
+        "- optional, for a local search: `score(x)` (lower is closer to a hit) and `mutate(x, rng)`\n"
+        "Each call should take well under a second. Test the claim exactly as stated, not a simpler one. If it "
+        "cannot be tested on finite instances, return an empty program and say why.\n"
+        'JSON: {"program": "...", "notes": "what is searched and what it cannot rule out"}'
+    ),
+    "selector": (
+        "Role: selector. Choose which tested conjectures deserve a proof attempt. For each, judge novelty from the "
+        "search hits and your own knowledge: `known`, `follows_easily` from something known, or `no_match_found`. "
+        "Absence from the hits does not make a result new. Prefer claims that are surprising, hard to obtain by "
+        "routine means, useful to the topic, and provable. `formalizable` means the claim can be stated with the "
+        "listed Lean imports and a few definitions inside one theorem statement.\n"
+        'JSON: {"ranking": [{"id": "C1", "novelty": "known|follows_easily|no_match_found", "related": ["ts:..."], '
+        '"interest": 1-5, "formalizable": true|false, "reason": "..."}]} with the best first; include every id.'
+    ),
+    "mathematician": (
+        "Role: mathematician. Prove the claim, or disprove it. Write a complete, checkable proof: number the steps, "
+        "justify each one, and treat edge cases. If you can only prove a special case or a weaker statement, set "
+        "`status` to partial and state exactly what you proved in `proved_statement`. If objections to an earlier "
+        "proof are shown, fix them or say why the claim fails. A partial result stated honestly beats a proof with a "
+        "gap.\n"
+        'JSON: {"status": "proof|disproof|partial|stuck", "proved_statement": "...", "proof": "..."}'
+    ),
+    "referee": (
+        "Role: referee. You see a claim and a proposed proof, not how it was found. Assume there is an error and look "
+        "for it: unjustified steps, missing cases, circularity, a theorem quoted without its hypotheses, or a proof "
+        "of something other than the claim. Quote the step behind each objection. Accept only if every step "
+        "holds.\n"
+        'JSON: {"accept": true|false, "objections": [{"severity": "fatal|major|minor", "quote": "...", "text": "..."}], '
+        '"summary": "..."}'
+    ),
+}
+
+LENSES = [
+    "patterns: find an exact formula, identity, invariant or sharp bound that small cases suggest",
+    "inverse question: which data determine the object, and what is the least data that suffices?",
+    "sharpness: take a known result and remove or weaken a hypothesis, or find its exact threshold",
+    "constructions: an extremal or surprising example, or two different objects with the same data",
+    "transfer: carry a result or technique over from a neighbouring field",
+]
+
+
 def system(role: str, version: str, imports: list[str]) -> str:
+    if role in RESEARCH_ROLES:
+        return RESEARCH_COMMON + "\n\n" + RESEARCH_ROLES[role]
     return COMMON.format(version=version or "4.x", imports=", ".join(imports) or "(none)") + "\n\n" + ROLES[role]
 
 
@@ -77,12 +157,12 @@ def judge(problem: str, candidates: list[dict]) -> str:
 
 
 def planner(problem: str, statement_lean: str, context: str, literature: str, available: list[str],
-            failures: str = "") -> str:
+            failures: str = "", notes: str = "") -> str:
     av = "\n".join(available) if available else "(none yet)"
     fl = f"\nWhat failed in the previous plan:\n{failures}\n" if failures else ""
     return (f"Informal problem:\n{problem.strip() or '(none given; work from the Lean statement)'}\n\n"
             f"Main theorem (frozen):\n```lean\n{statement_lean}\n```\n{_ctx(context)}\n"
-            f"Lemmas already proved and reusable:\n{av}\n{fl}\nRelated literature (TheoremSearch):\n{literature}\n")
+            f"Lemmas already proved and reusable:\n{av}\n{fl}{notes}\nRelated literature (TheoremSearch):\n{literature}\n")
 
 
 def prover(target_lean: str, available: list[str], informal: str, hint: str, failures: list[dict], context: str,
@@ -101,6 +181,34 @@ def critic(problem: str, statement_lean: str, statement_source: str, lemmas: lis
     return (f"Informal problem:\n{problem.strip() or '(none given)'}\n\nLean statement ({statement_source}):\n"
             f"```lean\n{statement_lean}\n```\n\nHelper lemmas:\n" + ("\n".join(lemmas) or "(none)") +
             f"\n\nHow the main theorem was closed: {closed_by}\n\nVerified file:\n```lean\n{proof_file[:12000]}\n```\n")
+
+
+def explorer(topic: str, background: str, literature: str, record: str, lens: str, count: int) -> str:
+    return (f"Topic:\n{topic.strip()}\n\nBackground from the researcher:\n{background.strip() or '(none)'}\n\n"
+            f"Related literature (TheoremSearch):\n{literature}\n\nEarlier conjectures in this run:\n"
+            f"{record or '(none yet)'}\n\nYour angle: {lens}\nPropose at most {count} conjectures, best first.\n")
+
+
+def experimenter(claim: str, kind: str, plan: str, failure: str = "") -> str:
+    fl = f"\nYour previous program did not work; fix it:\n{failure}\n" if failure else ""
+    return f"Claim ({kind}):\n{claim.strip()}\n\nSuggested tests: {plan.strip() or '(none)'}\n{fl}"
+
+
+def selector(topic: str, items: list[dict], imports: list[str]) -> str:
+    return (f"Topic:\n{topic.strip()}\n\nLean imports: {', '.join(imports) or '(none)'}\n\nTested conjectures:\n"
+            f"{json.dumps(items, ensure_ascii=False, indent=1)}\n")
+
+
+def mathematician(claim: str, background: str, evidence: str, literature: str, previous: str = "",
+                  objections: str = "") -> str:
+    prev = f"\nEarlier proof:\n{previous[:12000]}\n\nReferee's objections:\n{objections}\n" if previous else ""
+    return (f"Claim:\n{claim.strip()}\n\nBackground:\n{background.strip() or '(none)'}\n\nComputer search: {evidence}\n\n"
+            f"Related literature (TheoremSearch):\n{literature}\n{prev}")
+
+
+def referee(claim: str, status: str, proof: str) -> str:
+    what = "disproof" if status == "disproof" else "proof"
+    return f"Claim:\n{claim.strip()}\n\nProposed {what}:\n{proof[:20000]}\n"
 
 
 STRATEGIES = [

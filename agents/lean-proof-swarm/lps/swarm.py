@@ -16,8 +16,10 @@ from pathlib import Path
 
 import platform_swarm as swarm
 
-LEAD_ROLES = ("planner", "judge", "critic")
-WORKER_ROLES = ("formalizer", "prover")
+LEAD_ROLES = ("planner", "judge", "critic", "explorer", "selector", "mathematician", "referee")
+WORKER_ROLES = ("formalizer", "prover", "experimenter")
+SANDBOX = "sandbox"                         # runs a model-written search program: no model, network or credential
+SANDBOX_AGENT = "lean-proof-sandbox"
 
 
 @dataclass
@@ -59,7 +61,7 @@ class Dispatcher:
 
     def route(self, role: str) -> tuple[str, str | None]:
         """(connection, tier) for a role."""
-        if self.llm_mode == "mock":
+        if self.llm_mode == "mock" or role == SANDBOX:
             return "none", None
         if role in LEAD_ROLES and self.astra_on:
             return self.astra_connection or "auto", "astra"
@@ -74,14 +76,22 @@ class Dispatcher:
         child_id = "".join(c if c.isalnum() or c in "-_" else "-" for c in child_id.lower())[:64]
         stage = self.stage_root / child_id
         stage.mkdir(parents=True, exist_ok=True)
-        (stage / "request.json").write_text(json.dumps({**request, "role": role, "llm": self.llm_mode}),
-                                            encoding="utf-8")
+        if role == SANDBOX:
+            (stage / "job.json").write_text(json.dumps(request["job"]), encoding="utf-8")
+            (stage / "program.py").write_text(request["program"], encoding="utf-8")
+        else:
+            (stage / "request.json").write_text(json.dumps({**request, "role": role, "llm": self.llm_mode}),
+                                                encoding="utf-8")
         return self._spawn(child_id, role, stage, request)
 
     def _spawn(self, child_id: str, role: str, stage: Path, request: dict, retry_of: str | None = None) -> str:
         connection, tier = self.route(role)
-        swarm.spawn(child_id, command=["python", "role_call.py"], files=str(stage), connection=connection,
-                    tier=tier, memory_mb=self.child_memory_mb, timeout_seconds=self.child_timeout)
+        if role == SANDBOX:
+            swarm.spawn(child_id, agent=SANDBOX_AGENT, files=str(stage), connection="none", datasets=[],
+                        timeout_seconds=int(request["job"]["seconds"]) + 300)
+        else:
+            swarm.spawn(child_id, command=["python", "role_call.py"], files=str(stage), connection=connection,
+                        tier=tier, memory_mb=self.child_memory_mb, timeout_seconds=self.child_timeout)
         self.spawned += 1
         self.inflight[child_id] = {"role": role, "stage": stage, "request": request, "tier": tier,
                                    "connection": connection, "t0": time.time(), "retry_of": retry_of}
@@ -105,10 +115,11 @@ class Dispatcher:
                 if not reason:
                     continue
                 self.inflight.pop(cid)
-                if info["tier"] == "astra" and self.astra_on:
-                    self.astra_on = False
-                    self.log(f"astra spawn rejected ({reason[:120]}); lead roles fall back to tier sol for this run")
-                    self.events.append({"event": "astra_fallback", "child": cid, "reason": reason[:300]})
+                if info["tier"] == "astra":         # every astra call in flight is resubmitted, not only the first
+                    if self.astra_on:
+                        self.astra_on = False
+                        self.log(f"astra spawn rejected ({reason[:120]}); lead roles fall back to tier sol for this run")
+                        self.events.append({"event": "astra_fallback", "child": cid, "reason": reason[:300]})
                     if self.free_slots() > 0:
                         self._spawn(cid + "-sol", info["role"], info["stage"], info["request"], retry_of=cid)
                         continue
@@ -159,6 +170,41 @@ class Dispatcher:
             if cid not in self.inflight and not any(i.get("retry_of") == cid for i in self.inflight.values()):
                 break
         return Finished(cid, role, False, None, "timed out waiting for the subagent")
+
+    def gather(self, calls: list[tuple[str, dict, str]]) -> list[Finished]:
+        """Run (role, request, tag) calls in parallel; results come back in the order of ``calls``."""
+        out: list[Finished | None] = [None] * len(calls)
+        waiting, index = list(range(len(calls))), {}
+        deadline = time.monotonic() + 2 * self.child_timeout + 900
+        while waiting or index:
+            if time.monotonic() > deadline:
+                for cid in [c for c, i in self.inflight.items() if c in index or i.get("retry_of") in index]:
+                    swarm.cancel(cid)
+                    self.inflight.pop(cid)
+                for i in waiting:
+                    out[i] = Finished("-", calls[i][0], False, None, "timed out before it could start")
+                waiting = []
+            while waiting and not self.exhausted():
+                role, request, tag = calls[waiting[0]]
+                cid = self.submit(role, request, tag)
+                if cid is None:
+                    break
+                index[cid] = waiting.pop(0)
+            if self.exhausted() and waiting:
+                for i in waiting:
+                    out[i] = Finished("-", calls[i][0], False, None, "child budget exhausted")
+                waiting = []
+            for f in self.poll(10):
+                key = f.child_id if f.child_id in index else f.meta.get("retry_of")
+                if key in index:
+                    out[index.pop(key)] = f
+                else:
+                    self._orphans.append(f)
+            for cid in [c for c in index if c not in self.inflight
+                        and not any(i.get("retry_of") == c for i in self.inflight.values())]:
+                i = index.pop(cid)                      # cancelled underneath us
+                out[i] = Finished(cid, calls[i][0], False, None, "the subagent was lost")
+        return out
 
     def take_orphans(self) -> list[Finished]:
         out, self._orphans = self._orphans, []
