@@ -1,0 +1,78 @@
+name: hidden-q proof
+
+# Rechecks the hidden-q Lean proof and the exact Python tests whenever the
+# agent-workflow-demo copy changes.
+on:
+  push:
+    paths:
+      - "Graphs - First Passage Time Simulation/Kevin_data_simulation/agent-workflow-demo/**"
+      - ".github/workflows/hidden-q-proof.yml"
+  pull_request:
+    paths:
+      - "Graphs - First Passage Time Simulation/Kevin_data_simulation/agent-workflow-demo/**"
+      - ".github/workflows/hidden-q-proof.yml"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: "Graphs - First Passage Time Simulation/Kevin_data_simulation/agent-workflow-demo"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEAN_TOOLCHAIN: leanprover/lean4:v4.35.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Exact Python tests (spec meaning, necessity, implementation agreement)
+        run: >
+          python -m unittest -v
+          workflow.tests.test_hidden_q_reference
+          workflow.tests.test_q_zero_forcing
+          workflow.tests.test_q_parallel_forcing
+
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --no-modify-path --default-toolchain "$LEAN_TOOLCHAIN"
+          BIN="$HOME/.elan/toolchains/leanprover--lean4---v4.35.0/bin"
+          "$BIN/lean" --version
+          echo "LEAN_BIN=$BIN" >> "$GITHUB_ENV"
+
+      - name: Compile proof, audit axioms, check exact main theorem
+        env:
+          MATHAI_LEAN_BIN: ${{ env.LEAN_BIN }}/lean
+        run: >
+          python -m workflow.check_hidden_q
+          --main-theorem MathAILab.HiddenQProof.hidden_q_recovery
+          --require-full --report "$RUNNER_TEMP/hidden-q-check.json" > /dev/null
+
+      - name: Re-verify compiled declarations with leanchecker
+        run: |
+          BUILD="$RUNNER_TEMP/hidden-q-build"
+          mkdir -p "$BUILD"
+          export PATH="$LEAN_BIN:$PATH" LEAN_PATH="$BUILD:$LEAN_BIN/../lib/lean"
+          for module in HiddenQSpec HiddenQFiniteSums HiddenQMoments HiddenQForcing \
+                        HiddenQPropagation HiddenQRenewal HiddenQStructured HiddenQIdentifiability; do
+            cp "workflow/lean/$module.lean" "$BUILD/"
+            (cd "$BUILD" && lean --root="$BUILD" -o "$module.olean" "$module.lean")
+          done
+          cd "$BUILD"
+          for module in HiddenQSpec HiddenQFiniteSums HiddenQMoments HiddenQForcing \
+                        HiddenQPropagation HiddenQRenewal HiddenQStructured HiddenQIdentifiability; do
+            leanchecker "$module"
+          done
+
+      - name: Upload checker report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hidden-q-check
+          path: ${{ runner.temp }}/hidden-q-check.json
+          if-no-files-found: ignore

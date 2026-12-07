@@ -29,6 +29,7 @@ LEAN_DIR = Path(__file__).with_name('lean')
 MODULES = (
     'HiddenQSpec', 'HiddenQFiniteSums', 'HiddenQMoments', 'HiddenQForcing',
     'HiddenQPropagation', 'HiddenQRenewal', 'HiddenQStructured',
+    'HiddenQIdentifiability',
 )
 FULL_TARGET = 'MathAILab.HiddenQRecoveryGoal'
 _NAME = r"[A-Za-z_][A-Za-z0-9_'.]*"
