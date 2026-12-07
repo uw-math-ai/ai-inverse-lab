@@ -479,6 +479,18 @@ class AstraDispatcherRules(unittest.TestCase):
         _, kw = swarm.spawned[0]
         self.assertEqual((kw["tier"], kw["connection"], kw["command"]), ("astra", "auto", ["python", "astra_call.py"]))
 
+    def test_named_account_still_requests_astra(self):
+        if str(AGENT) not in sys.path:
+            sys.path.insert(0, str(AGENT))
+        import astra_swarm
+        ok = ("succeeded", {"text": '{"a": 1}', "model": "astra-model", "plan_tier": "astra", "provider": "claude"})
+        swarm = self.Swarm([ok])
+        backends, _, _ = astra_swarm.make_astra_backends(swarm, Path(tempfile.mkdtemp()), self.Sol(), set(),
+                                                         connection="lab-claude-1", log=lambda m: None)
+        backends["orchestrator"].complete("s", "p")
+        _, kw = swarm.spawned[0]
+        self.assertEqual((kw["connection"], kw["tier"]), ("lab-claude-1", "astra"))
+
     def test_rejection_switches_off_at_once(self):
         swarm, backends, disp = self.dispatcher([("rejected", None)])
         self.assertEqual(backends["critic"].complete("s", "p").plan_tier, "sol")

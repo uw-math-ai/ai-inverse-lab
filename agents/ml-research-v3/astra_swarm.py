@@ -6,7 +6,8 @@ their calls runs as a short subagent on an astra plan:
 
 1. stage a folder under /tmp holding request.json (system text, prompt, timeout);
 2. ``platform_swarm.spawn(..., agent="ml-research-v3", command=["python", "astra_call.py"],
-   connection="auto", tier="astra")`` (or the account named in the ``astra_connection`` input);
+   connection="auto", tier="astra")`` (or the account named in the ``astra_connection`` input, still with
+   ``tier="astra"`` so the platform rejects it unless that account's plan is astra);
 3. wait for it and read /output/response.json: the reply text, model, token usage and the plan tier the
    child actually ran at.
 
@@ -79,12 +80,12 @@ class AstraDispatcher:
             folder.mkdir(parents=True)
             (folder / "request.json").write_text(json.dumps({"system": system, "prompt": prompt, "timeout": timeout,
                                                              "role": role_tier}), encoding="utf-8")
-            kwargs = {"connection": self.connection}
-            if self.connection == "auto":
-                kwargs["tier"] = ASTRA
+            # With a named account the tier is a floor the platform checks, so a sol account is rejected
+            # (and the call falls back) instead of silently running a lead role on sol.
             self.swarm.spawn(child, agent=CHILD_AGENT, command=["python", CHILD_SCRIPT], files=str(folder),
                              inputs={"role": role_tier, "call": n}, memory_mb=CHILD_MEMORY_MB,
-                             timeout_seconds=int(math.ceil(timeout)) + STARTUP_SECONDS, **kwargs)
+                             timeout_seconds=int(math.ceil(timeout)) + STARTUP_SECONDS,
+                             connection=self.connection, tier=ASTRA)
             final = {"id": child, "status": "unknown"}
             try:
                 for item in self.swarm.wait([child], timeout=timeout + STARTUP_SECONDS + QUEUE_SECONDS):
