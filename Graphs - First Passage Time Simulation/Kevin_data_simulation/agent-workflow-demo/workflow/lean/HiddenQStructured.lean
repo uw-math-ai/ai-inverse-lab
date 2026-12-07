@@ -7,6 +7,51 @@ All intermediate inputs below are actual proved theorems. The final declaration
 has no additional premise about reconstruction, renewal, or forcing correctness.
 This is assistant-directed proof development after the capped agent campaign;
 it must not be attributed to that campaign's model iterations. -/
+/-! ## Reading the recovery theorems
+
+**Walk and observations.** Think of the scalars as real numbers. At x, the walk
+moves to a different vertex y with known probability w(x,y). The capacity
+c(x) = 1 − ∑ᵧ w(x,y) is the probability left after those moves. Of this,
+q(x) is the probability of being killed and c(x) − q(x) the probability of
+holding at x. The kernel P contains the move and hold probabilities, so its
+row at x sums to 1 − q(x). The observed vertices form B. The inputs include
+q on B and the exact first positive hit masses for pairs in B through time
+H = 2T − 1. For x = y, a first positive hit is a first return, including a
+hold at time one. All these probabilities include the possibility of killing.
+
+**Moments and the table.** The order-n occupancy moment (Pⁿ)(x,y) is the
+probability of being at y after n steps starting at x. Earlier visits to y
+are allowed. Order zero is the identity matrix and order one is P. Lean's
+M n x y is a candidate table entry indexed by time, start and destination.
+MomentInvariant P C M H says these entries equal the true kernel powers for
+both vertices in C and all orders from zero through H. Only this part of the
+table is certified. Renewal initializes the table on B by summing over the
+time of the first positive visit and then accounting for the remaining steps.
+
+**Force list and horizon.** Start with C = B. A pair (u,v) instructs the
+algorithm to extend C by v. It is legal when u belongs to C and v is the
+unique vertex outside C with nonzero weight from u. This isolates the unknown
+term in row u of the moment recurrence. ForcingPrefix checks legality in
+sequence; validForcing also requires that the final C cover every vertex.
+Nodup means each vertex appears once, so a sum over C counts each term once.
+The algorithm executes at most T − 1 pairs, preserving order one for reading q.
+
+For example, on the path 0—1—2 observed at 0, the list [(0,1),(1,2)] is
+valid. With T = 2, observations through order 3 give the initial table on
+{0}. The first pair extends it to {0,1} through order 1, revealing q(1).
+Vertex 2 receives the midpoint c(2)/2. With T = 3, the horizons are 5, 3,
+and 1, so both pairs run and q(2) is recovered as well.
+
+**Hypotheses and logical axioms.** The main theorem assumes a finite vertex
+set, symmetric nonnegative weights with zero diagonal, nonnegative capacities,
+0 ≤ q(x) ≤ c(x), a nonempty duplicate-free B, a valid spanning force list,
+T ≥ 1, and correct observed inputs. The algebraic moment identities use field
+arithmetic; the error bound also uses order. The final axiom audit reports
+propext (equivalent propositions are equal), Classical.choice (select a
+witness of existence), and Quot.sound (equivalent representatives have the
+same quotient value). These concern Lean's logic. The graph and observation
+hypotheses are explicit premises of the mathematical theorem. -/
+
 namespace MathAILab.HiddenQProof
 open MathAILab
 
