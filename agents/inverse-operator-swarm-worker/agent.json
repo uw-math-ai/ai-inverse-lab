@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "Inverse Operator Swarm: CPU worker",
+  "description": "Started by the Inverse Operator Swarm (V4) to run one candidate method with no network and no account. Not meant to be launched on its own. No model charges.",
+  "image": "research-agent-runtime:v1",
+  "command": ["python", "worker.py"],
+  "connection": "none",
+  "network": "none",
+  "timeout_seconds": 14400,
+  "memory_mb": 2048
+}

@@ -1,0 +1,1 @@
+{"preset": "smoke", "llm": "platform", "max_usd": 10, "labs": ["A", "C", "D"]}
