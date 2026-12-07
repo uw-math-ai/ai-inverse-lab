@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "Inverse Operator Swarm (V4): 8 competing labs",
+  "description": "Eight AI labs compete to recover hidden vertex weights of a graph from first-passage data, using learned operators, exact physics or both. Each idea is written as code, trained in an isolated job and compared with a strong exact-model solver on hard cases; the best few are scored once on a sealed test set. With llm=platform it incurs model charges or uses subscription limits, up to the hard cap max_usd (default $1000, list price). With llm=none it tests the built-in methods at no model cost. Tick americano under Subagents at launch: learned operators train there. Recommended server: doppio. The pilot preset runs up to 23.5 h; start with the smoke preset.",
+  "image": "research-agent-runtime:v1",
+  "command": ["python", "run.py"],
+  "inputs_schema": {
+    "type": "object",
+    "properties": {
+      "preset": {"type": "string", "enum": ["smoke", "pilot"], "title": "Preset", "description": "smoke (default): minutes, tiny test sets, only checks that everything works. pilot: 8 labs for up to 23.5 h."},
+      "llm": {"type": "string", "enum": ["none", "platform"], "title": "Model use", "description": "none (default): test the built-in methods only, no model calls. platform: labs propose new methods; charges apply and a connection is needed."},
+      "max_usd": {"type": "number", "minimum": 1, "maximum": 2500, "title": "Spending cap ($)", "description": "Hard cap on model calls at list price (default 1000). A call that could pass it is not made."},
+      "hours": {"type": "number", "minimum": 0.5, "maximum": 23.5, "title": "Hours", "description": "Total run time, including the final test."},
+      "gate": {"type": "boolean", "title": "Stop early if nothing works", "description": "Default true: stop at gate_hours if no method beats the exact-model baseline in accuracy or speed."},
+      "gate_hours": {"type": "number", "minimum": 0.1, "maximum": 23.5, "title": "Gate (hours)", "description": "Default 12 for the pilot."},
+      "labs": {"type": "array", "items": {"type": "string", "enum": ["A", "B", "C", "D", "E", "F", "G", "H"]}, "minItems": 1, "maxItems": 8, "title": "Labs", "description": "Default all eight. A direct, B learned start, C posterior, D neural correction, E structure, F algorithm search, G transfer, H wild card."},
+      "models": {"type": "object", "additionalProperties": false, "title": "Models", "description": "Model name per role; default: the connection's model.", "properties": {
+        "researcher": {"type": "string", "maxLength": 100}, "orchestrator": {"type": "string", "maxLength": 100}, "critic": {"type": "string", "maxLength": 100}}},
+      "lead_connection": {"type": "string", "maxLength": 128, "title": "Account for orchestrator and critic", "description": "Optional approved account alias, or auto for an astra plan. Default: the run's own connection."},
+      "llm_parallel": {"type": "integer", "minimum": 1, "maximum": 8, "title": "Model calls at once", "description": "Default 2."},
+      "adversary": {"type": "boolean", "title": "Adversary", "description": "Default true: add problem types the best method gets wrong to the training mix."},
+      "resume_dataset": {"type": "string", "maxLength": 100, "title": "Resume from dataset", "description": "Shared dataset holding an earlier run's outputs (state.json). Also select it under Datasets."},
+      "seed": {"type": "integer", "minimum": 0, "title": "Seed", "description": "Default 0: a fresh secret benchmark each run."}
+    },
+    "additionalProperties": false
+  },
+  "connection": "optional",
+  "network": "internet",
+  "providers": ["claude", "codex", "openrouter", "openai"],
+  "timeout_seconds": 86400,
+  "memory_mb": 4096,
+  "swarm": {"max_children": 8, "max_total": 500}
+}

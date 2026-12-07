@@ -417,6 +417,7 @@ approved = swarm.status()                         # approved servers/accounts, l
 swarm.spawn("shard-1", command=["python", "worker.py"], inputs={"shard": 1},
             server="doppio", connection="lab-codex-2")
 swarm.spawn("shard-2", inputs={"shard": 2}, connection="auto", tier="sol")  # router picks an approved plan
+swarm.spawn("lead-1", inputs={"role": "lead"}, connection="lab-claude-1", tier="astra")  # this account, must be astra
 swarm.spawn("shard-3", agent="simulator", files="/work/shard-3")           # another agents/<dir>, plus files
 
 for child in swarm.wait(["shard-1", "shard-2", "shard-3"], timeout=3600):
@@ -438,7 +439,7 @@ swarm.cancel("*")                                 # kill all unfinished subagent
 | `inputs` | JSON for the child's `/run/inputs.json`, at most 64 KiB. |
 | `server` | An approved server label (such as `"doppio"`) or ID, `"local"` for the VPS, or omitted for the parent's server. |
 | `connection` | An approved account alias or ID, `"auto"`, `"none"`, or omitted to reuse the parent's account. |
-| `tier` | Plan tier for `connection="auto"`. |
+| `tier` | With `connection="auto"`, the plan tier the router must satisfy. With a named account (or the parent's, when `connection` is omitted), a floor: that account's plan tier must be at or above it, or the request is rejected. Not allowed with `"none"`. |
 | `cpu`, `memory_mb`, `timeout_seconds` | Lower the manifest limits for this child. They cannot raise them. |
 | `datasets` | A subset of the parent's datasets (default: all of them). |
 | `files` | A folder under `/work` or `/tmp`, copied to the child's read-only `/run/parent-files`. At most 64 MiB and 2,000 files. |

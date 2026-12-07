@@ -98,7 +98,9 @@ def spawn(child_id: str, *, command: list[str] | None = None, inputs: dict | Non
     agent      another agents/<dir> from this snapshot to run in (default: this agent).
     connection an approved account alias, "auto" (router, approved accounts), "none",
                or None to reuse this run's account.
-    server     an approved server label such as "doppio", "local" for the VPS,
+    tier       with "auto", the plan tier the router must satisfy; with a named (or
+               this run's) account, a floor that account's plan tier must meet.
+    server    an approved server label such as "doppio", "local" for the VPS,
                or None to use this run's server.
     files      a directory under /work or /tmp copied to the child's
                /run/parent-files (64 MiB, 2000 files at most).
