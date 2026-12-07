@@ -1,0 +1,32 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs":
+ {"o": ["3de627e11cf74b6e.olean"],
+  "m": false,
+  "i": "9dfa0bfb1c76a77f.ilean",
+  "c": "d62bd21b00761d09.c"},
+ "log":
+ [{"message":
+   ".> LEAN_PATH=/Users/anniefeng/Desktop/ai-inverse-lab/workflow/lean/.lake/build/lib/lean /private/tmp/ai-inverse-lab-cafb66b0/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean /Users/anniefeng/Desktop/ai-inverse-lab/workflow/lean/MathAILab.lean -o /Users/anniefeng/Desktop/ai-inverse-lab/workflow/lean/.lake/build/lib/lean/MathAILab.olean -i /Users/anniefeng/Desktop/ai-inverse-lab/workflow/lean/.lake/build/lib/lean/MathAILab.ilean -c /Users/anniefeng/Desktop/ai-inverse-lab/workflow/lean/.lake/build/ir/MathAILab.c --setup /Users/anniefeng/Desktop/ai-inverse-lab/workflow/lean/.lake/build/ir/MathAILab.setup.json --json",
+   "level": "trace"}],
+ "inputs":
+ [["deps",
+   [["mathai/MathAILab:extraDep", [["@mathai:extraDep", "00000000000006bb"]]],
+    ["imports",
+     [["MathAILab.Proofs transitive imports (legacy)", "e20f2d8669d69a65"],
+      ["MathAILab.Proofs:importAllArts", "04150bd73cda4113"]]]]],
+  ["libs",
+   [["import dynlibs", "00000000000006bb"],
+    ["package external libraries", "00000000000006bb"],
+    ["module dynlibs", "00000000000006bb"],
+    ["module plugins", "00000000000006bb"]]],
+  ["Lean 4.35.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc",
+   "407ce514b71d5a10"],
+  ["/Users/anniefeng/Desktop/ai-inverse-lab/workflow/lean/MathAILab.lean",
+   "4461fba5884c9f49"],
+  ["options", "00000000000006bb"],
+  ["isModule: false", "feefd2a0d3a1847e"],
+  ["Module.name: MathAILab", "02d4d7308ecba681"],
+  ["Package.id?: (some mathai)", "be379930ae6c0eb9"],
+  ["Module.leanArgs: #[]", "00000000000006bb"]],
+ "depHash": "eee372d7f25ff71b"}

@@ -1,0 +1,11 @@
+{"plugins": [],
+ "package": "mathai",
+ "options": {},
+ "name": "MathAILab",
+ "isModule": false,
+ "importArts":
+ {"MathAILab.Spec":
+  [["/Users/anniefeng/Desktop/ai-inverse-lab/workflow/lean/.lake/build/lib/lean/MathAILab/Spec.olean"]],
+  "MathAILab.Proofs":
+  [["/Users/anniefeng/Desktop/ai-inverse-lab/workflow/lean/.lake/build/lib/lean/MathAILab/Proofs.olean"]]},
+ "dynlibs": []}

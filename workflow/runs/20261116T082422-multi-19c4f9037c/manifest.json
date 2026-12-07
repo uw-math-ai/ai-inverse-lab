@@ -1,0 +1,130 @@
+{
+  "schema_version": 2,
+  "run_id": "20261116T082422-multi-19c4f9037c",
+  "created_at": "2026-11-16T08:24:22.804193+00:00",
+  "agent_evaluation_rubric": {
+    "version": "agent-iteration-v1",
+    "CA_and_Repair": {
+      "0": "No proof attempt supplied.",
+      "1": "A prose or Lean proof was attempted; correctness is not established.",
+      "2": "Independent review confirms a specific prior proof gap was repaired.",
+      "3": "Lean verifies the fixed formal target, or independent review validates a complete proof."
+    },
+    "SA": {
+      "0": "No usable critique, or all reported gaps were independently dismissed.",
+      "1": "Critique recorded; mathematical findings remain unconfirmed.",
+      "2": "A packet mismatch was correctly detected, or some findings were independently confirmed.",
+      "3": "Independent review validates all gap findings (or an empty-gap assessment), and packet checks are correct."
+    },
+    "limits": "Scores are ordinal and role-specific. A Lean failure does not validate a skeptic gap. A Lean success does not establish which repair or agent caused it. Missing usage is unknown, not zero. Provider failures receive no mathematical score. Demo results measure software behavior only."
+  },
+  "mode": "multi",
+  "backend": "demo",
+  "model": "gpt-4o-mini",
+  "rounds": 2,
+  "max_output_tokens": 2400,
+  "max_simulator_calls": 0,
+  "seed": 2026,
+  "benchmark_id": "q-recovery-one-step",
+  "pair_id": null,
+  "max_model_calls": 4,
+  "benchmark": {
+    "id": "q-recovery-one-step",
+    "short_title": "Recover q on B",
+    "title": "Recover the potential at observed vertices",
+    "source": {
+      "title": "Local algebraic foundation for the forward simulator's killing kernel",
+      "statement_locator": "One-step diagonal recovery",
+      "implementation": "forwardSimulation/forward_sim/model.py:build_kernel",
+      "version": "1",
+      "checked_on": "2026-11-08"
+    },
+    "statement": "For a scalar field, a known nonzero step $h$, known rates $r(x)$, and exact observations $d(x)=1-h(r(x)+q(x))$ for $x\\in B$, prove $q(x)=(1-d(x))/h-r(x)$ for every $x\\in B$.",
+    "assumptions": [
+      "Scalars belong to an arbitrary field (Lean.Grind.Field); arithmetic is exact.",
+      "The vertex type $X$ is arbitrary; these algebraic lemmas do not require finiteness.",
+      "The time step $h\\ne0$ is fixed and known; $r:X\\to K$ is known.",
+      "Exact diagonal observations are given at each vertex in $B$."
+    ],
+    "definitions": {
+      "exit_rate": "For the graph application, $r(x)=\\mu_x^{-1}\\sum_y w_{xy}$; masses and weights are known.",
+      "one_step_return": "$d(x)=F_{xx}(1)=K_q(x,x)=1-h(r(x)+q(x))$. Return means first positive-time return, including a holding step.",
+      "reconstruction": "$\\widehat q(x)=\\frac{1-d(x)}{h}-r(x)$.",
+      "formal_domain": "The Lean target quantifies over fields through Lean.Grind.Field. A concrete real-number/probability model is not imported in this foundation."
+    },
+    "allowed_results": [
+      "Field identities and equality reasoning from the pinned Lean core library.",
+      "Function extensionality for full-observation uniqueness.",
+      "Only the definitions and fixed goal in the supplied Lean specification; reference proofs are withheld."
+    ],
+    "visibility": {
+      "published_proofs": "withheld",
+      "reference_proofs": "withheld",
+      "agent_retrieval_tools": false,
+      "agent_filesystem_tools": false,
+      "same_packet_in_both_arms": true,
+      "limitation": "This elementary identity is a formalization milestone, not a difficult discovery benchmark. Prompt withholding cannot prevent prior knowledge."
+    },
+    "scope_notes": [
+      "Lean verifies the fixed algebraic target, not the accuracy of all accompanying prose or the modelling of an experiment.",
+      "This only recovers $q$ on $B$. Full recovery follows when $B=X$; hidden vertices and weakest geometric conditions remain open work.",
+      "The diagonal relation matches the simulator's source code. The Markov chain/first-return interpretation is not yet formalized in Lean.",
+      "The probabilistic application additionally needs $h>0$, positive masses, $q\\ge0$, and $h(r(x)+q(x))\\le1$.",
+      "Potential $q$ differs from mass $\\mu$. No reconstruction stability bound, noisy-data guarantee, or ML inverse model is claimed."
+    ],
+    "verification_contract": {
+      "kind": "lean4",
+      "status": "ready",
+      "target_id": "q-recovery-one-step",
+      "target": "MathAILab.RecoveryGoal",
+      "toolchain": "leanprover/lean4:v4.35.0",
+      "specification": "import Lean\n\n/-!\nAlgebraic foundations for potential recovery. These definitions, but none of\nthe proofs in Proofs.lean, are included in the agent's public packet.\n\nThe forward simulator has diagonal K(x,x) = 1 - h * (rate(x) + q(x)),\nwhere rate(x) = sum_y w(x,y) / mu(x). For first POSITIVE-time return,\nF_xx(1) = K(x,x). Here we formalize the algebra of that diagonal relation;\nwe do not yet formalize probability, graph geometry, or hidden vertices.\n\nThe scalar type is an arbitrary field satisfying Lean.Grind.Field, not\nfloating-point arithmetic. No graph assumption or positivity is needed for\nthese algebraic identities; a probabilistic interpretation additionally\nrequires positive masses, h > 0, q >= 0 and a substochastic kernel.\n-/\nnamespace MathAILab\n\ndef oneStepReturn {K : Type} [Lean.Grind.Field K] (h rate q : K) : K :=\n  1 - h * (rate + q)\n\ndef recoverPotential {K : Type} [Lean.Grind.Field K] (h rate observed : K) : K :=\n  (1 - observed) / h - rate\n\ndef RecoveryGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] (V : Type) (B : V → Prop)\n    (h : K) (rate q observed : V → K),\n    h ≠ 0 →\n    (∀ x, B x → observed x = oneStepReturn h (rate x) (q x)) →\n    ∀ x, B x → recoverPotential h (rate x) (observed x) = q x\n\ndef FullObservationGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] (V : Type)\n    (h : K) (rate q₁ q₂ : V → K),\n    h ≠ 0 →\n    (∀ x, oneStepReturn h (rate x) (q₁ x) =\n          oneStepReturn h (rate x) (q₂ x)) →\n    q₁ = q₂\n\nend MathAILab\n",
+      "declaration": "theorem MathAILab.candidate : MathAILab.RecoveryGoal := by\n  <proof body>",
+      "certificate": {
+        "kind": "lean4",
+        "target_id": "q-recovery-one-step",
+        "proof": "Lean tactic body only, without the enclosing by"
+      },
+      "instructions": "Copy the claim and assumptions exactly. Submit only a proof body for the fixed goal. The verifier supplies imports, definitions, declaration and axiom audit. Never change the target or add hypotheses. No sorry/admit, new axioms, commands, comments, strings, macros, imports, IO, native_decide or metaprogramming. Use intro, have, simp only, rw, exact, apply, funext, rfl, constructor, calc or grind. Available local names: K inst V B h rate q observed hh data x hx hxdata q₁ q₂. Available definitions: oneStepReturn, recoverPotential, RecoveryGoal, FullObservationGoal, qualified by MathAILab if needed. Certificate may be null when no formal proof is available. Compiler errors are feedback, not counterexamples."
+    }
+  },
+  "benchmark_sha256": "e0a99d7e46453bee932e31432ce77e8f1e9a40f409f3da1c18e3190f91b5606e",
+  "environment": {
+    "python": "3.12.10",
+    "dependencies": {
+      "langgraph": "1.2.19",
+      "langchain": "1.4.7",
+      "langchain-openai": "1.7.3",
+      "pydantic": "2.14.2",
+      "numpy": "2.5.5"
+    },
+    "lean": {
+      "engine": "lean4",
+      "required_version": "4.35.0",
+      "available": true,
+      "executable": "/tmp/ai-inverse-lab-cafb66b0/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean",
+      "version": "Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+      "reason": null
+    },
+    "source_sha256": {
+      "workflow/__init__.py": "6c1b832939b8517c28176bceee07271dc51df018dac1ac22fd0a09630f624f9c",
+      "workflow/agent_evaluation.py": "7c0c2fc0e907e59d341e0c3339aa0b0f621dc6fba5bc1ddd2130e37406c45a0e",
+      "workflow/backends.py": "e1c4536b104c8b713067b78b907b46918b6029eaf4420425c351d781ddbb908e",
+      "workflow/benchmarks.py": "19c495dd02c590f9767a3aba74401db93ac3342f8ca645ee9370a936ae85d48d",
+      "workflow/credentials.py": "ae5907bd736e8a6854507f32ce492eb8f5f4d85de56ff9079e6a7a629e411ea8",
+      "workflow/dashboard.py": "dadac26efc5416d9b419b49367da2790a507b4ded1e8164c9e6d5006b9afebc4",
+      "workflow/evaluation.py": "d83ed3d346f53e0fa087ae096631900f4579dbe44d2c1338943233c9dd956d68",
+      "workflow/lean/MathAILab/Proofs.lean": "bf962ddd5af2ade3a0922c092ceb311b3db77329921a5fb98485210c545cdbd6",
+      "workflow/lean/MathAILab/Spec.lean": "3abb80560ecf4cdf4e44e52c36ae8b717d2255de86d670bb47b19785e2208355",
+      "workflow/records.py": "4f72c1c058a9df8f2a465eb387ea11229d2e46e7dd915989841e48a177450e92",
+      "workflow/response_call.py": "a5960faa1f00e1f452b7ee152d207b518efff1a3cd5a06d7a321ee7fa1b6065f",
+      "workflow/runtime.py": "0b9a3f9f7ff4bc0075d00942070d1ed88fb3d7dd3160bc8a83dadf18b53cb81f",
+      "workflow/schemas.py": "34f110e16f291a09d5403744f04be5c1f5d9bf864591b83be94adc0fedac77b5",
+      "workflow/simulator.py": "61a778822723a2d6587aaeabd447c62c52f97f435c79a47773192b27c8fc9d84",
+      "workflow/verification.py": "01ee37ca58e0c1d80f2b68568befcfb65710dcc726fcfca53e28f5c2393da693"
+    }
+  },
+  "budget_note": "Equal model-call/output caps and simulator-call caps across arms; actual tokens may differ.",
+  "single_agent_policy": "Single researcher revises with Lean feedback, no separate skeptic.",
+  "demo_warning": "Scripted demo is plumbing validation, not research evaluation."
+}
