@@ -1,0 +1,40 @@
+{
+  "frozen_specification_match": true,
+  "conditional_main_rejected": true,
+  "diagnostics": [
+    {
+      "caption": "",
+      "data": "Type mismatch\n  HiddenQProof.hidden_q_recovery_of\nhas type\n  RecoveredReconstructionGoal → RecoveredErrorBoundGoal → FullRecoveryGoal → HiddenQRecoveryGoal\nbut is expected to have type\n  HiddenQRecoveryGoal",
+      "endPos": {
+        "column": 120,
+        "line": 8
+      },
+      "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-ut9kgqux\\HiddenQMainWitness.lean",
+      "isSilent": false,
+      "keepFullRange": false,
+      "kind": "[anonymous]",
+      "pos": {
+        "column": 77,
+        "line": 8
+      },
+      "severity": "error"
+    },
+    {
+      "caption": "",
+      "data": "'MathAILab.HiddenQExactMainWitness' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]",
+      "endPos": {
+        "column": 6,
+        "line": 9
+      },
+      "fileName": "C:\\Users\\kevin\\AppData\\Local\\Temp\\vscode-agent-codex-sandbox-8fmUMA\\mathai-hiddenq-proof-ut9kgqux\\HiddenQMainWitness.lean",
+      "isSilent": false,
+      "keepFullRange": false,
+      "kind": "[anonymous]",
+      "pos": {
+        "column": 0,
+        "line": 9
+      },
+      "severity": "information"
+    }
+  ]
+}
