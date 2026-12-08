@@ -184,6 +184,19 @@ class Chains(unittest.TestCase):
         self.assertIn("used up", r.exhausted_reason("planner"))
 
 
+    def test_busy_accounts_hand_new_calls_to_idle_backups(self):
+        r = Router({"worker": [{"connection": "harrison"}, {"connection": "kushal"}, {"connection": "lucy"}]})
+        self.assertEqual(r.pick("prover", {"harrison"})[0].connection, "kushal")
+        self.assertEqual(r.pick("prover", {"harrison", "kushal"})[0].connection, "lucy")
+        # every usable account busy: the first one is used and the call waits its turn there
+        route, index, wait, _ = r.pick("prover", {"harrison", "kushal", "lucy"})
+        self.assertEqual((route.connection, index, wait), ("harrison", 0, None))
+        # a used-up account is skipped even when it is idle
+        r.mark(Route("kushal", None, None), "usage_limit", "plan used up")
+        self.assertEqual(r.pick("prover", {"harrison"})[0].connection, "lucy")
+        self.assertEqual(r.pick("prover")[0].connection, "harrison")
+
+
 class DispatcherFallback(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

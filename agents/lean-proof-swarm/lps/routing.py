@@ -138,15 +138,27 @@ class Router:
             return False
         return self.cooling.get(r.key, 0.0) <= self.clock()
 
-    def pick(self, role: str) -> tuple[Route | None, int, float | None, str]:
-        """(route, index in chain, seconds to wait if every live entry is cooling down, chain name)."""
+    def pick(self, role: str, busy: set | frozenset = frozenset()) -> tuple[Route | None, int, float | None, str]:
+        """(route, index in chain, seconds to wait if every live entry is cooling down, chain name).
+
+        busy holds named connections that already serve a call in flight. A Codex sign-in runs one job at a
+        time, so the first usable entry on an idle account is preferred; when every usable entry is busy, the
+        first usable one is returned and that call waits its turn on the account.
+        """
         name, chain = self.chain(role)
         waits = []
+        first = None
         for i, r in enumerate(chain):
             if self.usable(r):
-                return r, i, None, name
+                if not busy or not r.connection or r.connection == "auto" or r.connection not in busy:
+                    return r, i, None, name
+                if first is None:
+                    first = (r, i)
+                continue
             if r.key not in self.dead and not (r.connection and r.connection in self.dead_connections):
                 waits.append(self.cooling.get(r.key, 0.0) - self.clock())
+        if first is not None:
+            return first[0], first[1], None, name
         return None, -1, (max(1.0, min(waits)) if waits else None), name
 
     def mark(self, r: Route, kind: str, reason: str = "") -> None:

@@ -98,6 +98,11 @@ class Dispatcher:
     def exhausted(self) -> bool:
         return self.spawned >= self.max_total
 
+    def busy_connections(self) -> set:
+        """Named accounts already serving a model call in flight (spread new calls to idle backups first)."""
+        return {i["connection"] for i in self.inflight.values()
+                if i.get("route") is not None and i.get("connection") not in (None, "none", "auto")}
+
     def lean_inflight(self) -> int:
         return sum(1 for i in self.inflight.values() if (i.get("request") or {}).get("lean"))
 
@@ -170,7 +175,7 @@ class Dispatcher:
         if self.llm_mode == "mock" and not self.router.models:
             route, index, chain = Route("none"), 0, "mock"
         else:
-            route, index, wait, chain = self.router.pick(role)
+            route, index, wait, chain = self.router.pick(role, self.busy_connections())
             if route is None:
                 if wait is None:
                     return self._finish(cid, info, None, self.router.exhausted_reason(role), {"status": "not_started"})
