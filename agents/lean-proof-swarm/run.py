@@ -1,7 +1,9 @@
 """lean-proof-swarm: research a topic, or prove (or disprove) one theorem in Lean 4, with a swarm.
 
-The parent is a model-free scheduler that runs Lean itself; subagents (role_call.py) do one model call each:
-workers at tier sol, planning and judgment at the lead tier (astra). See README.md.
+The parent is a model-free scheduler that runs Lean itself (Lean + Mathlib downloaded once per server into the
+shared cache); subagents (role_call.py) make the model calls, routed per role through ordered fallback chains of
+connections and models (lps/routing.py), and formalizers and provers repair their own Lean when the cache is
+mounted. See README.md.
 Exit codes: 0 finished (research done; theorem proved, disproved or honestly unproved), 1 failed run or a smoke preset that did not
 reach its expected outcome, 2 invalid input.
 """
@@ -25,7 +27,7 @@ sys.path.insert(0, str(HERE))
 
 import platform_swarm as swarm  # noqa: E402
 import platform_usage  # noqa: E402
-from lps import lean_env, report  # noqa: E402
+from lps import lean_env, report, routing  # noqa: E402
 from lps.lean_env import LeanUnavailable  # noqa: E402
 from lps.pipeline import Pipeline  # noqa: E402
 from lps.research import Research  # noqa: E402
@@ -92,7 +94,8 @@ DEFAULTS = {"preset": "custom", "llm": "platform", "lead_tier": "astra", "astra_
             "download_toolchain": True, "literature": True, "literature_hits": 5, "automation": True, "critic": True,
             "max_concurrent": 20, "max_children": 120, "max_attempts_per_node": 6, "parallel_per_node": 3,
             "max_replans": 1, "formalizer_candidates": 3, "time_budget_seconds": 10800, "call_timeout": 900,
-            "lean_timeout": 900, "max_heartbeats": 200000, "batch_size": 40, "context_lean": "", "problem": "",
+            "lean_timeout": None, "max_heartbeats": 200000, "models": None, "lean_child_memory_mb": 16384,
+            "lean_child_concurrency": 6, "child_lean_rounds": 4, "formalizer_repairs": 2, "batch_size": 40, "context_lean": "", "problem": "",
             "lean_statement": "", "prelude": None, "mock": None, "expect": None, "counterexample_search": True,
             "search_seconds": 300, "topic": "", "background": "", "research_rounds": 2, "explorers": 3,
             "conjectures_per_round": 6, "research_targets": 2, "proof_revisions": 1}
@@ -120,6 +123,13 @@ def config(inputs: dict) -> dict:
         raise ValueError("llm must be platform, mock or none")
     if cfg["lead_tier"] not in ("astra", "sol"):
         raise ValueError("lead_tier must be astra or sol")
+    if cfg["lean"] not in ("auto", "download", "dataset", "system", "none"):
+        raise ValueError("lean must be auto, download, dataset, system or none")
+    routing.parse_models(cfg["models"])          # raises ValueError with a readable message
+    cfg["lean_child_memory_mb"] = max(1024, min(65536, int(cfg["lean_child_memory_mb"])))
+    cfg["lean_child_concurrency"] = max(1, min(20, int(cfg["lean_child_concurrency"])))
+    cfg["child_lean_rounds"] = max(0, min(10, int(cfg["child_lean_rounds"])))
+    cfg["formalizer_repairs"] = max(0, min(5, int(cfg["formalizer_repairs"])))
     if cfg["prelude"] is not None:
         if not isinstance(cfg["prelude"], list) or not all(isinstance(m, str) and MODULE.match(m) for m in cfg["prelude"]):
             raise ValueError("prelude must be a list of module names such as Mathlib.Tactic.Ring")
@@ -154,7 +164,8 @@ def main() -> int:
         log(f"invalid input: {exc}")
         (out / "result.json").write_text(json.dumps({"status": "invalid_input", "error": str(exc)}), encoding="utf-8")
         return 2
-    log(f"lean-proof-swarm | preset {cfg['preset']} | llm {cfg['llm']} | lead tier {cfg['lead_tier']}")
+    log(f"lean-proof-swarm | preset {cfg['preset']} | llm {cfg['llm']} | lead tier {cfg['lead_tier']}"
+        + (f" | model chains for {', '.join(sorted(cfg['models']))}" if cfg.get("models") else ""))
     progress(0.01)
     scratch = scratch_dir()
 
@@ -169,10 +180,22 @@ def main() -> int:
             (out / "result.json").write_text(json.dumps({"status": "error", "error": f"Lean unavailable: {exc}"}),
                                              encoding="utf-8")
             return 1
-    log("Lean: " + (f"{lean.version} ({lean.mode}), prelude {len(lean.prelude)} modules" if lean else
+    log("Lean: " + (f"{lean.version} ({lean.mode}), imports {', '.join(lean.prelude[:3])}"
+                    + (f" and {len(lean.prelude) - 3} more" if len(lean.prelude) > 3 else "") if lean else
                     "none (nothing can be verified in this run)"))
+    for note in (lean.notes if lean else []):
+        log(f"  {note}")
     if lean is None:
         cfg["max_attempts_per_node"], cfg["max_replans"] = 1, 0
+    if cfg["lean_timeout"] is None:              # loading all of Mathlib makes every batch slower
+        cfg["lean_timeout"] = 1800 if lean is not None and lean.using_full_mathlib() else 900
+    child_lean = bool(lean is not None and lean.child_spec() and cfg["child_lean_rounds"] > 0)
+    compile_timeout = min(int(cfg["lean_timeout"]), 900)
+    cfg["lean_child_timeout"] = min(86400, cfg["child_lean_rounds"] * (int(cfg["call_timeout"]) + compile_timeout) + 900)
+    if lean is not None:
+        log("subagent Lean: " + (f"formalizers and provers compile and repair (up to {cfg['child_lean_rounds']} rounds, "
+                                 f"{cfg['lean_child_memory_mb']} MB, at most {cfg['lean_child_concurrency']} at once)"
+                                 if child_lean else "off (the install is not in the shared cache, or child_lean_rounds is 0)"))
 
     dispatcher = None
     if cfg["llm"] in ("platform", "mock"):
@@ -180,8 +203,11 @@ def main() -> int:
         try:
             dispatcher = Dispatcher(scratch / "stage", llm_mode=cfg["llm"], lead_tier=cfg["lead_tier"],
                                     astra_connection=cfg["astra_connection"], worker_connection=cfg["worker_connection"],
-                                    max_concurrent=cfg["max_concurrent"], max_total=cfg["max_children"],
-                                    child_timeout=int(cfg["call_timeout"]) + 600, log=log)
+                                    models=cfg["models"], max_concurrent=cfg["max_concurrent"],
+                                    max_total=cfg["max_children"], child_timeout=int(cfg["call_timeout"]) + 600,
+                                    lean_child_memory_mb=cfg["lean_child_memory_mb"] if child_lean else None,
+                                    lean_child_concurrency=cfg["lean_child_concurrency"],
+                                    lean_child_timeout=cfg["lean_child_timeout"] if child_lean else None, log=log)
         except RuntimeError as exc:
             log(str(exc))
             (out / "result.json").write_text(json.dumps({"status": "error", "error": str(exc)}), encoding="utf-8")

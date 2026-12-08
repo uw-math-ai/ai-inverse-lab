@@ -98,6 +98,19 @@ class Pipeline:
         self.refuting = False               # that search found an exact counterexample to the main theorem
         self._events0 = len(dispatcher.events) if dispatcher else 0
         self._spawned0 = dispatcher.spawned if dispatcher else 0
+        self.child_lean = self._child_lean_spec()
+
+    def _child_lean_spec(self) -> dict | None:
+        """Lean for formalizer and prover subagents: only when the install is in the server's shared cache."""
+        rounds = int(self.cfg.get("child_lean_rounds", 4) or 0)
+        spec = self.lean.child_spec() if (self.lean is not None and self.d is not None and rounds > 0) else None
+        if not spec:
+            return None
+        compile_timeout = min(float(self.cfg.get("lean_timeout") or 900), 900.0)
+        spec.update(context=self.context, heartbeats=int(self.cfg.get("max_heartbeats", 200000)),
+                    timeout=compile_timeout, rounds=rounds,
+                    budget_seconds=max(300, int(self.cfg.get("lean_child_timeout") or 0) - 300) or None)
+        return spec
 
     # ------------------------------------------------------------------------------------------- utils
     def elapsed(self) -> float:
@@ -128,8 +141,11 @@ class Pipeline:
 
     def _req(self, role: str, prompt: str, brief: dict | None = None) -> dict:
         imports = self.lean.prelude if self.lean else (self.cfg.get("prelude") or [])
-        return {"system": prompts.system(role, self.lean.version if self.lean else "", imports), "prompt": prompt,
-                "timeout": int(self.cfg.get("call_timeout", 900)), "brief": brief or {}, "mock": self.cfg.get("mock")}
+        req = {"system": prompts.system(role, self.lean.version if self.lean else "", imports), "prompt": prompt,
+               "timeout": int(self.cfg.get("call_timeout", 900)), "brief": brief or {}, "mock": self.cfg.get("mock")}
+        if role in ("formalizer", "prover") and self.child_lean:
+            req["lean"] = self.child_lean
+        return req
 
     # ------------------------------------------------------------------------------------------ checking
     def _decl(self, c: Cand) -> str:
@@ -309,53 +325,81 @@ class Pipeline:
         self.log(f"frozen statement {stmt.sha256()[:12]}: {stmt.header()}")
 
     def _formalize(self) -> Statement:
+        """Formalizer subagents propose statements; the parent elaborates them. When none elaborates, Lean's errors
+        go back to the formalizers for up to ``formalizer_repairs`` more rounds before the run gives up."""
         k = max(1, int(self.cfg.get("formalizer_candidates", 3)))
-        prompt = prompts.formalizer(self.problem, self.context, literature.digest(self.lit.get("intake")))
-        ids = [self.d.submit("formalizer", self._req("formalizer", prompt, {"index": i}), f"f{i}") for i in range(k)]
-        ids = [i for i in ids if i]
-        cands: list[Statement] = []
-        while any(i in self.d.inflight for i in ids):
-            for f in self.d.poll(10):
-                if f.child_id not in ids and f.meta.get("retry_of") not in ids:
-                    continue
-                data = extract_json((f.response or {}).get("text") or "") or {}
-                for j, c in enumerate(data.get("candidates") or []):
+        repairs = max(0, int(self.cfg.get("formalizer_repairs", 2)))
+        name = self.cfg.get("theorem_name") or "main_theorem"
+        base = prompts.formalizer(self.problem, self.context, literature.digest(self.lit.get("intake")))
+        tried: set[str] = set()
+        nodes: list[Node] = []
+        ok: list[Node] = []
+        vacuous: set[str] = set()
+        feedback, rounds, last_errors = "", 0, []
+        for rnd in range(1 + repairs):
+            if rnd and (self.out_of_time() or self.d.exhausted()):
+                break
+            rounds = rnd + 1
+            prompt = base + (prompts.formalizer_repair(feedback) if feedback else "")
+            replies = self.d.gather([("formalizer", self._req("formalizer", prompt,
+                                                              {"index": i, "round": rnd, "theorem_name": name}),
+                                      f"f{rnd}-{i}") for i in range(k)])
+            cands: list[Statement] = []
+            for f in replies:
+                data = extract_json((f.response or {}).get("text") or "")
+                items = data.get("candidates") if isinstance(data, dict) else None
+                for c in items if isinstance(items, list) else []:
                     try:
-                        s = from_parts(self.cfg.get("theorem_name") or "main_theorem", c.get("binders"),
-                                       c.get("conclusion") or "")
-                    except (StatementError, AttributeError):
+                        s = from_parts(name, c.get("binders"), c.get("conclusion") or "")
+                    except (StatementError, AttributeError, TypeError):
                         continue
-                    if gate.scan_statement(s.binders + "\n" + s.conclusion):
+                    if gate.scan_statement(s.binders + "\n" + s.conclusion) or s.sha256() in tried:
                         continue
-                    if all(s.sha256() != x.sha256() for x in cands):
-                        cands.append(s)
-        if not cands:
-            raise FatalError("no formalizer returned a usable Lean statement")
-        nodes = [Node(f"cand{i}", s, "main") for i, s in enumerate(cands)]
-        checks = [Cand(n, "stmt", "", "formalizer") for n in nodes]
-        vac = [Cand(n, "vacuity", p, "vacuity-check") for n in nodes for p in VACUITY]
-        if self.lean is not None:
-            self.check(checks + vac, with_lemmas=False)
-            ok = [n for n, c in zip(nodes, checks) if c.verdict == "accepted"]
-        else:
-            ok = nodes
-        vacuous = {c.node.name for c in vac if c.verdict == "accepted"}
+                    tried.add(s.sha256())
+                    cands.append(s)
+            if not cands:
+                last_errors = [f.error or "no usable candidate" for f in replies]
+                feedback = ("No usable candidate came back (each must be a JSON object with binders as bracketed "
+                            "groups and a conclusion, without forbidden text, and new).")
+                self.log(f"formalizer round {rnd + 1}: no usable candidates")
+                continue
+            new = [Node(f"cand{len(nodes) + i}", s, "main") for i, s in enumerate(cands)]
+            nodes += new
+            checks = [Cand(n, "stmt", "", "formalizer") for n in new]
+            vac = [Cand(n, "vacuity", p, "vacuity-check") for n in new for p in VACUITY]
+            if self.lean is not None:
+                self.check(checks + vac, with_lemmas=False)
+                ok = [n for n, c in zip(new, checks) if c.verdict == "accepted"]
+            else:
+                ok = new
+            vacuous |= {c.node.name for c in vac if c.verdict == "accepted"}
+            if ok:
+                break
+            last_errors = [c.error[:300] for c in checks[:3]]
+            feedback = "\n".join(f"- `{c.node.stmt.header(name)}`\n  Lean: {c.error[:700]}" for c in checks[:6])
+            self.log(f"formalizer round {rnd + 1}: none of {len(new)} candidates elaborates"
+                     + ("; sending Lean's errors back" if rnd < repairs else ""))
+        self.result["formalization"] = {"candidates": [n.stmt.header("main_theorem") for n in nodes],
+                                        "elaborated": [n.name for n in ok], "vacuous": sorted(vacuous),
+                                        "rounds": rounds, "judge": None}
+        if not nodes:
+            raise FatalError("no formalizer returned a usable Lean statement"
+                             + (f" ({'; '.join(map(str, last_errors))[:600]})" if last_errors else ""))
         good = [n for n in ok if n.name not in vacuous] or ok
         if not good:
-            raise FatalError("no formalized statement elaborates: " + "; ".join(c.error[:300] for c in checks[:3]))
+            raise FatalError(f"no formalized statement elaborates after {rounds} round(s): "
+                             + "; ".join(last_errors))
         chosen = good[0]
-        judge = None
         if len(good) > 1:
             listing = [{"index": i, "lean": n.stmt.header("main_theorem")} for i, n in enumerate(good)]
             f = self.d.call("judge", self._req("judge", prompts.judge(self.problem, listing)), "stmt")
-            judge = extract_json((f.response or {}).get("text") or "") or {}
+            judge = extract_json((f.response or {}).get("text") or "")
+            judge = judge if isinstance(judge, dict) else {}
             try:
                 chosen = good[int(judge.get("choice", 0))]
             except (ValueError, TypeError, IndexError):
                 chosen = good[0]
-        self.result["formalization"] = {"candidates": [n.stmt.header("main_theorem") for n in nodes],
-                                        "elaborated": [n.name for n in ok], "vacuous": sorted(vacuous),
-                                        "judge": judge}
+            self.result["formalization"]["judge"] = judge
         return chosen.stmt
 
     def counterexample_search(self) -> None:
@@ -381,7 +425,8 @@ class Pipeline:
         prompt = prompts.planner(self.problem, main.stmt.header(), self.context,
                                  literature.digest(self.lit.get("intake")), avail, failures, self._notes())
         f = self.d.call("planner", self._req("planner", prompt, {"plan": self.plans}), f"p{self.plans}")
-        data = extract_json((f.response or {}).get("text") or "") or {}
+        data = extract_json((f.response or {}).get("text") or "")
+        data = data if isinstance(data, dict) else {}
         (self.out / f"plan_{self.plans}.json").write_text(json.dumps({"response_ok": f.ok, "error": f.error,
                                                                      "plan": data}, ensure_ascii=False, indent=2),
                                                          encoding="utf-8")
@@ -515,6 +560,12 @@ class Pipeline:
         target = n.stmt.header(n.name)
         prompt = prompts.prover(target, avail, self.informal, n.hint, n.failures[-3:], self.context, strategy)
         brief = {"node": n.name, "attempt": n.attempts + n.inflight}
+        if self.child_lean:
+            allowed = set(self.available_lemmas(n))
+            lemmas = [m for m in self.lemma_nodes() if m.status != "disproved"]
+            brief["target"] = {"binders": n.stmt.binders, "conclusion": n.stmt.conclusion,
+                               "context_decls": [m.stmt.header(m.name) for m in lemmas],
+                               "forbidden": [m.name for m in lemmas if m.name not in allowed]}
         cid = self.d.submit("prover", self._req("prover", prompt, brief), n.name[-20:])
         if cid is None:
             return False
@@ -530,7 +581,7 @@ class Pipeline:
         n = self.nodes[name]
         n.inflight = max(0, n.inflight - 1)
         data = extract_json((f.response or {}).get("text") or "") if f.ok else None
-        if not data:
+        if not isinstance(data, dict) or not data:
             n.failures.append({"proof": "(no proof)", "error": f.error or "unparseable reply"})
             return
         for p in (data.get("proofs") or [])[:4]:
@@ -646,7 +697,8 @@ class Pipeline:
         prompt = prompts.critic(self.problem, self.main.stmt.header(), self.statement_source, lemmas,
                                 self.final_file, closed)
         f = self.d.call("critic", self._req("critic", prompt), "final")
-        data = extract_json((f.response or {}).get("text") or "") or {}
+        data = extract_json((f.response or {}).get("text") or "")
+        data = data if isinstance(data, dict) else {}
         self.result["critic"] = {"ok": f.ok, "error": f.error, "tier": f.meta.get("tier"), **data}
 
     def literature_claim(self) -> None:
@@ -676,12 +728,25 @@ class Pipeline:
         except FatalError as exc:
             self.result.update(status="error", error=str(exc)[:3000])
             self.log(f"FATAL: {exc}")
+        except Exception as exc:            # noqa: BLE001 - one bad target must not take the run down
+            import traceback
+            self.result.update(status="error", error=f"internal error: {type(exc).__name__}: {str(exc)[:1000]}",
+                               traceback=traceback.format_exc()[-3000:])
+            self.log(f"FATAL (internal): {type(exc).__name__}: {exc}")
         finally:
             self.records.close()
             if self.d is not None:
                 self.d.cancel_all()
         self.progress(0.95)
         return self.finish()
+
+    def _child_lean_summary(self, ev: list[dict]) -> dict:
+        used = [e["lean"] for e in ev if isinstance(e.get("lean"), dict) and e["lean"].get("used")]
+        return {"enabled": bool(self.child_lean), "calls": len(used),
+                "accepted_or_elaborated": sum(1 for x in used if x.get("status") in ("accepted", "elaborates")),
+                "rounds": sum(int(x.get("rounds") or 0) for x in used),
+                "not_used": sorted({str(e["lean"].get("reason")) for e in ev if isinstance(e.get("lean"), dict)
+                                    and not e["lean"].get("used") and e["lean"].get("reason")})[:5]}
 
     def finish(self) -> dict:
         r = self.result
@@ -694,8 +759,10 @@ class Pipeline:
                  literature={k: {"ok": v.get("ok"), "error": v.get("error"), "hits": len(v.get("hits") or [])}
                              for k, v in self.lit.items()})
         if self.d is not None:
-            ev = [e for e in self.d.events[self._events0:] if "role" in e]
+            ev = [e for e in self.d.events[self._events0:] if "role" in e and "event" not in e]
             r["subagents"] = {"spawned": self.d.spawned - self._spawned0, "astra_routing": self.d.astra_on,
+                              "models": self.d.model_summary(self.d.events[self._events0:]),
+                              "lean_in_subagents": self._child_lean_summary(ev),
                               "by_role": {role: sum(1 for e in ev if e["role"] == role) for role in
                                           sorted({e["role"] for e in ev})},
                               "failed": sum(1 for e in ev if e.get("error")),

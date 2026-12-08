@@ -152,6 +152,14 @@ def formalizer(problem: str, context: str, literature: str) -> str:
             f"{literature}\n")
 
 
+def formalizer_repair(feedback: str) -> str:
+    return ("\nEarlier candidates for this problem did not elaborate in Lean. Lean's errors:\n"
+            f"{feedback.strip()}\n\nWrite new candidates that fix these errors: use the names and notation of the "
+            "available imports (for example `ℝ` for the reals, `Finset.sum`, `Matrix`), give every variable an "
+            "explicit type, and do not repeat a failed candidate. The statement must still say exactly what the "
+            "problem says.\n")
+
+
 def judge(problem: str, candidates: list[dict]) -> str:
     return f"Informal problem:\n{problem.strip()}\n\nCandidates:\n{json.dumps(candidates, ensure_ascii=False, indent=1)}\n"
 

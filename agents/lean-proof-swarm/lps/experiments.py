@@ -25,7 +25,8 @@ def run(d, items: list[dict], req, seconds: float, log=print) -> dict[str, dict]
             {"title": i["title"], "attempt": attempt}), f"{i['id']}-{attempt}") for i in todo])
         jobs = []
         for i, f in zip(todo, replies):
-            data = extract_json((f.response or {}).get("text") or "") or {}
+            data = extract_json((f.response or {}).get("text") or "")
+            data = data if isinstance(data, dict) else {}
             program = data.get("program")
             if isinstance(program, str) and program.strip():
                 records[i["id"]].update(program=program, notes=str(data.get("notes") or "")[:1000])

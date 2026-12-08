@@ -21,6 +21,29 @@ MEANING = {                     # strongest result first; also the order of the 
 }
 
 
+def models_section(sub: dict | None) -> list[str]:
+    """Which connection/model served the calls, and the fallbacks taken."""
+    m = (sub or {}).get("models") or {}
+    calls = m.get("calls_by_route") or {}
+    if not calls and not m.get("fallbacks"):
+        return []
+    L = ["", "## Model routing", "", "| Route (connection/model@tier) | Calls | Failed | Models reported | Roles |",
+         "|---|---|---|---|---|"]
+    for route, c in sorted(calls.items(), key=lambda kv: -kv[1]["calls"]):
+        served = ", ".join(f"{k} ({v})" for k, v in c.get("served_models", {}).items()) or "-"
+        roles = ", ".join(f"{k} {v}" for k, v in c.get("roles", {}).items())
+        L += [f"| `{route}` | {c['calls']} | {c['failed']} | {served} | {roles} |"]
+    L += ["", f"Fallbacks taken: {m.get('fallbacks', 0)}."]
+    for e in m.get("fallback_events") or []:
+        L += [f"- {e.get('role')}: {e.get('kind')} on `{e.get('from')}` -> `{e.get('to') or 'none left'}` "
+              f"({str(e.get('reason') or '')[:160]})"]
+    dead = (m.get("routing") or {}).get("dead") or []
+    if dead:
+        L += ["", "Routes used up during the run: " + "; ".join(f"`{'/'.join(str(x) for x in d['route'] if x)}`"
+                                                             for d in dead)]
+    return L
+
+
 def render_research(r: dict, cfg: dict) -> str:
     order = list(MEANING)
     items = sorted(r["conjectures"], key=lambda c: order.index(c["outcome"].removeprefix("partial_")))
@@ -53,6 +76,7 @@ def render_research(r: dict, cfg: dict) -> str:
             L += ["", f"### Informal {i['status']} ({'accepted' if i['accepted'] else 'NOT accepted'} by the referee)", "", i["proof"], ""]
             L += [f"- **{x.get('severity')}**: {x.get('text')}" for x in (i.get("referee") or {}).get("objections") or []
                   if isinstance(x, dict)]
+    L += models_section(r.get("subagents"))
     if r["notes"]:
         L += ["", "## Notes", ""] + [f"- {n}" for n in r["notes"]]
     L += ["", "Search programs and full records are in `conjectures.json`.", ""]
@@ -116,6 +140,14 @@ def render(r: dict, cfg: dict) -> str:
         L += ["", "## Subagents", "", f"Spawned {s['spawned']} ({', '.join(f'{k}: {v}' for k, v in s['by_role'].items())}); "
                   f"failed {s['failed']}; astra routing {'on' if s['astra_routing'] else 'off'}; "
                   f"{s['tokens']} tokens, ${s['cost_usd']} reported."]
+        cl = s.get("lean_in_subagents") or {}
+        if cl.get("enabled"):
+            L += ["", f"Lean in subagents: {cl.get('calls', 0)} calls compiled their own output "
+                      f"({cl.get('rounds', 0)} rounds); {cl.get('accepted_or_elaborated', 0)} returned something Lean "
+                      "accepted. The parent re-checked everything."]
+        if cl.get("not_used"):
+            L += [f"Lean not used in some subagents: {'; '.join(cl['not_used'])}"]
+        L += models_section(s)
     lit = r.get("literature") or {}
     if lit:
         L += ["", "## Literature (TheoremSearch)", ""]
@@ -126,7 +158,10 @@ def render(r: dict, cfg: dict) -> str:
         L += ["", "## Notes", ""] + [f"- {x}" for x in r["notes"]]
     lean = r.get("lean")
     L += ["", "## Environment", "", f"Lean: {lean.get('version') if lean else 'none'} ({lean.get('mode') if lean else '-'}); "
-          f"prelude: {', '.join(lean.get('prelude', [])) if lean else '-'}."]
+          f"imports: {', '.join(lean.get('prelude', [])) if lean else '-'}."]
+    if lean and lean.get("mathlib"):
+        ml = lean["mathlib"]
+        L += [f"Mathlib {ml.get('mathlib_tag') or ''} at commit `{ml.get('mathlib_rev')}` (installed {ml.get('installed_at')})."]
     if lean and lean.get("notes"):
         L += [f"- {x}" for x in lean["notes"]]
     L += ["", f"Preset `{cfg.get('preset')}`, llm `{cfg.get('llm')}`, lead tier `{cfg.get('lead_tier')}`.", ""]

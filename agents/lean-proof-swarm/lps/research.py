@@ -191,11 +191,18 @@ class Research:
                    "literature": False,
                    "time_budget_seconds": max(60, (float(self.cfg["time_budget_seconds"]) - self.elapsed()) / left)}
             self.log(f"Lean: {c['id']} ({c['title']})")
-            pipe = Pipeline(cfg, folder, self.lean, self.d, log=self.log, handoff=self.handoff)
-            pipe.self_test, pipe.evidence = self.self_test, experiments.evidence(c["search"])
-            if c.get("literature"):
-                pipe.lit["intake"] = c["literature"]
-            r = pipe.run()
+            try:        # a failure on one target (statement never elaborates, internal error) must not stop the others
+                pipe = Pipeline(cfg, folder, self.lean, self.d, log=self.log, handoff=self.handoff)
+                pipe.self_test, pipe.evidence = self.self_test, experiments.evidence(c["search"])
+                if c.get("literature"):
+                    pipe.lit["intake"] = c["literature"]
+                r = pipe.run()
+            except Exception as exc:        # noqa: BLE001
+                self.d.cancel_all()
+                r = {"status": "error", "claim_type": "unproved", "error": f"{type(exc).__name__}: {str(exc)[:1000]}"}
+            if r.get("status") == "error":
+                self.notes.append(f"Lean stage for {c['id']} failed: {str(r.get('error'))[:300]}")
+                self.log(f"Lean stage for {c['id']} failed; continuing with the other targets")
             self.self_test = r.get("self_test") or self.self_test
             c["formal"] = {k: r.get(k) for k in ("status", "claim_type", "error", "statement", "critic",
                                                  "vacuous_hypotheses", "gate", "notes")}
@@ -220,7 +227,7 @@ class Research:
         self.save()
         (self.out / "subagents.jsonl").write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in self.d.events),
                                                   encoding="utf-8")
-        ev = [e for e in self.d.events if "role" in e]
+        ev = [e for e in self.d.events if "role" in e and "event" not in e]
         tested = [c for c in self.items if c["search"]["verdict"] not in ("untested", "error")]
         return {"mode": "research", "status": "completed" if tested else "incomplete", "topic": self.cfg["topic"],
                 "claim_type": "see conjectures", "conjectures": self.items, "targets": [c["id"] for c in targets],
@@ -228,7 +235,8 @@ class Research:
                 "seconds": round(self.elapsed(), 1),
                 "subagents": {"spawned": self.d.spawned, "failed": sum(1 for e in ev if e.get("error")),
                               "tokens": sum(int(e.get("tokens") or 0) for e in ev),
-                              "cost_usd": round(sum(float(e.get("cost_usd") or 0) for e in ev), 4)}}
+                              "cost_usd": round(sum(float(e.get("cost_usd") or 0) for e in ev), 4),
+                              "models": self.d.model_summary()}}
 
 
 def refuted(c: dict) -> bool:
