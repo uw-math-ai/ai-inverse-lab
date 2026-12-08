@@ -188,5 +188,9 @@ class SwarmTests(unittest.TestCase):
         self.assertIn("AGENT_PROVIDER", crit.error or "")
 
 
+
+from test_routing_lean import *  # noqa: E402,F401,F403  (model routing, Lean repair loop, cache install)
+
+
 if __name__ == "__main__":
     unittest.main()

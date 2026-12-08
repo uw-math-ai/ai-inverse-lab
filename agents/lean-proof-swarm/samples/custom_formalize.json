@@ -3,7 +3,7 @@
   "llm": "platform",
   "problem": "Let P be the transition matrix of a random walk on two states with P = [[1 - p, p], [q, 1 - q]] where 0 < p, q < 1 are rational. Then the vector (q, p) is a left eigenvector of P with eigenvalue 1.",
   "theorem_name": "two_state_stationary",
-  "lean": "dataset",
+  "lean": "auto",
   "max_children": 40,
   "max_concurrent": 8
 }
