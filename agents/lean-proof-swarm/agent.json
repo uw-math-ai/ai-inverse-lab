@@ -15,7 +15,7 @@
       "explorers": {"type": "integer", "minimum": 1, "maximum": 5, "title": "Explorers per round", "description": "Astra calls proposing conjectures from different angles (default 3)."},
       "conjectures_per_round": {"type": "integer", "minimum": 1, "maximum": 20, "title": "Conjectures per round", "description": "Default 6."},
       "research_targets": {"type": "integer", "minimum": 0, "maximum": 5, "title": "Conjectures to prove", "description": "Survivors that get a proof attempt (default 2)."},
-      "proof_revisions": {"type": "integer", "minimum": 0, "maximum": 4, "title": "Informal proof revisions", "description": "Rewrites after referee objections (default 2; then parked nodes are unparked up to max_unparks times while time remains)."},
+      "proof_revisions": {"type": "integer", "minimum": 0, "maximum": 4, "title": "Informal proof revisions", "description": "Rewrites after referee objections (default 1)."},
       "counterexample_search": {"type": "boolean", "title": "Counterexample search", "description": "Single theorem: search for a counterexample before proving (default true)."},
       "search_seconds": {"type": "integer", "minimum": 5, "maximum": 3600, "title": "Search time (s)", "description": "Per counterexample or construction search (default 300)."},
       "problem": {"type": "string", "maxLength": 20000, "title": "Problem (informal)", "description": "The statement in ordinary mathematics. Used for formalization (when no Lean statement is given), planning, the critic and literature search."},
