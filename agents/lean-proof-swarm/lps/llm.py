@@ -27,7 +27,23 @@ MODEL_VARS = {"claude": "CLAUDE_MODEL", "codex": "CODEX_MODEL", "openrouter": "O
 
 
 class LLMError(RuntimeError):
-    pass
+    """``kind`` is usage_limit, rate_limit or model_unavailable when the call should move to the next model route
+    (lps/routing.py); the message then starts with that kind, so the parent can classify it from response.json."""
+
+    def __init__(self, message: str, kind: str | None = None):
+        super().__init__(f"{kind}: {message}" if kind and not message.startswith(kind) else message)
+        self.kind = kind
+
+
+def _classify(*texts) -> str | None:
+    from .routing import classify
+    for t in texts:
+        if isinstance(t, bytes):
+            t = t.decode("utf-8", "replace")
+        kind = classify(t or "")
+        if kind:
+            return kind
+    return None
 
 
 @dataclass
@@ -67,9 +83,17 @@ class PlatformLLM:
         except subprocess.TimeoutExpired as exc:
             raise LLMError(f"{self.provider} timed out after {exc.timeout}s") from None
         except subprocess.CalledProcessError as exc:
-            raise LLMError(f"{self.provider} CLI exited with code {exc.returncode}") from None
+            # The CLI's own words are only classified, never logged: they may echo the prompt.
+            kind = _classify(exc.stderr, exc.stdout)
+            raise LLMError(f"{self.provider} CLI exited with code {exc.returncode}"
+                           + (f" ({kind.replace('_', ' ')} reported)" if kind else ""), kind) from None
         except urllib.error.HTTPError as exc:
-            raise LLMError(f"{self.provider} HTTP {exc.code}") from None
+            try:
+                body = exc.read(4096).decode("utf-8", "replace")
+            except Exception:                     # noqa: BLE001 - the body is only a hint
+                body = ""
+            kind = _classify(body) or {402: "usage_limit", 429: "rate_limit"}.get(exc.code) or                 ("model_unavailable" if exc.code in (400, 404) and "model" in body.lower() else None)
+            raise LLMError(f"{self.provider} HTTP {exc.code}", kind) from None
         except (urllib.error.URLError, OSError) as exc:
             raise LLMError(f"{self.provider} connection error ({type(exc).__name__})") from None
         resp.seconds, resp.provider = time.time() - t0, self.provider
@@ -83,14 +107,20 @@ class PlatformLLM:
                 "--no-session-persistence", "--max-turns", "1", "--output-format", "json"]
         if self.model:
             args += ["--model", self.model]
-        out = subprocess.run(args, input=prompt, text=True, encoding="utf-8", stdout=subprocess.PIPE,
-                             stderr=subprocess.DEVNULL, check=True, cwd=self.workdir, env=env, timeout=timeout).stdout
+        proc = subprocess.run(args, input=prompt, text=True, encoding="utf-8", errors="replace",
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=self.workdir, env=env, timeout=timeout)
+        out = proc.stdout or ""
         try:
             obj = json.loads(out)
         except json.JSONDecodeError:
+            obj = None
+        if proc.returncode != 0 and not (isinstance(obj, dict) and obj.get("is_error")):
+            raise subprocess.CalledProcessError(proc.returncode, args, out, proc.stderr)
+        if not isinstance(obj, dict):
             return LLMResponse(out, self.model or "claude-code-default")
         if obj.get("is_error"):
-            raise LLMError("claude reported an error result")
+            kind = _classify(obj.get("result"), obj.get("subtype"), proc.stderr)
+            raise LLMError("claude reported an error result" + (f" ({kind.replace('_', ' ')})" if kind else ""), kind)
         u = obj.get("usage") or {}
         return LLMResponse(obj.get("result", "") or "", self.model or "claude-code-default", None, 0.0,
                            obj.get("total_cost_usd"), u.get("input_tokens"), u.get("output_tokens"),
@@ -105,9 +135,14 @@ class PlatformLLM:
                 "--skip-git-repo-check", "--output-last-message", str(last)]
         if self.model:
             args += ["--model", self.model]
-        subprocess.run([*args, "-"], input=prompt, text=True, encoding="utf-8", cwd=cdir, check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout)
-        return LLMResponse(last.read_text(encoding="utf-8") if last.exists() else "", self.model or "codex-default")
+        proc = subprocess.run([*args, "-"], input=prompt, text=True, encoding="utf-8", errors="replace", cwd=cdir,
+                              check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+        text = last.read_text(encoding="utf-8") if last.exists() else ""
+        if not text.strip():
+            kind = _classify(proc.stderr, proc.stdout)      # codex can exit 0 after a limit or model error
+            if kind:
+                raise LLMError(f"codex returned no reply ({kind.replace('_', ' ')} reported)", kind)
+        return LLMResponse(text, self.model or "codex-default")
 
     def _post(self, url, body, key, timeout):
         import urllib.request
@@ -137,11 +172,12 @@ class PlatformLLM:
                            u.get("input_tokens"), u.get("output_tokens"))
 
 
-def make_platform_llm(workdir: Path | None = None) -> PlatformLLM:
+def make_platform_llm(workdir: Path | None = None, model: str | None = None) -> PlatformLLM:
+    """``model`` (from the parent's request.json) takes precedence over AGENT_MODEL and the provider's variable."""
     provider = os.environ.get("AGENT_PROVIDER")
     if not provider:
         raise LLMError("this job has no model connection (AGENT_PROVIDER is unset)")
-    model = os.environ.get("AGENT_MODEL") or os.environ.get(MODEL_VARS.get(provider, "")) or None
+    model = (model or "").strip() or os.environ.get("AGENT_MODEL") or os.environ.get(MODEL_VARS.get(provider, "")) or None
     return PlatformLLM(provider, model, workdir)
 
 
@@ -149,13 +185,17 @@ def make_platform_llm(workdir: Path | None = None) -> PlatformLLM:
 class MockLLM:
     """Deterministic, no-cost stand-in. ``mock`` comes from the run's inputs (``mock`` object):
     statements: [{binders, conclusion}] for formalizers; plan: {lemmas, main_proof} for the planner;
-    proofs: {node_name or "*": [proof, ...]} for provers."""
+    proofs: {node_name or "*": [proof, ...]} for provers; errors: {model id: error text} makes a call with that
+    model fail (for routing tests)."""
 
-    def __init__(self, role: str, brief: dict, mock: dict | None):
-        self.role, self.brief, self.mock = role, brief or {}, mock or {}
+    def __init__(self, role: str, brief: dict, mock: dict | None, model: str | None = None):
+        self.role, self.brief, self.mock, self.model = role, brief or {}, mock or {}, model
 
     def complete(self, system: str, prompt: str, timeout: float = 0) -> LLMResponse:
         role, m, b = self.role, self.mock, self.brief
+        errors = m.get("errors") or {}           # {model id: error text}, to test fallbacks at no cost
+        if self.model and self.model in errors:
+            raise LLMError(str(errors[self.model]), _classify(str(errors[self.model])))
         if role == "formalizer":
             out = {"candidates": m.get("statements") or []}
         elif role == "judge":
@@ -189,7 +229,7 @@ class MockLLM:
             out = {"accept": True, "objections": [], "summary": "(mock referee)"}
         else:
             raise LLMError(f"mock has no policy for role {role!r}")
-        return LLMResponse(json.dumps(out), "mock", "mock", 0.0, 0.0, 0, 0)
+        return LLMResponse(json.dumps(out), self.model or "mock", "mock", 0.0, 0.0, 0, 0)
 
 
 # ---------------------------------------------------------------------------------------------------------

@@ -4,7 +4,8 @@ It implements what agents/shared/platform_swarm.py reads and writes: spawn/cance
 AGENT_SWARM_REQUESTS, a status file at AGENT_SWARM_STATUS, per-child status in AGENT_SWARM_CHILDREN/<id>.json
 (with "delivered" once results are in place) and AGENT_SWARM_RESULTS/<id>/{output/, run.log, result.json}.
 Each child runs as a local subprocess in its agent folder with the platform's environment variables.
-``reject_astra=True`` rejects astra-tier spawns, to exercise the fallback to sol.
+``reject_astra=True`` rejects astra-tier spawns, to exercise the fallback to sol. ``reject(request) -> reason or
+None`` rejects any other spawn request (for example an unapproved account, or a field an older platform lacks).
 """
 from __future__ import annotations
 
@@ -22,9 +23,9 @@ AGENTS = Path(__file__).resolve().parents[2]
 
 class FakePlatform:
     def __init__(self, root: Path, agent: str = "lean-proof-swarm", max_children: int = 20, reject_astra=False,
-                 extra_env: dict | None = None):
+                 extra_env: dict | None = None, reject=None):
         self.root, self.agent, self.max_children = Path(root), agent, max_children
-        self.reject_astra, self.extra_env = reject_astra, extra_env or {}
+        self.reject_astra, self.extra_env, self.reject = reject_astra, extra_env or {}, reject
         self.req = self.root / "requests"
         self.chi = self.root / "children"
         self.res = self.root / "results"
@@ -81,8 +82,11 @@ class FakePlatform:
                 f.unlink()
                 if r.get("action") == "spawn":
                     self.spawn_log.append(r)
+                    why = self.reject(r) if self.reject else None
                     if self.reject_astra and r.get("tier") == "astra":
                         self.errors.append({"id": r["id"], "error": "no approved astra account"})
+                    elif why:
+                        self.errors.append({"id": r["id"], "error": why})
                     else:
                         self.ids.append(r["id"])
                         self._child_status(r["id"], "queued")
