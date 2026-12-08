@@ -249,6 +249,8 @@ class DispatcherFallback(unittest.TestCase):
             self.assertEqual([r.get("connection") for r in fp.spawn_log], ["acct-a", "acct-b"])
             self.assertEqual(fp.spawn_log[0].get("tier"), "astra")
             self.assertNotIn("tier", fp.spawn_log[1])                 # named account, no tier given: none sent
+            # the parent's datasets (a growing study folder) are never uploaded to a model child
+            self.assertTrue(all(r.get("datasets") == [] for r in fp.spawn_log))
             self.assertIn("AGENT_PROVIDER", f.error)                  # no real connection in this test
             self.assertEqual(f.response["requested_model"], "x-model")
             self.assertEqual(f.meta["fallbacks"][0]["kind"], "rejected")

@@ -192,9 +192,12 @@ class Dispatcher:
         if self.caps["model"] is None:
             self.caps["model"] = _platform_supports_model()
         mock = self.llm_mode == "mock"           # mock children never get an account, whatever the chain says
+        # Model children read only their request files and the shared Lean cache. The parent's datasets (the
+        # study folder grows with every archived run: 1.4 GB by run 931fa32d) would be uploaded to every child
+        # over SSH before it starts, and several such uploads at once outlast the platform's startup lease.
         kw = {"command": ["python", "role_call.py"], "files": str(info["stage"]),
               "connection": "none" if mock else route.connection, "tier": None if mock else route.tier,
-              "memory_mb": memory,
+              "memory_mb": memory, "datasets": [],
               "timeout_seconds": self.lean_child_timeout if lean else self.child_timeout}
         if route.model and self.caps["model"] and not mock:
             kw["model"] = route.model
