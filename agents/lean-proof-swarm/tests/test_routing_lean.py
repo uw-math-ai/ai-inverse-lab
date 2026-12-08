@@ -475,6 +475,20 @@ class ReplanAfterConditionalMainProof(unittest.TestCase):
         self.assertIn("L_a", digest)
         self.assertIsNone(p.main.proof)
 
+    def test_account_failures_do_not_use_up_attempts(self):
+        from lps.swarm import Finished
+        with tempfile.TemporaryDirectory() as d:
+            p, _ = self.setup(d, lambda p: None)
+            n = p.nodes["L_a"]
+            n.attempts, n.inflight = 3, 2
+            p._child_node = {"x1": "L_a", "x2": "L_a"}
+            p.on_result(Finished("x1", "prover", False, None, "rate_limit: account failed at once (codex CLI exited "
+                                 "with code 1)", {"status": "not_started"}))
+            p.on_result(Finished("x2", "prover", False, None, "no proof", {"status": "succeeded"}))
+            p.records.close()
+        self.assertEqual(n.attempts, 2)        # the instant account failure is refunded; the real failure is not
+        self.assertEqual(n.inflight, 0)
+
     def test_parked_nodes_get_fresh_caps_after_the_last_replan(self):
         logs = []
         with tempfile.TemporaryDirectory() as d:

@@ -279,6 +279,7 @@ class Dispatcher:
                 # (run aea27b03: every call on one Codex account failed in 3 s). Cool the account down and
                 # send the call to the next one instead of losing it.
                 kind, error = routing.RATE, f"account failed at once ({error})"
+                self.spawned = max(0, self.spawned - 1)     # it did no work: do not charge the subagent budget
             if error and kind and info.get("route") is not None and self._routed():
                 f = self._fallback(cid, info, kind, str(error))
                 if f is not None:

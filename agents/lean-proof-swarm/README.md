@@ -90,7 +90,7 @@ with only the old dataset prelude, topics outside algebra, inequalities and matr
     (verified on 4.36.0-rc2). An allowlist catches it; a list of banned axioms would not.
 - **Disproofs:** a prover may return a proof of `¬ (statement)`. A disproved lemma reopens the main proof
   if that proof used it. A disproved main theorem ends the run as `kernel_disproved`.
-- **Replanning:** when every open node is parked, the planner is asked again (`max_replans`, default 2). A main proof that rests on parked lemmas is reopened first, so the new plan can replace it; after the last replan, parked nodes get fresh attempt caps (`max_unparks`, default 2) while time remains. It is told
+- **Replanning:** when every open node is parked, the planner is asked again (`max_replans`, default 2). A main proof that rests on parked lemmas is reopened first, so the new plan can replace it; after the last replan, parked nodes get fresh attempt caps (`max_unparks`, default 4) while time remains. It is told
   what failed, and proved lemmas stay available.
 
 ## Lean in this job

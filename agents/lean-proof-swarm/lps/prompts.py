@@ -9,6 +9,9 @@ COMMON = (
     "Lean {version}, Mathlib, with `set_option autoImplicit false`. Only these imports are available: {imports}. "
     "Never use sorry, admit, native_decide, `decide +native`, axioms, `#` commands, `set_option`, `open`, "
     "attributes, or any command keyword (theorem, def, namespace, end, ...); such text is rejected unread. "
+    "Without `open`, scoped notation is unavailable: write `nhds x`, not `𝓝 x`. For norms, limits or "
+    "derivatives of matrix-valued quantities use `Fin n → Fin n → ℝ` (it has the sup norm), not `Matrix`, "
+    "which has no norm instance by default. "
     "Write proofs as the text that follows `:=` (normally starting with `by` on its own and tactics on "
     "following lines indented by two spaces). Reply with exactly one JSON object and nothing else."
 )

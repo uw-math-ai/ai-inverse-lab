@@ -587,6 +587,8 @@ class Pipeline:
         n = self.nodes[name]
         n.inflight = max(0, n.inflight - 1)
         data = extract_json((f.response or {}).get("text") or "") if f.ok else None
+        if not f.ok and (f.meta.get("status") == "not_started" or "account failed at once" in (f.error or "")):
+            n.attempts = max(0, n.attempts - 1)     # no model ever saw it: an account problem, not a failed attempt
         if not isinstance(data, dict) or not data:
             n.failures.append({"proof": "(no proof)", "error": f.error or "unparseable reply"})
             return
@@ -605,7 +607,7 @@ class Pipeline:
         if self.d is None:
             return
         replans = int(self.cfg.get("max_replans", 2))
-        unparks = int(self.cfg.get("max_unparks", 2))
+        unparks = int(self.cfg.get("max_unparks", 4))
         while not self.result.get("final_ok"):
             if self.out_of_time():
                 self.result["notes"].append("time budget reached")
