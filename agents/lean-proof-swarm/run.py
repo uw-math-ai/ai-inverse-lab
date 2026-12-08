@@ -93,7 +93,7 @@ DEFAULTS = {"preset": "custom", "llm": "platform", "lead_tier": "astra", "astra_
             "worker_connection": "auto", "lean": "auto", "lean_dataset": lean_env.DEFAULT_DATASET,
             "download_toolchain": True, "literature": True, "literature_hits": 5, "automation": True, "critic": True,
             "max_concurrent": 20, "max_children": 120, "max_attempts_per_node": 6, "parallel_per_node": 3,
-            "max_replans": 1, "formalizer_candidates": 3, "time_budget_seconds": 10800, "call_timeout": 900,
+            "max_replans": 2, "formalizer_candidates": 3, "time_budget_seconds": 10800, "call_timeout": 900,
             "lean_timeout": None, "max_heartbeats": 200000, "models": None, "lean_child_memory_mb": 16384,
             "lean_child_concurrency": 6, "child_lean_rounds": 4, "formalizer_repairs": 2, "batch_size": 40, "context_lean": "", "problem": "",
             "lean_statement": "", "prelude": None, "mock": None, "expect": None, "counterexample_search": True,

@@ -471,7 +471,7 @@ class Pipeline:
             if n.status != "dropped":
                 self.order.append(n.name)
         mp = data.get("main_proof")
-        if isinstance(mp, str) and mp.strip() and main.status == "open":
+        if isinstance(mp, str) and mp.strip() and main.status in ("open", "parked"):
             self.pending.append(Cand(main, "prove", sub(mp), f"planner-{self.plans}", self.available_lemmas(main)))
         self.log(f"plan {self.plans}: {len([n for n in new if n.status != 'dropped'])} lemmas "
                  f"({len([n for n in new if n.status == 'dropped'])} dropped); main proof "
@@ -544,6 +544,12 @@ class Pipeline:
         return ([self.main] if self.main.status == "open" else []) + \
             [n for n in self.lemma_nodes() if n.status == "open"]
 
+    def _conditional_main(self) -> list[str]:
+        """Lemmas a 'proved' main theorem rests on that are not proved (empty when the proof is unconditional)."""
+        if self.main.status != "proved":
+            return []
+        return [x for x in self._closure(self.main.uses) if self.nodes[x].status != "proved"]
+
     def pick(self) -> Node | None:
         cap, per = int(self.cfg.get("max_attempts_per_node", 6)), int(self.cfg.get("parallel_per_node", 3))
         opts = [n for n in self.needed() if n.attempts < cap and n.inflight < per]
@@ -598,7 +604,8 @@ class Pipeline:
         self.try_finalize()
         if self.d is None:
             return
-        replans = int(self.cfg.get("max_replans", 1))
+        replans = int(self.cfg.get("max_replans", 2))
+        unparks = int(self.cfg.get("max_unparks", 2))
         while not self.result.get("final_ok"):
             if self.out_of_time():
                 self.result["notes"].append("time budget reached")
@@ -618,7 +625,7 @@ class Pipeline:
             open_needed = self.needed()
             self.progress(0.3 + 0.5 * min(1.0, self.d.spawned / max(1, self.d.max_total)))
             if not self.d.inflight and not self.pending and self.pick() is None:
-                if self.main.status == "disproved" or not open_needed:
+                if self.main.status == "disproved" or (not open_needed and not self._conditional_main()):
                     break
                 for n in open_needed:
                     n.status = "parked"
@@ -628,13 +635,31 @@ class Pipeline:
                                        f"{(n.failures[-1]['error'] if n.failures else '')[:300]}" for n in open_needed)
                     digest += "".join(f"\n- {n.name} is FALSE (disproved)" for n in self.lemma_nodes()
                                       if n.status == "disproved")
+                    stuck = self._conditional_main()
+                    if stuck:           # a proof resting on parked lemmas is only conditional: let the replan replace it
+                        digest += (f"\n- the previous main proof relied on {stuck}, which could not be proved; "
+                                   f"give a new main proof (it may cite proved lemmas)")
+                        m = self.main
+                        m.status, m.proof, m.uses, m.closed_by, m.attempts = "open", None, [], None, 0
+                        self.log(f"main proof relied on unproved {stuck}; main reopened for the replan")
                     if self.main.status == "parked":
                         self.main.status, self.main.attempts = "open", 0
                     self.log("all open nodes parked; replanning")
                     self.plan(digest)
                     self.automation([n for n in self.lemma_nodes() if n.status == "open"])
                     self.try_finalize()
-                    continue
+                    if self.result.get("final_ok") or self.pending or self.pick() is not None:
+                        continue
+                    self.log("replan produced no work")
+                    self.result["notes"].append(f"replan {self.plans} produced no work")
+                if unparks > 0 and not self.d.exhausted() and not self.out_of_time():
+                    unparks -= 1
+                    parked = [n for n in self.nodes.values() if n.status == "parked"]
+                    for n in parked:
+                        n.status, n.attempts = "open", 0
+                    if self.pick() is not None:
+                        self.log(f"time left: unparked {len(parked)} nodes with fresh attempt caps")
+                        continue
                 break
             if self.d.exhausted() and not self.d.inflight and not self.pending:
                 self.result["notes"].append("subagent budget exhausted")

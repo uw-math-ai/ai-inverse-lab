@@ -411,6 +411,77 @@ class ParentFormalizerRepair(unittest.TestCase):
             self.assertEqual(len(p.d.prompts), 1)
 
 
+class ReplanAfterConditionalMainProof(unittest.TestCase):
+    """Run 67439828: the main theorem had a proof resting on lemmas that were later parked; the replan's new main
+    proof was dropped (main still 'proved'), needed() was empty and the loop exited with hours left."""
+
+    def setup(self, d, plan_effect):
+        from lps.pipeline import Node, Pipeline
+        from lps.statement import from_parts
+
+        class D(FakeD):              # every prover call fails at once
+            def free_slots(self):
+                return 1
+
+            def submit(self, role, req, tag=""):
+                self.queue.append(f"c{len(self.queue)}-{tag}")
+                self.spawned += 1
+                return self.queue[-1]
+
+            def take_orphans(self):
+                return []
+
+            def poll(self, timeout=0):
+                from lps.swarm import Finished
+                out = [Finished(c, "prover", False, None, "no proof", {}) for c in self.queue]
+                self.queue = []
+                return out
+
+        cfg = {"problem": "p", "theorem_name": "t", "literature": False, "automation": False,
+               "time_budget_seconds": 1000}
+        p = Pipeline(cfg, Path(d), FakeLean(), D([[]]), log=QUIET)
+        p.d.queue = []
+        p.main = Node("t", from_parts("t", "(x : ℝ)", "x = x"), "main", status="proved", proof="by exact L_a x",
+                      uses=["L_a"])
+        p.nodes = {"t": p.main, "L_a": Node("L_a", from_parts("L_a", "(x : ℝ)", "x = x"), attempts=6)}
+        p.order = ["L_a"]
+        calls = []
+
+        def plan(digest=""):
+            calls.append((p.main.status, digest))
+            plan_effect(p)
+        p.plan = plan
+        return p, calls
+
+    def test_main_is_reopened_before_the_replan(self):
+        def effect(p):
+            p.result["final_ok"] = True
+        with tempfile.TemporaryDirectory() as d:
+            p, calls = self.setup(d, effect)
+            p.prove_loop()
+            p.records.close()
+        self.assertEqual(len(calls), 1)
+        status, digest = calls[0]
+        self.assertEqual(status, "open")
+        self.assertIn("L_a", digest)
+        self.assertIsNone(p.main.proof)
+
+    def test_parked_nodes_get_fresh_caps_after_the_last_replan(self):
+        logs = []
+        with tempfile.TemporaryDirectory() as d:
+            p, calls = self.setup(d, lambda p: None)
+            p.log = logs.append
+            p.cfg.update(max_replans=1, max_unparks=1, max_attempts_per_node=6)
+            p.prove_loop()
+            p.records.close()
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(any("main reopened" in m for m in logs))
+        self.assertTrue(any("unparked 2 nodes" in m for m in logs))
+        # reopened main: 6 provers; after the unpark: 6 more for main and 6 for L_a; then the loop ends
+        self.assertEqual(p.d.spawned, 18)
+        self.assertEqual(p.nodes["L_a"].status, "parked")
+
+
 class ResearchTargetsAreIsolated(unittest.TestCase):
     def test_one_failing_target_does_not_stop_the_next(self):
         from lps import research
