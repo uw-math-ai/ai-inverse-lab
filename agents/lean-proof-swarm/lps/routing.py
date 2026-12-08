@@ -57,6 +57,18 @@ def classify(error: str | None) -> str | None:
     return None
 
 
+_CLI_EXIT = re.compile(r"CLI exited with code [1-9]", re.I)
+
+
+def quick_cli_failure(error: str | None, seconds) -> bool:
+    """A model CLI that exits non-zero within a minute with no reply: an account problem, worth a fallback."""
+    try:
+        fast = seconds is not None and float(seconds) < 60
+    except (TypeError, ValueError):
+        fast = False
+    return bool(error) and fast and bool(_CLI_EXIT.search(str(error)))
+
+
 @dataclass(frozen=True)
 class Route:
     connection: str | None          # alias or ID, "auto", or None to reuse the parent's account

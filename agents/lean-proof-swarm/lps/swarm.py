@@ -274,6 +274,11 @@ class Dispatcher:
             error = (response or {}).get("error") or (None if response else
                                                       (item.get("error") or f"no response ({item.get('status')})"))
             kind = routing.classify((response or {}).get("error_kind") or error or item.get("error"))
+            if error and not kind and routing.quick_cli_failure(error, (response or {}).get("seconds")):
+                # The CLI died within seconds with no reply: a sign-in or account problem, not the prompt
+                # (run aea27b03: every call on one Codex account failed in 3 s). Cool the account down and
+                # send the call to the next one instead of losing it.
+                kind, error = routing.RATE, f"account failed at once ({error})"
             if error and kind and info.get("route") is not None and self._routed():
                 f = self._fallback(cid, info, kind, str(error))
                 if f is not None:

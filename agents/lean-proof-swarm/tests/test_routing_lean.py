@@ -98,6 +98,13 @@ def fake_builder(calls: list, delay: float = 0.3, modules=("Mathlib",)):
 
 # ---------------------------------------------------------------------------------------- routing
 class Classify(unittest.TestCase):
+    def test_instant_cli_exit_is_an_account_problem(self):
+        q = routing.quick_cli_failure
+        self.assertTrue(q("LLMError: codex CLI exited with code 1", 3.27))
+        self.assertFalse(q("LLMError: codex CLI exited with code 1", 400))     # a long call that failed: the prompt
+        self.assertFalse(q("LLMError: codex CLI exited with code 1", None))
+        self.assertFalse(q("claude timed out after 900s", 2))
+
     def test_kinds(self):
         c = routing.classify
         self.assertEqual(c("usage_limit: the plan is used up"), "usage_limit")
