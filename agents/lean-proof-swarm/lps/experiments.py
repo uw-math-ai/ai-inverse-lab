@@ -27,7 +27,7 @@ def run(d, items: list[dict], req, seconds: float, log=print, role: str = "exper
             i["statement"], i["kind"], i.get("test_plan") or "", failure.get(i["id"], "")),
             {"title": i["title"], "attempt": attempt, "lens": i.get("lens", "")}), f"{i['id']}-{attempt}")
             for i in todo])
-        jobs = []
+        jobs, empty = [], []
         for i, f in zip(todo, replies):
             data = extract_json((f.response or {}).get("text") or "")
             data = data if isinstance(data, dict) else {}
@@ -37,9 +37,20 @@ def run(d, items: list[dict], req, seconds: float, log=print, role: str = "exper
                 jobs.append((i, program))
             elif not records[i["id"]]["program"]:
                 records[i["id"]]["notes"] = str(data.get("notes") or f.error or "no program returned")[:1000]
+                if f.ok:
+                    empty.append(i)
         done = d.gather([("sandbox", {"job": {"kind": i["kind"], "seconds": seconds, "seed": attempt}, "program": p},
                           f"{i['id']}-{attempt}") for i, p in jobs])
-        todo = []
+        # A weak model sometimes declines because it cannot think of a control (a smoke run with a small model
+        # declined "n^3 <= 3^n for n >= 3" this way): ask once more, saying how to pick one.
+        todo = list(empty)
+        for i in empty:
+            failure[i["id"]] = (f"You returned no program ({records[i['id']]['notes'][:300]}). A claim about finite "
+                                "objects can always be tested. For `control`, take the claim and make it slightly "
+                                "too strong, so that it is false for some small case: a strict inequality instead of "
+                                "<=, a constant shifted by one, a threshold moved by one, or dropping a hypothesis. "
+                                "For an existence claim, use a weaker property that small objects have. Write the "
+                                "program.")
         for (i, program), f in zip(jobs, done):
             res = (f.response or {}).get("result")
             if not isinstance(res, dict):

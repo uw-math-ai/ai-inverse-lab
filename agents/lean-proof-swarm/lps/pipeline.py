@@ -496,6 +496,8 @@ class Pipeline:
                 if c.verdict != "accepted":
                     n.status = "dropped"
                     self.result["notes"].append(f"plan {self.plans}: lemma {n.name} does not elaborate: {c.error[:200]}")
+                    self.dropped = getattr(self, "dropped", [])
+                    self.dropped.append(f"- `{n.stmt.header(n.name)[:400]}`\n  Lean: {c.error[:400]}")
         for n in new:
             self.nodes[n.name] = n
             if n.status != "dropped":
@@ -509,6 +511,9 @@ class Pipeline:
 
     def _notes(self) -> str:
         out = f"\nComputer search: {self.evidence}\n" if self.evidence else ""
+        if getattr(self, "dropped", None):   # a real run's planner reused `Even` because it was never told why
+            out += ("\nLemma statements of earlier plans did NOT elaborate and were dropped; do not reuse these "
+                    "names or definitions, and do not cite the dropped lemmas:\n" + "\n".join(self.dropped[-6:]) + "\n")
         if self.cfg.get("informal_proof"):
             out += f"\nInformal proof to formalize (not verified):\n{str(self.cfg['informal_proof'])[:12000]}\n"
         return out
