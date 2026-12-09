@@ -98,6 +98,18 @@ def fake_builder(calls: list, delay: float = 0.3, modules=("Mathlib",)):
 
 # ---------------------------------------------------------------------------------------- routing
 class Classify(unittest.TestCase):
+    def test_used_up_accounts_leave_no_route(self):
+        r = Router({"worker": [{"connection": "a"}, {"connection": "b"}]})
+        r.mark(r.pick("prover")[0], "usage_limit", "a used up")
+        self.assertIsNotNone(r.pick("prover")[0])
+        r.mark(r.pick("prover")[0], "rate_limit", "b busy")
+        route, _, wait, _ = r.pick("prover")
+        self.assertIsNone(route)
+        self.assertIsNotNone(wait)                  # cooling down only: not "no route"
+        r.mark(r.chain("prover")[1][1], "usage_limit", "b used up")
+        route, _, wait, _ = r.pick("prover")
+        self.assertTrue(route is None and wait is None)
+
     def test_instant_cli_exit_is_an_account_problem(self):
         q = routing.quick_cli_failure
         self.assertTrue(q("LLMError: codex CLI exited with code 1", 3.27))

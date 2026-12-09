@@ -98,6 +98,13 @@ class Dispatcher:
     def exhausted(self) -> bool:
         return self.spawned >= self.max_total
 
+    def no_route(self, role: str) -> bool:
+        """Whether every model route for this role is used up for good (not merely cooling down)."""
+        if not self._routed():
+            return False
+        r, _, wait, _ = self.router.pick(role)
+        return r is None and wait is None
+
     def busy_connections(self) -> set:
         """Named accounts already serving a model call in flight (spread new calls to idle backups first)."""
         return {i["connection"] for i in self.inflight.values()
