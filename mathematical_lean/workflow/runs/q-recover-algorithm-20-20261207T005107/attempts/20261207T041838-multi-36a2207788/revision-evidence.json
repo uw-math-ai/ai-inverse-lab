@@ -1,0 +1,8 @@
+{
+  "parent_iteration": null,
+  "parent_proof_sha256": null,
+  "proof_sha256": "36c93f136c7009fa205f661b98dd310507ef0f817c825acf9d5bf5f748c97500",
+  "proof_changed": null,
+  "diff": "--- previous\n+++ current\n@@ -0,0 +1,36 @@\n+intro N K _LE _LT _lin _law _ord w B q knownQ data T forces\n+intro hBnodup hBne hdiag hsym hw_nonneg hcap_nonneg hq_admiss hknownQ hvalid hT hdata\n+change\n+  (∀ x, x ∈ (recoveredState w B data T forces).1 →\n+        estimate w B knownQ data T forces x = q x) ∧\n+  squaredError B (estimate w B knownQ data T forces) q ≤\n+    remainingBound w (recoveredState w B data T forces).1 ∧\n+  (forces.length < T → ∀ x, estimate w B knownQ data T forces x = q x)\n+refine And.intro ?h1 ?hrest\n+·\n+\n+  have h_recon :=\n+    (MathAILab.AgentRecoveredReconstruction\n+      (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n+      (B := B) (data := data) (T := T) (forces := forces)\n+      hBnodup hsym hvalid hT hknownQ hdata)\n+  exact h_recon\n+·\n+  refine And.intro ?h2 ?h3\n+  ·\n+\n+    have h_err :=\n+      (MathAILab.AgentRecoveredErrorBound\n+        (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n+        (B := B) (data := data) (T := T) (forces := forces)\n+        hBnodup hsym hvalid hT hq_admiss hknownQ hdata)\n+    exact h_err\n+  ·\n+\n+    intro hlen\n+    have h_full :=\n+      (MathAILab.AgentFullRecovery\n+        (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n+        (B := B) (data := data) (T := T) (forces := forces)\n+        hBnodup hsym hvalid hT hknownQ hdata hlen)\n+    exact h_full",
+  "note": "A textual change is not evidence of mathematical progress."
+}

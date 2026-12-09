@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "target_id": "q-recovery-one-step",
+  "benchmark_sha256": "72301ce80478d12645a8d2980f255b472cd85a4489d57b94ee91e8fbcb627673",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "9d45ca94a59e841389f32ed6b71a07c32dfdc0c397d579d2d033a6a88b6867e2",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 2,
+      "proposal_sha256": "212e32a024d4f5765f5c84cb213bf94054bfad76917e0ee1fd919bd3841d83bd",
+      "formal_status": "verified",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Formal proof verified",
+        "explanation": "Lean checked the exact target and the axiom audit passed. The accompanying prose still requires mathematical review."
+      },
+      "proof_status": "formally_verified",
+      "claimed_repairs": [
+        {
+          "gap_id": "field_algebra",
+          "change": "Use the observation equality and nonzero step in a field proof; submit the repaired Lean body."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "field_algebra",
+      "description": "Reflexivity does not use the observation equation or justify division by the nonzero time step.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": [
+        2
+      ]
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_1",
+      "description": "The formal target has not yet been proved.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": 2,
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

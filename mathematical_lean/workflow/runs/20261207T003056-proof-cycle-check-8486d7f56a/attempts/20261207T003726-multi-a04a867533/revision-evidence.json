@@ -1,0 +1,8 @@
+{
+  "parent_iteration": 1,
+  "parent_proof_sha256": "d8840468e14767c8b4df1b4f743806722da89478caf63d815720f49c89a0458b",
+  "proof_sha256": "79a6457d0f3e9e0bf3df089ff55de58f6cb7768d1a91037ae754a204c7a47864",
+  "proof_changed": true,
+  "diff": "--- previous\n+++ current\n@@ -1,5 +1,4 @@\n intro A D K _ xs ys f\n-\n revert ys f\n induction xs with\n | nil =>\n@@ -10,10 +9,16 @@\n       | nil =>\n           simp [sum]\n       | cons y ys ih =>\n-          simpa [sum, ih]\n+          simp [sum, ih]\n \n-\n-    simp [sum, hzero]\n+    calc\n+      sum ([] : List A) (fun x => sum ys (f x))\n+          = (0 : K) := by\n+              simp [sum]\n+      _ = sum ys (fun _ : D => (0 : K)) := by\n+              simpa using hzero.symm\n+      _ = sum ys (fun y => sum ([] : List A) (fun x => f x y)) := by\n+              simp [sum]\n | cons x xs ih =>\n     intro ys f\n \n@@ -26,13 +31,10 @@\n     calc\n       sum (x :: xs) (fun x => sum ys (f x))\n           = sum ys (fun y => f x y) + sum xs (fun x => sum ys (f x)) := by\n-              simp [sum]\n+                simp [sum]\n       _ = sum ys (fun y => f x y) + sum ys (fun y => sum xs (fun x => f x y)) := by\n-\n-              rw [ih']\n+                rw [ih']\n       _ = sum ys (fun y => f x y + sum xs (fun x => f x y)) := by\n-\n-              simpa using (Eq.symm h_add)\n+                simpa using (Eq.symm h_add)\n       _ = sum ys (fun y => sum (x :: xs) (fun x => f x y)) := by\n-\n-              simp [sum]\n+                simp [sum]",
+  "note": "A textual change is not evidence of mathematical progress."
+}

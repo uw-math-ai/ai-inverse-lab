@@ -1,0 +1,5 @@
+Campaign iteration 14: q-finite-sum-linear; Lean=failed; calls=3; completed
+Campaign iteration 15: q-finite-sum-linear; Lean=verified; calls=3; completed
+Campaign iteration 16: q-finite-sum-swap; Lean=not_reached; calls=1; failed
+Campaign iteration 17: q-finite-sum-swap; Lean=not_reached; calls=1; failed
+Campaign iteration 18: q-finite-sum-swap; Lean=not_reached; calls=1; failed

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "target_id": "bench-product-repair",
+  "benchmark_sha256": "b6664ed91762613ddede6cc35bd054cbb390197a08a4d0681ffa24fea035fcac",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "60d3042a3eff1fd6d87634c97c592753e09b10e5a31dfff7a7a7d6df137e440d",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 2,
+      "proposal_sha256": "2f05750c9a4f95ec3abd79eb05b62cc4696de24dc7e35b4e5dcce01ecbaec257",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "gap-1",
+          "change": "Clarified the justification for applying the zero-product property. Emphasized that with the product $b(x-y)=0$, we consider both cases that arise without any additional assumptions."
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "proposal_sha256": "9a8869598d8aa7ebad6e1bd9271e0f7035b20b1ce1db8a1aefc3a0eb7ce83b4b",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "gap-1",
+          "change": "Explicitly stated that the zero-product property is valid in fields, reinforcing the argument that if $b(x-y)=0$, then either $b=0$ or $x-y=0$ must hold."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "gap-1",
+      "description": "Lacks a justification for the transition from the product $b(x-y)=0$ to the disjunction case. The zero-product property must be cautiously applied without making unwarranted assumptions about the term $b$.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": [
+        2,
+        3
+      ]
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Unsupported Lean identifiers: congr, distrib, or_cases, zero_eq. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap-1",
+      "description": "Clarification is needed regarding the justification for applying the zero-product property in the step leading to the conclusion that either $b=0$ or $x=y$.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": [
+        3
+      ]
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_2_1",
+      "description": "Unsupported Lean identifiers: zero_eq. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 2,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap-1",
+      "description": "The proof invokes the zero-product property but does not explicitly justify its application or mention the relevance of fields to the argument.",
+      "first_iteration": 3,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_3_1",
+      "description": "Unsupported Lean identifiers: zero_eq. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 3,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

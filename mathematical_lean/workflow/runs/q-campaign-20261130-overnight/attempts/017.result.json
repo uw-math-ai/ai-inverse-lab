@@ -1,0 +1,11 @@
+{
+  "status": "failed",
+  "model_calls": 1,
+  "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T225914-multi-b4df0fe824",
+  "roles": [
+    "CA"
+  ],
+  "certificate": null,
+  "verification": {},
+  "summary": "CA exceeded its output cap; partial response was preserved."
+}

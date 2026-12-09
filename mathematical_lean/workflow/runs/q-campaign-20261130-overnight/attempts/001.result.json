@@ -1,0 +1,71 @@
+{
+  "status": "completed",
+  "model_calls": 1,
+  "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T205333-multi-ca5af2acd2",
+  "roles": [
+    "CA"
+  ],
+  "certificate": {
+    "target_id": "q-kernel-diagonal",
+    "proposal": {
+      "claim": "KernelDiagonalGoal: for any size N, ordered field K, weights w, killing rates q, and vertex x, the one-step first-hit mass at x for the killed kernel equals capacity w x - q x.",
+      "assumptions": [
+        "Exactly the hypotheses in MathAILab.KernelDiagonalGoal: N : Nat, K : Type, [Lean.Grind.Field K], w : Matrix N K, q : Fin N → K, x : Fin N."
+      ],
+      "proof": "Fix N, K, w, q, and x.\n\nLet P := kernel w q. By the definition of firstHit, for any kernel P we have at time one\n$$\nfirstHit P 1 x x = P x x,\n$$\nsince 1 = 0+1 and the recurrence specifies that\n$$\nfirstHit P (0+1) x y = P x y.\n$$\n\nApplying this with P = kernel w q gives\n$$\nfirstHit (kernel w q) 1 x x = kernel w q x x.\n$$\nBy the definition of the killed kernel,\n$$\nkernel w q x x =\n  \\begin{cases}\n    capacity w x - q x & \\text{if } x = x,\\\\\n    w x x & \\text{otherwise,}\n  \\end{cases}\n$$\nand since x = x, the conditional simplifies to\n$$\nkernel w q x x = capacity w x - q x.\n$$\nCombining the two equalities, we obtain\n$$\nfirstHit (kernel w q) 1 x x = capacity w x - q x,\n$$\nas required.",
+      "milestone_attempts": [],
+      "repairs": [],
+      "remaining_gaps": [],
+      "certificate": {
+        "proof": "intro N K _ w q x\nsimp [HiddenQ.firstHit, HiddenQ.kernel]\n",
+        "steps": null,
+        "kind": "lean4",
+        "target_id": "q-kernel-diagonal"
+      },
+      "simulator_requests": []
+    },
+    "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T205333-multi-ca5af2acd2",
+    "campaign_iteration": 1
+  },
+  "verification": {
+    "engine": "lean4",
+    "status": "rejected",
+    "target": "formal_proof",
+    "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+    "independently_verified": false,
+    "certificate_valid": null,
+    "checks": [],
+    "gaps": [
+      "Unsupported Lean identifiers: _. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate."
+    ],
+    "summary": "No formal proof has been verified.",
+    "benchmark_sha256": "f444c31cd70e182466d3ab300578118817043acfecda6847432623e9a91c40ba",
+    "target_id": "q-kernel-diagonal",
+    "formal_target": "MathAILab.KernelDiagonalGoal",
+    "narrative_alignment": {
+      "claim_text_matches": false,
+      "assumptions_text_match": false,
+      "semantic_equivalence": "not_assessed",
+      "blocks_formal_check": false
+    },
+    "target_binding": "repository_owned",
+    "proof_input": {
+      "input_format": "text",
+      "changes": [],
+      "rendered_proof": "intro N K _ w q x\nsimp [HiddenQ.firstHit, HiddenQ.kernel]"
+    },
+    "repair_feedback": {
+      "category": "submission",
+      "proof_line": null,
+      "failing_step": null,
+      "enclosing_obligation": null,
+      "goal": null,
+      "local_context": "Unsupported Lean identifiers: _. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "message": "Unsupported Lean identifiers: _. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "suggested_lemmas": [],
+      "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+      "evidence": "Submission validation; Lean has not run"
+    }
+  },
+  "summary": "No formal proof has been verified."
+}

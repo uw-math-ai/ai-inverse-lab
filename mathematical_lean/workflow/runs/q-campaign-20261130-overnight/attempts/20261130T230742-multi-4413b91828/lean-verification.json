@@ -1,0 +1,51 @@
+{
+  "engine": "lean4",
+  "status": "rejected",
+  "target": "formal_proof",
+  "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+  "independently_verified": false,
+  "certificate_valid": null,
+  "checks": [],
+  "gaps": [
+    "A newly bound local name cannot introduce a new tactic. Use the documented tactic language."
+  ],
+  "summary": "No formal proof has been verified.",
+  "checked_dependencies": [
+    {
+      "target_id": "q-finite-sum-linear",
+      "theorem_name": "MathAILab.CheckedFiniteSumLinear",
+      "source_sha256": "c59b8af7a90cc46f77ae9abce535b139e6526b9d1ff016d127313effc8630057",
+      "benchmark_sha256": "2edc2a02c7f10069f3071f027600e144d9f593208c6497c0db4e2a8b3377b169"
+    }
+  ],
+  "benchmark_sha256": "76bdb1232502037bd5c49c9199ab7360421d59899be00c10671f14d5463cc934",
+  "target_id": "q-finite-sum-swap",
+  "formal_target": "MathAILab.FiniteSumSwapGoal",
+  "narrative_alignment": {
+    "claim_text_matches": false,
+    "assumptions_text_match": true,
+    "semantic_equivalence": "not_assessed",
+    "blocks_formal_check": false
+  },
+  "target_binding": "repository_owned",
+  "proof_input": {
+    "input_format": "text",
+    "changes": [
+      "comments_removed",
+      "outer_by_removed"
+    ],
+    "rendered_proof": "intro A D K _ xs ys f\n\nrevert ys f\ninduction xs with\n| nil =>\n    intro ys f\n\n    have hzero : sum ys (fun _ : D => (0 : K)) = (0 : K) := by\n\n      have hlin := MathAILab.CheckedFiniteSumLinear (A := D) (K := K)\n        ys (fun _ => (0 : K)) (fun _ => (0 : K)) (0 : K)\n      have hmul := hlin.2.1\n\n      simpa using hmul\n\n    simp [sum, hzero]\n| cons x xs ih =>\n    intro ys f\n\n    have ih' := ih ys f\n\n    have h_add :=\n      (MathAILab.CheckedFiniteSumLinear (A := D) (K := K)\n        ys (fun y => f x y) (fun y => sum xs (fun x => f x y)) (0 : K)).1\n\n    calc\n      sum (x :: xs) (fun x => sum ys (f x))\n          = sum ys (fun y => f x y) + sum xs (fun x => sum ys (f x)) := by\n              simp [sum]\n      _ = sum ys (fun y => f x y) + sum ys (fun y => sum xs (fun x => f x y)) := by\n\n              rw [ih']\n      _ = sum ys (fun y => f x y + sum xs (fun x => f x y)) := by\n\n              simpa using (Eq.symm h_add)\n      _ = sum ys (fun y => sum (x :: xs) (fun x => f x y)) := by\n\n              simp [sum]"
+  },
+  "repair_feedback": {
+    "category": "submission",
+    "proof_line": null,
+    "failing_step": null,
+    "enclosing_obligation": null,
+    "goal": null,
+    "local_context": "A newly bound local name cannot introduce a new tactic. Use the documented tactic language.",
+    "message": "A newly bound local name cannot introduce a new tactic. Use the documented tactic language.",
+    "suggested_lemmas": [],
+    "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+    "evidence": "Submission validation; Lean has not run"
+  }
+}

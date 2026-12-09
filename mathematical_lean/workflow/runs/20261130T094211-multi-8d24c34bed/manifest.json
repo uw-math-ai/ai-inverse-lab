@@ -1,0 +1,1188 @@
+{
+  "schema_version": 2,
+  "run_id": "20261130T094211-multi-8d24c34bed",
+  "created_at": "2026-11-30T09:42:11.610185+00:00",
+  "agent_evaluation_rubric": {
+    "version": "agent-iteration-v3",
+    "CA_and_Repair": {
+      "0": "No proof attempt supplied.",
+      "1": "A prose or Lean proof was attempted; correctness is not established.",
+      "2": "Independent review confirms a specific prior proof gap was repaired.",
+      "3": "Lean verifies the fixed formal target, or independent review validates a complete proof."
+    },
+    "SA": {
+      "0": "No usable critique, or all reported gaps were independently dismissed.",
+      "1": "Critique recorded; mathematical findings remain unconfirmed.",
+      "2": "A packet mismatch was correctly detected, or some findings were independently confirmed.",
+      "3": "Independent review validates all gap findings (or an empty-gap assessment), and packet checks are correct."
+    },
+    "FA": {
+      "description": "Certificate construction only. Its checked outcome does not certify the author's prose or transfer formal credit to the author."
+    },
+    "limits": "Scores are ordinal and role-specific. A Lean failure does not validate a skeptic gap. A Lean success does not establish which repair or agent caused it. Missing usage is unknown, not zero. Provider failures receive no mathematical score. Demo results measure software behavior only."
+  },
+  "mode": "multi",
+  "backend": "openrouter",
+  "model": "openai/gpt-5.1",
+  "rounds": 2,
+  "max_output_tokens": 16000,
+  "max_simulator_calls": 0,
+  "seed": 2026,
+  "benchmark_id": "q-hidden-zero-forcing-v1",
+  "pair_id": null,
+  "ca_model": "",
+  "sa_model": "",
+  "verifier_model": "openai/gpt-5.1",
+  "budget_policy": "iterations",
+  "reasoning_effort": "medium",
+  "stop_on_verified": true,
+  "pipeline": "classic",
+  "formalizer_model": "",
+  "reuse_lemmas": false,
+  "max_model_calls": 6,
+  "max_iterations": 2,
+  "benchmark": {
+    "id": "q-hidden-zero-forcing-v1",
+    "title": "Hidden-q recovery: fixed zero-forcing theorem",
+    "short_title": "Zero-forcing agent research",
+    "statement": "For a finite known symmetric admissible weighted graph over an ordered field, a supplied valid spanning zero-forcing sequence, exact positive-time first-hit data on B through 2T-1, and known q on B: prove correctness of the explicitly defined reconstruction on recovered vertices, the squared l2 midpoint error bound on unrecovered vertices, and exact full recovery when T exceeds the forcing-sequence length.",
+    "assumptions": [
+      "Exactly the graph, admissibility, zero-forcing, exact-data and horizon hypotheses of HiddenQRecoveryGoal. Do not add a full-recovery premise.",
+      "The formal statement uses arbitrary ordered fields and squared error; its real interpretation gives the Euclidean error bound. Probability masses are defined by the killed-kernel first-hit recurrence."
+    ],
+    "definitions": {
+      "kernel": "K_q(x,y)=w_xy for x!=y, K_q(x,x)=1-sum_y w_xy-q(x). Missing row mass q(x) enters an absorbing cemetery state.",
+      "observations": "Unconditional exact r(n,x,y)=P_x(tau_y=n), x,y in B, 1<=n<=2T-1. tau_y=inf{n>=1:X_n=y}; a holding step is a positive-time return. Absorption before arrival contributes to tau_y=infinity. Finite-time observations do not separately supply the infinite-time tail.",
+      "stability": {
+        "primary_data": "Exact probabilities, as in the PDF",
+        "norm": "Proposed reporting convention: Euclidean norm on the finite labelled hidden-vertex vector; theorem must state the norm explicitly",
+        "required_constants": "State graph, B, admissibility, and conditioning dependence; no universal decay rate is assumed",
+        "noise_extension": "Optional separately versioned extension with measurement error epsilon; not an assumption in the exact-data problem"
+      }
+    },
+    "source": {
+      "title": "actual.md and GraphRandomWalkWithAbsorption.pdf, Section 2"
+    },
+    "observation_data": {
+      "source": "forwardSimulation/default-run.json",
+      "sha256": "4f4b1a4c53166260e33fbc527ac036429819b14db337d33fffba117d06d8db5e",
+      "graph": {
+        "id": "paper8",
+        "name": "Eight-vertex ladder",
+        "rows": 2,
+        "columns": 4,
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ]
+        ],
+        "observed": [
+          1,
+          2,
+          3
+        ],
+        "edge_weight": 0.25,
+        "mu": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "degrees": [
+          2,
+          3,
+          3,
+          2,
+          2,
+          3,
+          3,
+          2
+        ],
+        "source": "Section 5.1 · Figure 1 · arXiv:2603.20710v1",
+        "vertices": [
+          {
+            "id": 0,
+            "row": 0,
+            "column": 0,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 2
+          },
+          {
+            "id": 1,
+            "row": 0,
+            "column": 1,
+            "observed": true,
+            "mu": 1.0,
+            "degree": 3
+          },
+          {
+            "id": 2,
+            "row": 0,
+            "column": 2,
+            "observed": true,
+            "mu": 1.0,
+            "degree": 3
+          },
+          {
+            "id": 3,
+            "row": 0,
+            "column": 3,
+            "observed": true,
+            "mu": 1.0,
+            "degree": 2
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "column": 0,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 2
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "column": 1,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 3
+          },
+          {
+            "id": 6,
+            "row": 1,
+            "column": 2,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 3
+          },
+          {
+            "id": 7,
+            "row": 1,
+            "column": 3,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 2
+          }
+        ]
+      },
+      "observed": [
+        1,
+        2,
+        3
+      ],
+      "q_observed": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      },
+      "times": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "first_passage_recurrence": [
+        [
+          [
+            0.25,
+            0.25,
+            0.0
+          ],
+          [
+            0.25,
+            0.25,
+            0.25
+          ],
+          [
+            0.0,
+            0.25,
+            0.5
+          ]
+        ],
+        [
+          [
+            0.1875,
+            0.0625,
+            0.0625
+          ],
+          [
+            0.0625,
+            0.1875,
+            0.0625
+          ],
+          [
+            0.0625,
+            0.125,
+            0.125
+          ]
+        ],
+        [
+          [
+            0.0625,
+            0.0625,
+            0.03125
+          ],
+          [
+            0.0625,
+            0.0625,
+            0.0625
+          ],
+          [
+            0.046875,
+            0.09375,
+            0.046875
+          ]
+        ],
+        [
+          [
+            0.05859375,
+            0.04296875,
+            0.0390625
+          ],
+          [
+            0.04296875,
+            0.05859375,
+            0.04296875
+          ],
+          [
+            0.05078125,
+            0.07421875,
+            0.0390625
+          ]
+        ],
+        [
+          [
+            0.044921875,
+            0.0390625,
+            0.0341796875
+          ],
+          [
+            0.0390625,
+            0.044921875,
+            0.0380859375
+          ],
+          [
+            0.048828125,
+            0.0615234375,
+            0.02734375
+          ]
+        ],
+        [
+          [
+            0.0390625,
+            0.03564453125,
+            0.03369140625
+          ],
+          [
+            0.03564453125,
+            0.0390625,
+            0.03173828125
+          ],
+          [
+            0.047607421875,
+            0.051513671875,
+            0.022216796875
+          ]
+        ],
+        [
+          [
+            0.03387451171875,
+            0.03350830078125,
+            0.031982421875
+          ],
+          [
+            0.03350830078125,
+            0.03387451171875,
+            0.02789306640625
+          ],
+          [
+            0.0458984375,
+            0.04345703125,
+            0.0177001953125
+          ]
+        ],
+        [
+          [
+            0.0298614501953125,
+            0.0315704345703125,
+            0.0308074951171875
+          ],
+          [
+            0.0315704345703125,
+            0.0298614501953125,
+            0.0246429443359375
+          ],
+          [
+            0.0440673828125,
+            0.0368194580078125,
+            0.014739990234375
+          ]
+        ],
+        [
+          [
+            0.026454925537109375,
+            0.029773712158203125,
+            0.02954864501953125
+          ],
+          [
+            0.029773712158203125,
+            0.026454925537109375,
+            0.022216796875
+          ],
+          [
+            0.042095184326171875,
+            0.0313262939453125,
+            0.012462615966796875
+          ]
+        ],
+        [
+          [
+            0.0235595703125,
+            0.02803802490234375,
+            0.028387069702148438
+          ],
+          [
+            0.02803802490234375,
+            0.0235595703125,
+            0.020262718200683594
+          ],
+          [
+            0.040045738220214844,
+            0.026762008666992188,
+            0.010793685913085938
+          ]
+        ],
+        [
+          [
+            0.021063566207885742,
+            0.02635931968688965,
+            0.027254819869995117
+          ],
+          [
+            0.02635931968688965,
+            0.021063566207885742,
+            0.01869654655456543
+          ],
+          [
+            0.037958383560180664,
+            0.022959470748901367,
+            0.009515762329101562
+          ]
+        ],
+        [
+          [
+            0.01889979839324951,
+            0.024738788604736328,
+            0.02617013454437256
+          ],
+          [
+            0.024738788604736328,
+            0.01889979839324951,
+            0.017402291297912598
+          ],
+          [
+            0.035869479179382324,
+            0.01978248357772827,
+            0.008532702922821045
+          ]
+        ],
+        [
+          [
+            0.017013370990753174,
+            0.023182004690170288,
+            0.02512490749359131
+          ],
+          [
+            0.023182004690170288,
+            0.017013370990753174,
+            0.016314342617988586
+          ],
+          [
+            0.03380690515041351,
+            0.017120108008384705,
+            0.007758468389511108
+          ]
+        ],
+        [
+          [
+            0.015360992401838303,
+            0.02169351652264595,
+            0.024120192974805832
+          ],
+          [
+            0.02169351652264595,
+            0.015360992401838303,
+            0.015379440039396286
+          ],
+          [
+            0.031792014837265015,
+            0.01488165557384491,
+            0.0071378424763679504
+          ]
+        ],
+        [
+          [
+            0.013907131738960743,
+            0.020276461727917194,
+            0.023154160007834435
+          ],
+          [
+            0.020276461727917194,
+            0.013907131738960743,
+            0.014561012387275696
+          ],
+          [
+            0.029840420931577682,
+            0.012993001379072666,
+            0.0066293952986598015
+          ]
+        ],
+        [
+          [
+            0.012622513575479388,
+            0.018932428443804383,
+            0.022225883323699236
+          ],
+          [
+            0.018932428443804383,
+            0.012622513575479388,
+            0.013831940246745944
+          ],
+          [
+            0.02796311373822391,
+            0.011393525637686253,
+            0.0062040467746555805
+          ]
+        ],
+        [
+          [
+            0.011482833651825786,
+            0.017661700258031487,
+            0.021334081597160548
+          ],
+          [
+            0.017661700258031487,
+            0.011482833651825786,
+            0.013172730279620737
+          ],
+          [
+            0.026167386153247207,
+            0.010033624828793108,
+            0.005840668687596917
+          ]
+        ]
+      ],
+      "first_passage_empirical": [
+        [
+          [
+            0.2509,
+            0.2533,
+            0.0
+          ],
+          [
+            0.2539,
+            0.2463,
+            0.2448
+          ],
+          [
+            0.0,
+            0.2501,
+            0.4969
+          ]
+        ],
+        [
+          [
+            0.1877,
+            0.0611,
+            0.0643
+          ],
+          [
+            0.0633,
+            0.1885,
+            0.0601
+          ],
+          [
+            0.0593,
+            0.1297,
+            0.1223
+          ]
+        ],
+        [
+          [
+            0.0675,
+            0.0639,
+            0.0329
+          ],
+          [
+            0.0647,
+            0.0596,
+            0.0663
+          ],
+          [
+            0.0509,
+            0.0953,
+            0.0468
+          ]
+        ],
+        [
+          [
+            0.0562,
+            0.0418,
+            0.0397
+          ],
+          [
+            0.0436,
+            0.0603,
+            0.0413
+          ],
+          [
+            0.0479,
+            0.0752,
+            0.0383
+          ]
+        ],
+        [
+          [
+            0.0423,
+            0.0382,
+            0.033
+          ],
+          [
+            0.0413,
+            0.0468,
+            0.035
+          ],
+          [
+            0.05,
+            0.061,
+            0.0281
+          ]
+        ],
+        [
+          [
+            0.0383,
+            0.0371,
+            0.0358
+          ],
+          [
+            0.0341,
+            0.0375,
+            0.0338
+          ],
+          [
+            0.0512,
+            0.0461,
+            0.0224
+          ]
+        ],
+        [
+          [
+            0.0332,
+            0.0306,
+            0.0293
+          ],
+          [
+            0.0299,
+            0.034,
+            0.0283
+          ],
+          [
+            0.0438,
+            0.0447,
+            0.017
+          ]
+        ],
+        [
+          [
+            0.0316,
+            0.0342,
+            0.0313
+          ],
+          [
+            0.0276,
+            0.0312,
+            0.0238
+          ],
+          [
+            0.0444,
+            0.037,
+            0.0158
+          ]
+        ],
+        [
+          [
+            0.028,
+            0.0276,
+            0.0296
+          ],
+          [
+            0.0292,
+            0.0257,
+            0.0211
+          ],
+          [
+            0.0447,
+            0.0325,
+            0.0117
+          ]
+        ],
+        [
+          [
+            0.0216,
+            0.0293,
+            0.0276
+          ],
+          [
+            0.0283,
+            0.0237,
+            0.0217
+          ],
+          [
+            0.0367,
+            0.0263,
+            0.0111
+          ]
+        ],
+        [
+          [
+            0.0207,
+            0.0298,
+            0.0265
+          ],
+          [
+            0.0263,
+            0.0201,
+            0.0196
+          ],
+          [
+            0.0363,
+            0.0232,
+            0.0102
+          ]
+        ],
+        [
+          [
+            0.019,
+            0.0258,
+            0.025
+          ],
+          [
+            0.0227,
+            0.0194,
+            0.0173
+          ],
+          [
+            0.0382,
+            0.0184,
+            0.0074
+          ]
+        ],
+        [
+          [
+            0.0179,
+            0.0235,
+            0.025
+          ],
+          [
+            0.0219,
+            0.018,
+            0.0176
+          ],
+          [
+            0.0376,
+            0.0156,
+            0.0078
+          ]
+        ],
+        [
+          [
+            0.0189,
+            0.0185,
+            0.0252
+          ],
+          [
+            0.0205,
+            0.0176,
+            0.016
+          ],
+          [
+            0.0282,
+            0.0151,
+            0.0073
+          ]
+        ],
+        [
+          [
+            0.0123,
+            0.02,
+            0.0216
+          ],
+          [
+            0.021,
+            0.0136,
+            0.0158
+          ],
+          [
+            0.0319,
+            0.0121,
+            0.0059
+          ]
+        ],
+        [
+          [
+            0.013,
+            0.016,
+            0.0221
+          ],
+          [
+            0.0192,
+            0.0124,
+            0.0133
+          ],
+          [
+            0.0268,
+            0.0115,
+            0.006
+          ]
+        ],
+        [
+          [
+            0.0123,
+            0.0162,
+            0.021
+          ],
+          [
+            0.0166,
+            0.0122,
+            0.0131
+          ],
+          [
+            0.026,
+            0.0095,
+            0.0054
+          ]
+        ]
+      ],
+      "trials": 10000,
+      "time_mapping": "Saved simulator T=17 means maximum step 17, corresponding to problem T=9 (2T-1=17).",
+      "evidence": "r_exact is a recurrence evaluated in floating point; empirical data are Monte Carlo estimates. Neither is a universal proof.",
+      "withheld": [
+        "hidden ground-truth q",
+        "full kernel",
+        "augmented transition matrix",
+        "killing probabilities"
+      ],
+      "scope": "This is one supplied dataset. A general theorem must state sufficient conditions on B and an explicit finite-T guarantee."
+    },
+    "milestone_ids": [
+      "q-boundary-third-moment",
+      "q-forced-moment-entry",
+      "q-forcing-horizon",
+      "q-midpoint-squared-error"
+    ],
+    "allowed_results": [
+      "Elementary finite matrix algebra, Markov property, finite path decompositions; justify applications and indexing.",
+      "Prior supplied partial milestones are components, never certification of hidden-q recovery."
+    ],
+    "research_rules": [
+      "Every critique gap must name an obligation_id, quote a disputed passage, and explain why it violates this fixed theorem.",
+      "The prior live verifier identified the midpoint squared-error bound as the next concrete obligation. Its exact target is now listed as q-midpoint-squared-error; prioritize a checkable proof of it before repeating already checked arithmetic lemmas.",
+      "The full target is executable and currently unproved. Submit a Lean certificate for this exact target when possible. Supporting component proofs do not certify it.",
+      "Advance one obligation per revision. Explain the proposed mathematical change and expected checker evidence. Restating that a gap remains is not progress.",
+      "Maintain the observed-only data interface and the positive-time return convention. Use only admissible paper8 numerical requests as scoped examples."
+    ],
+    "verification_contract": {
+      "kind": "lean4",
+      "status": "ready",
+      "target_id": "q-hidden-zero-forcing-v1",
+      "target_binding": "repository_owned",
+      "target": "MathAILab.HiddenQRecoveryGoal",
+      "specification": "import Lean\n\n/- Executable specification, not a reference proof.\nWeighted positive-time first-hit masses are defined by the finite killed-kernel\nrecurrence. The goal quantifies over ordered fields, including the real-valued\ninterpretation; it does not assume reconstruction or uniqueness in a premise. -/\nnamespace MathAILab.HiddenQ\n\nabbrev Matrix (N : Nat) (K : Type) := Fin N → Fin N → K\n\ndef sum {A K : Type} [Lean.Grind.Field K] (xs : List A) (f : A → K) : K :=\n  xs.foldr (fun x acc => f x + acc) 0\n\ndef capacity {N : Nat} {K : Type} [Lean.Grind.Field K] (w : Matrix N K) (x : Fin N) : K :=\n  1 - sum (List.finRange N) (w x)\n\ndef kernel {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (w : Matrix N K) (q : Fin N → K) : Matrix N K :=\n  fun x y => if x = y then capacity w x - q x else w x y\n\ndef firstHit {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (P : Matrix N K) : Nat → Matrix N K\n  | 0 => fun _ _ => 0\n  | n+1 => fun x y => if n = 0 then P x y else\n      sum (List.finRange N) (fun z => if z = y then 0 else P x z * firstHit P n z y)\n\ndef boundaryMoment {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (B : List (Fin N)) (data : Nat → Matrix N K) (n : Nat) : Matrix N K :=\n  fun x y => if x ∈ B ∧ y ∈ B then\n    match n with\n    | 0 => if x = y then 1 else 0\n    | k+1 => sum (List.finRange (k+1)) (fun j =>\n        data (j.val+1) x y * boundaryMoment B data (k-j.val) y y)\n    else 0\ntermination_by n\ndecreasing_by omega\n\ndef truncateData {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (B : List (Fin N)) (H : Nat) (data : Nat → Matrix N K) : Nat → Matrix N K :=\n  fun n x y => if n ≤ H ∧ x ∈ B ∧ y ∈ B then data n x y else 0\n\ndef knownRow {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (w : Matrix N K) (M : Nat → Matrix N K) (u t : Fin N) : K :=\n  if u = t then M 1 u u else w u t\n\ndef crossEntry {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (w : Matrix N K) (C : List (Fin N)) (M : Nat → Matrix N K)\n    (u v : Fin N) (n : Nat) (z : Fin N) : K :=\n  (M (n+1) u z - sum C (fun t => knownRow w M u t * M n t z)) / w u v\n\ndef extendMoments {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (w : Matrix N K) (C : List (Fin N)) (M : Nat → Matrix N K)\n    (u v : Fin N) : Nat → Matrix N K := fun n x y =>\n  if x = v then\n    if y = v then\n      (crossEntry w C M u v (n+1) u -\n        sum C (fun t => knownRow w M u t * crossEntry w C M u v n t)) / w u v\n    else crossEntry w C M u v n y\n  else if y = v then crossEntry w C M u v n x else M n x y\n\ndef propagate {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (w : Matrix N K) (C : List (Fin N)) (M : Nat → Matrix N K) :\n    List (Fin N × Fin N) → List (Fin N) × (Nat → Matrix N K)\n  | [] => (C, M)\n  | (u,v)::rest => propagate w (v::C) (extendMoments w C M u v) rest\n\ndef validForcing {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (w : Matrix N K) (C : List (Fin N)) : List (Fin N × Fin N) → Prop\n  | [] => ∀ x, x ∈ C\n  | (u,v)::rest => u ∈ C ∧ v ∉ C ∧ w u v ≠ 0 ∧\n      (∀ z, z ∉ C → z ≠ v → w u z = 0) ∧ validForcing w (v::C) rest\n\ndef recoveredState {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (w : Matrix N K) (B : List (Fin N)) (data : Nat → Matrix N K)\n    (T : Nat) (forces : List (Fin N × Fin N)) :=\n  propagate w B (boundaryMoment B (truncateData B (2*T-1) data)) (forces.take (T-1))\n\ndef estimate {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (w : Matrix N K) (B : List (Fin N)) (knownQ : Fin N → K)\n    (data : Nat → Matrix N K) (T : Nat) (forces : List (Fin N × Fin N)) : Fin N → K :=\n  let recovered := recoveredState w B data T forces\n  fun x => if x ∈ B then knownQ x else if x ∈ recovered.1 then\n    capacity w x - recovered.2 1 x x else capacity w x / 2\n\ndef squaredError {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (B : List (Fin N)) (qhat q : Fin N → K) : K :=\n  sum (List.finRange N) (fun x => if x ∈ B then 0 else (qhat x-q x)^2)\n\ndef remainingBound {N : Nat} {K : Type} [Lean.Grind.Field K]\n    (w : Matrix N K) (C : List (Fin N)) : K :=\n  sum (List.finRange N) (fun x => if x ∈ C then 0 else (capacity w x/2)^2)\n\nend MathAILab.HiddenQ\n\nnamespace MathAILab\nopen HiddenQ\n\n/-- Complete zero-forcing reconstruction target. There is deliberately no proof here. -/\ndef HiddenQRecoveryGoal : Prop :=\n  ∀ (N : Nat) (K : Type) [Lean.Grind.Field K] [LE K] [LT K]\n    [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]\n    (w : Matrix N K) (B : List (Fin N)) (q knownQ : Fin N → K)\n    (data : Nat → Matrix N K) (T : Nat) (forces : List (Fin N × Fin N)),\n    B.Nodup → B ≠ [] →\n    (∀ x, w x x = 0) → (∀ x y, w x y = w y x) →\n    (∀ x y, 0 ≤ w x y) → (∀ x, 0 ≤ capacity w x) →\n    (∀ x, 0 ≤ q x ∧ q x ≤ capacity w x) →\n    (∀ x, x ∈ B → knownQ x = q x) →\n    validForcing w B forces → 1 ≤ T →\n    (∀ n, 1 ≤ n → n ≤ 2*T-1 → ∀ x, x ∈ B → ∀ y, y ∈ B →\n      data n x y = firstHit (kernel w q) n x y) →\n    let recovered := recoveredState w B data T forces\n    let qhat := estimate w B knownQ data T forces\n    (∀ x, x ∈ recovered.1 → qhat x = q x) ∧\n    squaredError B qhat q ≤ remainingBound w recovered.1 ∧\n    (forces.length < T → ∀ x, qhat x = q x)\n\n\nend MathAILab\n",
+      "trusted_extra_identifiers": [
+        "MathAILab.HiddenQ.Matrix",
+        "MathAILab.HiddenQ.sum",
+        "MathAILab.HiddenQ.capacity",
+        "MathAILab.HiddenQ.kernel",
+        "MathAILab.HiddenQ.firstHit",
+        "MathAILab.HiddenQ.boundaryMoment",
+        "MathAILab.HiddenQ.truncateData",
+        "MathAILab.HiddenQ.knownRow",
+        "MathAILab.HiddenQ.crossEntry",
+        "MathAILab.HiddenQ.extendMoments",
+        "MathAILab.HiddenQ.propagate",
+        "MathAILab.HiddenQ.validForcing",
+        "MathAILab.HiddenQ.recoveredState",
+        "MathAILab.HiddenQ.estimate",
+        "MathAILab.HiddenQ.squaredError",
+        "MathAILab.HiddenQ.remainingBound",
+        "HiddenQ.Matrix",
+        "HiddenQ.sum",
+        "HiddenQ.capacity",
+        "HiddenQ.kernel",
+        "HiddenQ.firstHit",
+        "HiddenQ.boundaryMoment",
+        "HiddenQ.truncateData",
+        "HiddenQ.knownRow",
+        "HiddenQ.crossEntry",
+        "HiddenQ.extendMoments",
+        "HiddenQ.propagate",
+        "HiddenQ.validForcing",
+        "HiddenQ.recoveredState",
+        "HiddenQ.estimate",
+        "HiddenQ.squaredError",
+        "HiddenQ.remainingBound",
+        "Matrix",
+        "sum",
+        "capacity",
+        "kernel",
+        "firstHit",
+        "boundaryMoment",
+        "truncateData",
+        "knownRow",
+        "crossEntry",
+        "extendMoments",
+        "propagate",
+        "validForcing",
+        "recoveredState",
+        "estimate",
+        "squaredError",
+        "remainingBound",
+        "HiddenQRecoveryGoal",
+        "MathAILab.HiddenQRecoveryGoal",
+        "omega",
+        "unfold",
+        "induction",
+        "cases",
+        "subst",
+        "rename_i",
+        "Fin",
+        "List",
+        "Nat",
+        "Rat",
+        "List.mem_cons",
+        "List.mem_append",
+        "List.mem_range",
+        "List.mem_finRange",
+        "Nat.strongRecOn",
+        "Lean.Grind.OrderedRing.mul_nonneg"
+      ],
+      "trusted_extra_symbols": "∈∉⊆∪∩",
+      "lemma_catalog": [
+        {
+          "name": "Lean.Grind.OrderedRing.mul_nonneg",
+          "signature": "{a b : K} -> (0 <= a) -> (0 <= b) -> 0 <= a*b",
+          "requirements": "Ring K, LE K, LT K, IsPartialOrder K, LawfulOrderLT K, OrderedRing K; implied by the midpoint goal instances.",
+          "application": "Supply two existing proofs of nonnegativity, in factor order. Implicit a and b are inferred from those proofs.",
+          "source": "Lean 4.35.0 core: Init/Grind/Ordered/Ring.lean, theorem mul_nonneg"
+        }
+      ],
+      "proof_language": {
+        "version": 4,
+        "allowed_identifiers": [
+          "AffineGoal",
+          "And.intro",
+          "B",
+          "Eq",
+          "Eq.refl",
+          "Eq.symm",
+          "Eq.trans",
+          "False",
+          "False.elim",
+          "Fin",
+          "FullObservationGoal",
+          "HiddenQ.Matrix",
+          "HiddenQ.boundaryMoment",
+          "HiddenQ.capacity",
+          "HiddenQ.crossEntry",
+          "HiddenQ.estimate",
+          "HiddenQ.extendMoments",
+          "HiddenQ.firstHit",
+          "HiddenQ.kernel",
+          "HiddenQ.knownRow",
+          "HiddenQ.propagate",
+          "HiddenQ.recoveredState",
+          "HiddenQ.remainingBound",
+          "HiddenQ.squaredError",
+          "HiddenQ.sum",
+          "HiddenQ.truncateData",
+          "HiddenQ.validForcing",
+          "HiddenQRecoveryGoal",
+          "K",
+          "Lean.Grind.OrderedRing.mul_nonneg",
+          "List",
+          "List.mem_append",
+          "List.mem_cons",
+          "List.mem_finRange",
+          "List.mem_range",
+          "MathAILab.AffineGoal",
+          "MathAILab.FullObservationGoal",
+          "MathAILab.HiddenQ.Matrix",
+          "MathAILab.HiddenQ.boundaryMoment",
+          "MathAILab.HiddenQ.capacity",
+          "MathAILab.HiddenQ.crossEntry",
+          "MathAILab.HiddenQ.estimate",
+          "MathAILab.HiddenQ.extendMoments",
+          "MathAILab.HiddenQ.firstHit",
+          "MathAILab.HiddenQ.kernel",
+          "MathAILab.HiddenQ.knownRow",
+          "MathAILab.HiddenQ.propagate",
+          "MathAILab.HiddenQ.recoveredState",
+          "MathAILab.HiddenQ.remainingBound",
+          "MathAILab.HiddenQ.squaredError",
+          "MathAILab.HiddenQ.sum",
+          "MathAILab.HiddenQ.truncateData",
+          "MathAILab.HiddenQ.validForcing",
+          "MathAILab.HiddenQRecoveryGoal",
+          "MathAILab.RecoveryGoal",
+          "MathAILab.oneStepReturn",
+          "MathAILab.recoverPotential",
+          "Matrix",
+          "Nat",
+          "Nat.strongRecOn",
+          "Or.inl",
+          "Or.inr",
+          "Rat",
+          "RecoveryGoal",
+          "True",
+          "True.intro",
+          "V",
+          "a",
+          "all_goals",
+          "apply",
+          "assumption",
+          "at",
+          "b",
+          "boundaryMoment",
+          "by",
+          "c",
+          "calc",
+          "capacity",
+          "case",
+          "cases",
+          "change",
+          "congrArg",
+          "congrFun",
+          "constructor",
+          "crossEntry",
+          "d",
+          "data",
+          "dsimp",
+          "estimate",
+          "exact",
+          "extendMoments",
+          "first",
+          "firstHit",
+          "from",
+          "fun",
+          "funext",
+          "grind",
+          "h",
+          "h1",
+          "h2",
+          "ha",
+          "have",
+          "hc",
+          "hd",
+          "hh",
+          "hx",
+          "hxdata",
+          "hy",
+          "h₁",
+          "h₂",
+          "induction",
+          "inst",
+          "intro",
+          "intros",
+          "kernel",
+          "knownRow",
+          "let",
+          "next",
+          "observed",
+          "obtain",
+          "omega",
+          "oneStepReturn",
+          "only",
+          "propagate",
+          "q",
+          "q₁",
+          "q₂",
+          "rate",
+          "rcases",
+          "recoverPotential",
+          "recoveredState",
+          "refine",
+          "remainingBound",
+          "rename_i",
+          "rfl",
+          "rw",
+          "show",
+          "simp",
+          "simp_all",
+          "simpa",
+          "squaredError",
+          "subst",
+          "sum",
+          "this",
+          "trivial",
+          "truncateData",
+          "u",
+          "unfold",
+          "using",
+          "v",
+          "validForcing",
+          "with",
+          "x",
+          "y"
+        ],
+        "local_names": "Simple names, including trailing apostrophes, introduced by intro/intros/have/let are allowed; Lean checks binding and scope.",
+        "library": "Lean core only, not Mathlib. Do not invent field lemma names. grind is available for field and propositional reasoning.",
+        "syntax": "Lean 4 tactic body or structured steps. Keep sibling tactics at the same indentation and indent only child proofs. An optional outer by and ordinary comments are normalized and recorded before checking. simpa ... using is supported.",
+        "restrictions": "No imports, commands, strings, new axioms, proof holes, or executable metaprogramming. Comments are removed before the same closed-language gate; they cannot enable commands."
+      },
+      "instructions": "Prove HiddenQRecoveryGoal, not a component or example. A failed candidate must remain unverified. The specification is versioned and cannot be edited by agent output."
+    },
+    "milestone_catalog_version": 2,
+    "scope_contract": {
+      "version": 1,
+      "included": [
+        "zero-forcing B",
+        "exact unconditional first-hit data",
+        "explicit finite-horizon reconstruction",
+        "squared error bound"
+      ],
+      "excluded": [
+        "all non-peeling B",
+        "arbitrary observation sets without zero forcing",
+        "measurement noise",
+        "novelty claims"
+      ],
+      "rule": "Judge the candidate only under the stated sufficient hypotheses. A demand to solve an excluded extension cannot block this theorem. A defect in the actual definitions or within-scope proof is still a valid objection."
+    }
+  },
+  "benchmark_sha256": "62271456960adae0957543e538d7e498f788bc7db181e98755d9f10a2cf9cdfb",
+  "environment": {
+    "python": "3.14.3",
+    "dependencies": {
+      "langgraph": "1.2.19",
+      "langchain": "1.4.7",
+      "langchain-openai": "1.7.3",
+      "pydantic": "2.14.2",
+      "numpy": "2.5.5"
+    },
+    "lean": {
+      "engine": "lean4",
+      "required_version": "4.35.0",
+      "available": true,
+      "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+      "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+      "reason": null
+    },
+    "source_sha256": {
+      "forwardSimulation\\forward_sim\\__init__.py": "9344892799a644f360c306fbcd2621495c10f2b5f4cf87cfe16c4998f7fcc15a",
+      "forwardSimulation\\forward_sim\\engine.py": "9fba56b35bb700dc9aa1dffb0d117c69f7dff6febe5f01f8a75c075a5167ccc1",
+      "forwardSimulation\\forward_sim\\export.py": "555fc8221324b36884d7b0a11ed01ee2fc331747bb1373fc6d7ac0dc2f31e269",
+      "forwardSimulation\\forward_sim\\graphs.py": "9d546b55ddfef7214a699f146d268ccd0c7fbca9a7fd5971709266d6bc21507c",
+      "forwardSimulation\\forward_sim\\model.py": "a594ad79ab1e81dfbde30988f1ccbb3de57b8302db4c40d2bb5076aa1ac757ca",
+      "workflow\\__init__.py": "48434f2937311747546640fa693e09952b9e6f220179d8991b44d06ee843cb32",
+      "workflow\\agent_evaluation.py": "b4987e87678ea223cf0901b3c35cd817f3c5911b2c51c98cbd959fbfd0f6c373",
+      "workflow\\application_scope.py": "c2012ae50542f50cb998e807fbb6fd8b156304ffafe41f18967a8a317c4dfb59",
+      "workflow\\backends.py": "67df2e62503f6073fe3dede50a6f76f7d2f63af0c3e75ed25daa892eeebbc2c4",
+      "workflow\\benchmarks.py": "149969fb674d9ed2657d81a10144d5faccb14963c6962d2bed1b36039d55c462",
+      "workflow\\conjecture_statements.py": "d5b08b0aad76fdf541e5fcf21593bd466d8e3fb8ea2f57f042b7abad54cb9383",
+      "workflow\\credentials.py": "5aa2860e3b71ebe5cd0c8e4b33b290880f7bb34b69a740e6c11d88d58867a291",
+      "workflow\\critique.py": "f338758b19eca51fea632690042b0448476fa9278f625685fee5d6fc532d9b85",
+      "workflow\\dashboard.py": "9c84f49a491d20ec144ec07b69c6bdc17eb57ebe6df5360dc4a1f5b020d49f5e",
+      "workflow\\discovery.py": "f1924431cba4a021838da9020f7b8ed5f3c2c4df5aebc5e7044a2e47dd4104d5",
+      "workflow\\discovery_report.py": "8a2b00c382d52601ed580490b947bd42bb9300ecf3e0181e3e8d43d9e33ab800",
+      "workflow\\evaluation.py": "34734ba813a50093316260f983edd3734bfa99203760d3389bdffb9915a54a6d",
+      "workflow\\formalization.py": "d15f8b516c76b85cdf12b2186aa0dc9fa9778e8bb115f3e6e80bb6dec3590eb4",
+      "workflow\\guided.py": "5a07c8ed36cdea5a41c8c55deb5ca664d310f0a43dc4ebe47fd0bfe406a7b5d5",
+      "workflow\\incremental_proof.py": "b8cf90c31ae9e14f75504938129faaa52bd408e1f60f76c3cc48ff5c13bcd668",
+      "workflow\\lean\\MathAILab\\Proofs.lean": "82026185b994850d428cd9fcbb3a5539a0fa742ac868b7347a0e26ec933dc81c",
+      "workflow\\lean\\MathAILab\\Spec.lean": "23d5bbf1f939df40ab381164e23283b8d6c86a0788be031fd3713298b713657c",
+      "workflow\\lean_input.py": "c50257cbea3b857c563a7983af2ec1de19a9349ab872be6d0cc4b155fbcf213c",
+      "workflow\\ledger.py": "f8cb6ed9032ca6e206647a2ae0ca15419c60052979725d949e458b8644fe4301",
+      "workflow\\lemma_memory.py": "f3de103b23918f04b03c16709b46dcc151587e918528bfbd5f67b0012aa25257",
+      "workflow\\proof_diagnostics.py": "bdbd829e937612f7e9ebba982e7a879f229cd970cf3d3a59181ae0b2f177a376",
+      "workflow\\proof_language.py": "55d9db96d5279f51746cde9e45029c325e4a1911b7481706f0358db66cf38881",
+      "workflow\\q_agent_problem.py": "316dabcbbb3089ae4220c5adf97b521fc8e9d9e3652151203edfa515dd95928d",
+      "workflow\\q_assessment.py": "f93f3bdfc1b35967c9d303484bb6c3a97fa4c66b124c88d7d385ebbb959f45f6",
+      "workflow\\q_problem.json": "f1a1748ea6cf1abb4a74e02dc7e4b9eec7bcd8e5c28324f17b87419ead830800",
+      "workflow\\q_problem_v2.json": "c03f2e1b5f361f8bbf2b850de894b814e1edb6fc1c71315e8d4a37d05c74218d",
+      "workflow\\q_reconstruction.py": "97a9133be7815a284c8fa73e7593c0aaeb3b64a63524701997399acf01a99dfb",
+      "workflow\\q_recovery_validation.py": "57ca4562a53e5fbd075af2b0b6119066badcf2925bd5e60e27ecca143658cf07",
+      "workflow\\q_research.py": "351a5b1af631740de2ddf7116d0f67ed6172bdcc09cc5caebe168990cf11523f",
+      "workflow\\q_scoped.py": "f93e0367469ebb04d947c1f816a5e66206bf4348f97c9dae2eba4e27f9402f7d",
+      "workflow\\q_zero_forcing.py": "8da223fbdebd64766ce7513e659145a0c9fe622bd237a42293a5f7d41a49044b",
+      "workflow\\records.py": "3e851f35238e1e360db5ce7340165cac8a8a32bc7e359a1cf6ddf43672ae14c7",
+      "workflow\\repair_experiment.py": "38a269fbd90fbe5054050712dda92678f67d7c072e9efeaafa545d2969fc38e2",
+      "workflow\\repair_feedback.py": "97046b44005729eeb64a039849c2a75702bfea9ac1c82ad7434be3658c7a58f3",
+      "workflow\\research_suite.py": "e9190074be75f56fbb0c5b41b2b4133557d0da7cabf8a57409b0ad2f70ef98c9",
+      "workflow\\response_call.py": "7e08536baa15420bfc4a61612eea97d52938f4ef9147a80a0f13e70859f37e70",
+      "workflow\\runtime.py": "17a8d47afde3a9218b86745fa94b000f3ee4659e223cc25cda00596baad1a363",
+      "workflow\\schemas.py": "bd1726a2e61fafb7502c9ff50bafb58733bb78e0a22491b8584d45281190c990",
+      "workflow\\simulator.py": "dac1627be60a4735351381778dee832f8b637e5db6951c7643b477b478525b86",
+      "workflow\\suite_references.py": "95f53035db68c18b021fb4bf28b3a335997f525388812031231e7c64e4d48900",
+      "workflow\\verification.py": "882cce65c7c4fbea956f67a6b80a180f66806579368820966c2ad9c55619f134"
+    }
+  },
+  "budget_note": "Equal iteration limits",
+  "seed_policy": "Seed labels paired trials; it is not sent to models and does not guarantee deterministic sampling.",
+  "single_agent_policy": "Single researcher revises with Lean feedback, no separate skeptic.",
+  "demo_warning": null
+}

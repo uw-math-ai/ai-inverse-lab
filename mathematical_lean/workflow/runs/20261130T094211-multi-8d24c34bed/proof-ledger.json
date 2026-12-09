@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "target_id": "q-hidden-zero-forcing-v1",
+  "benchmark_sha256": "62271456960adae0957543e538d7e498f788bc7db181e98755d9f10a2cf9cdfb",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "0d1274b0e0a1eae6ed1e726206369ce7e860a67abce06d6873f05744e52f6a76",
+      "formal_status": "inconclusive",
+      "verification_display": {
+        "stage": "missing_certificate",
+        "label": "No checkable proof submitted",
+        "explanation": "There is no accepted formal proof body to check. Prose alone is not certified by Lean."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {
+    "q-midpoint-squared-error": {
+      "status": "formally_verified",
+      "first_iteration": 1,
+      "source_sha256": "386ecff2b5417024ce8cc3742e76a0b113281bdfb806088b52989cd4dc8800bf",
+      "proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n\nhave h1 : 0 ≤ t - a := by\n  have : a ≤ t := hat\n  grind\n\nhave h2 : 0 ≤ b - t := by\n  have : t ≤ b := htb\n  grind\n\nhave hnonneg : 0 ≤ (t - a) * (b - t) := by\n  apply Lean.Grind.OrderedRing.mul_nonneg\n  · exact h1\n  · exact h2\n\nhave hidentity : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (t - a) * (b - t) := by\n  grind\n\nhave hdiff : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n  simpa [hidentity] using hnonneg\n\nhave : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n  have : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := hdiff\n  grind\nexact this",
+      "submitted_steps": null,
+      "dependencies": [],
+      "relevance": "repository-listed supporting milestone; does not prove the main target"
+    }
+  },
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "gap_observations_to_moments_1",
+      "description": "The proposal does not prove that the constructed boundaryMoment from truncateData reproduces the true boundary moments of the first-hit process on B under the given data hypothesis.\n\nFormally, from the assumption\n$$\\forall n,\\ 1\\le n\\le 2T-1,\\ x,y\\in B:\\quad data\\ n\\ x\\ y = firstHit (kernel\\ w\\ q)\\ n\\ x\\ y,$$\none must show that for all relevant k and $x,y\\in B$,\n$$boundaryMoment\\ B\\ (truncateData\\ B\\ (2*T-1)\\ data)\\ k\\ x\\ y$$\ncoincides with the true k-th boundary moment of first-hit data defined in terms of $firstHit (kernel\\ w\\ q)$. This algebraic renewal step is not formalized or even sketched in Lean.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_forcing_invariant_1",
+      "description": "It is not shown that propagate with a valid zero-forcing sequence maintains agreement between the reconstructed moments and the true moments at each forcing step.\n\nGiven validForcing w B forces and correct boundary moments on the current colored set C, one must prove that extendMoments and propagate recover the moments involving the new vertex v exactly, so that the updated moment family still matches the true boundary moments restricted to C∪{v}. This step is central to justifying that recoveredState.2 contains true moments after every forcing move.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_reconstruction_1",
+      "description": "The link between reconstructed one-step behavior at a vertex and its killing rate q(x) is not proved. For recovered vertices x∈recovered.1, estimate sets\n$$qhat\\ x = capacity\\ w\\ x - recovered.2\\ 1\\ x\\ x.$$\nTo conclude qhat x = q x, one must show that recovered.2 1 x x equals the true kernel diagonal (or an appropriate one-step return quantity) at x, namely\n$$recovered.2\\ 1\\ x\\ x = kernel\\ w\\ q\\ x\\ x = capacity\\ w\\ x - q\\ x.$$\nThis identification is presently missing.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_finite_horizon_1",
+      "description": "Although there is a separate verified arithmetic milestone (q-forcing-horizon) ensuring that with m hidden vertices and T ≥ m+1 there are at least three moments available at each forcing step, this budget is not integrated into the main argument.\n\nHiddenQRecoveryGoal assumes only 1 ≤ T and access to data up to time 2T-1, but the proposal does not prove that this T is sufficient for the full forcing sequence used in recoveredState (whose length is forces.take (T-1)). The relationship between forces.length, the number of hidden vertices, and the needed truncation index 2T-1 is not checked inside the full theorem.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_error_bound_global_1",
+      "description": "The verified MidpointErrorGoal provides only a pointwise ordered-field inequality. The proposal does not yet complete the graph-level argument that squaredError B qhat q ≤ remainingBound w recovered.1 in HiddenQRecoveryGoal.\n\nTo use the midpoint lemma, one must show for each unrecovered vertex x (i.e. x ∉ B and x ∉ recovered.1) that:\n1. qhat x = capacity w x / 2 by the definition of estimate;\n2. q x lies in the interval [0, capacity w x] using the hypothesis 0 ≤ q x ∧ q x ≤ capacity w x;\n3. squaredError B qhat q is the sum over all x ∉ B of (qhat x - q x)^2, and remainingBound w recovered.1 is the sum over all x ∉ recovered.1 of (capacity w x / 2)^2;\n4. Recovered vertices contribute zero to both sides.\n\nNone of these identifications, nor the per-vertex application of the midpoint inequality and accumulation over x, has been formalized.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_full_recovery_clause_1",
+      "description": "The final conjunct of HiddenQRecoveryGoal states\n$$(forces.length < T → ∀ x, qhat x = q x),$$\nclaiming exact full recovery when the observation horizon T exceeds the forcing-sequence length. The current work does not prove that recovered.1 equals all vertices (or at least all non-boundary vertices) under this hypothesis, nor that estimate agrees with q on every vertex in that case.\n\nIn particular, even if reconstruction on recovered.1 were established, one still needs a separate argument that when forces.length < T, propagate has processed the entire validForcing sequence and that this sequence colors all vertices (as encoded in validForcing w B forces).",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_lean_certificate_main_1",
+      "description": "There is still no Lean proof for the main target MathAILab.HiddenQRecoveryGoal. The only verified Lean artifact is the supporting milestone MathAILab.MidpointErrorGoal. Thus, no part of the combined probabilistic, algebraic, and combinatorial reasoning for hidden-q recovery has been machine-checked at the level of the full theorem.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_1",
+      "description": "obligation_id=observations_to_moments: The renewal-based derivation that boundaryMoment from truncateData reproduces the true boundary moments of first-hit data is not proved here. This connection is essential to link the probabilistic observations to the algebraic moment system used in reconstruction.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_2",
+      "description": "obligation_id=forcing_invariant: It is not yet shown that propagate with a valid zero-forcing sequence preserves agreement with the true moments at each forcing step. Without this, we cannot guarantee correctness of recoveredState.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_3",
+      "description": "obligation_id=reconstruction: The fact that estimate recovers q exactly on all vertices in recovered.1, using recovered moments and capacity, is not proved. This requires connecting the reconstructed diagonal of the transition kernel to killing rates.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_4",
+      "description": "obligation_id=finite_horizon: The explicit bound on observation horizon T in terms of the forcing sequence length (and the number of hidden vertices) is not established in this proposal, apart from the separate index-budget milestone. A full proof must ensure sufficient moments are available at every step.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_5",
+      "description": "obligation_id=error_bound: The present proof establishes only the pointwise midpoint inequality in an ordered field. It is not yet shown that the estimator on unrecovered vertices is exactly the midpoint of the admissible interval [0,capacity w x], nor that squaredError B qhat q equals the sum of such pointwise errors and is bounded by remainingBound w recovered.1.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_6",
+      "description": "obligation_id=lean_certificate: No Lean certificate is supplied yet for the full target MathAILab.HiddenQRecoveryGoal (q-hidden-zero-forcing-v1). The current Lean proof applies only to the supporting milestone MathAILab.MidpointErrorGoal.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_7",
+      "description": "scope_extension: This proposal does not address any extensions such as non-zero-forcing observation sets, noisy data, or graphs beyond the admissible finite symmetric weighted setting; these remain outside the present scope.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-hidden-zero-forcing-v1",
+    "target_status": "open",
+    "supporting_targets": [
+      {
+        "id": "q-boundary-third-moment",
+        "status": "open"
+      },
+      {
+        "id": "q-forced-moment-entry",
+        "status": "open"
+      },
+      {
+        "id": "q-forcing-horizon",
+        "status": "open"
+      },
+      {
+        "id": "q-midpoint-squared-error",
+        "status": "verified_in_run"
+      }
+    ],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

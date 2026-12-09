@@ -1,0 +1,183 @@
+{
+  "model": "gpt-4o-mini",
+  "backend": "openai",
+  "budget_policy": "equal model calls",
+  "runs": [
+    {
+      "run_id": "20261130T003301-single-b26001a97d",
+      "benchmark": "bench-product-repair",
+      "mode": "single",
+      "summary_path": "workflow\\runs\\comparison-e3102d5c8b0b\\20261130T003301-single-b26001a97d\\summary.json",
+      "status": "completed",
+      "iterations": 6,
+      "model_calls": 6,
+      "verified": false,
+      "statuses": {
+        "rejected": 4,
+        "inconclusive": 2
+      },
+      "attempts_reaching_lean": 0,
+      "usage": {
+        "input_tokens": 22524,
+        "output_tokens": 2537,
+        "total_tokens": 25061,
+        "metadata_missing_calls": 0
+      },
+      "elapsed_seconds": 39.39702420000049,
+      "uncached_cost_estimate_usd": 0.0049008,
+      "repeated_certificates_recorded": 0,
+      "repeated_certificates_ignoring_whitespace": 0,
+      "scores_by_iteration": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "compiler_diagnostics": []
+    },
+    {
+      "run_id": "20261130T003340-multi-26bbc8729b",
+      "benchmark": "bench-product-repair",
+      "mode": "multi",
+      "summary_path": "workflow\\runs\\comparison-e3102d5c8b0b\\20261130T003340-multi-26bbc8729b\\summary.json",
+      "status": "completed",
+      "iterations": 3,
+      "model_calls": 6,
+      "verified": false,
+      "statuses": {
+        "rejected": 3
+      },
+      "attempts_reaching_lean": 0,
+      "usage": {
+        "input_tokens": 17994,
+        "output_tokens": 2211,
+        "total_tokens": 20205,
+        "metadata_missing_calls": 0
+      },
+      "elapsed_seconds": 30.402267499999653,
+      "uncached_cost_estimate_usd": 0.0040257,
+      "repeated_certificates_recorded": 0,
+      "repeated_certificates_ignoring_whitespace": 1,
+      "scores_by_iteration": [
+        1,
+        1,
+        1
+      ],
+      "compiler_diagnostics": []
+    },
+    {
+      "run_id": "20261130T003444-single-968b221cc8",
+      "benchmark": "bench-sum-counterexample",
+      "mode": "single",
+      "summary_path": "workflow\\runs\\comparison-45066205ffa7\\20261130T003444-single-968b221cc8\\summary.json",
+      "status": "completed",
+      "iterations": 6,
+      "model_calls": 6,
+      "verified": false,
+      "statuses": {
+        "rejected": 2,
+        "failed": 1,
+        "inconclusive": 3
+      },
+      "attempts_reaching_lean": 1,
+      "usage": {
+        "input_tokens": 24049,
+        "output_tokens": 1970,
+        "total_tokens": 26019,
+        "metadata_missing_calls": 0
+      },
+      "elapsed_seconds": 28.232648000000154,
+      "uncached_cost_estimate_usd": 0.00478935,
+      "repeated_certificates_recorded": 0,
+      "repeated_certificates_ignoring_whitespace": 0,
+      "scores_by_iteration": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "compiler_diagnostics": [
+        {
+          "iteration": 3,
+          "output": "{\"caption\":\"\",\"data\":\"Unknown identifier `K`\",\"endPos\":{\"column\":12,\"line\":11},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"lean.unknownIdentifier._namedError\",\"pos\":{\"column\":11,\"line\":11},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"unsolved goals\\nx : sorry\\n⊢ SumCounterexampleGoal\",\"endPos\":{\"column\":17,\"line\":11},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"Tactic.unsolvedGoals\",\"pos\":{\"column\":65,\"line\":10},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"unexpected token 'have'; expected command\",\"endPos\":{\"column\":8,\"line\":12},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":true,\"kind\":\"[anonymous]\",\"pos\":{\"column\":4,\"line\":12},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [sorryAx]\",\"endPos\":{\"column\":6,\"line\":25},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":25},\"severity\":\"information\"}\n"
+        }
+      ]
+    },
+    {
+      "run_id": "20261130T003513-multi-790086661d",
+      "benchmark": "bench-sum-counterexample",
+      "mode": "multi",
+      "summary_path": "workflow\\runs\\comparison-45066205ffa7\\20261130T003513-multi-790086661d\\summary.json",
+      "status": "completed",
+      "iterations": 3,
+      "model_calls": 6,
+      "verified": false,
+      "statuses": {
+        "rejected": 3
+      },
+      "attempts_reaching_lean": 0,
+      "usage": {
+        "input_tokens": 17011,
+        "output_tokens": 1918,
+        "total_tokens": 18929,
+        "metadata_missing_calls": 0
+      },
+      "elapsed_seconds": 26.134563900000103,
+      "uncached_cost_estimate_usd": 0.00370245,
+      "repeated_certificates_recorded": 0,
+      "repeated_certificates_ignoring_whitespace": 0,
+      "scores_by_iteration": [
+        1,
+        1,
+        1
+      ],
+      "compiler_diagnostics": []
+    }
+  ],
+  "role_totals": {
+    "CA": {
+      "calls": 4,
+      "input_tokens": 8166,
+      "output_tokens": 1721,
+      "scores": {
+        "1": 4
+      }
+    },
+    "Repair": {
+      "calls": 14,
+      "input_tokens": 58631,
+      "output_tokens": 5534,
+      "scores": {
+        "1": 11,
+        "0": 3
+      }
+    },
+    "SA": {
+      "calls": 6,
+      "input_tokens": 14781,
+      "output_tokens": 1381,
+      "scores": {
+        "1": 6
+      }
+    }
+  },
+  "status_counts": {
+    "rejected": 12,
+    "inconclusive": 5,
+    "failed": 1
+  },
+  "total_iterations": 18,
+  "total_model_calls": 24,
+  "total_input_tokens": 81578,
+  "total_output_tokens": 8636,
+  "uncached_cost_estimate_usd": 0.0174183,
+  "analyst_witness_check": {
+    "status": "verified",
+    "path": "workflow\\runs\\live-pilot-analysis-20261129\\witness-check.json",
+    "attribution": "Analyst-written formalization, not a model-run success"
+  }
+}

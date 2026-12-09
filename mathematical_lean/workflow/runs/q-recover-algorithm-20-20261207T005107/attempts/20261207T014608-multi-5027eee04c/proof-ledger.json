@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "target_id": "q-algorithm-error-sum",
+  "benchmark_sha256": "2ef242799c257ef4aaa13550617c5d2e95e43ceafdb36de0ccb3d00184a37831",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "9031e099d77d4266fdcd4aa0099f8eceaf4fddf16a679e9db3c5c3e59d956b83",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "middle_case_on_C",
+          "change": "In the case x ∉ B and x ∈ C, the earlier proof left the inequality (q x - q x)^2 ≤ 0 unsolved after simplification. The repair explicitly shows that the local summand on the left equals (q x - q x)^2, proves (q x - q x)^2 = 0 by field reasoning using grind, rewrites the left-hand side to 0, and similarly rewrites the right-hand side (since x ∈ C) to 0, reducing the goal to 0 ≤ 0, which grind closes."
+        },
+        {
+          "gap_id": "midpoint_simplification",
+          "change": "The use of midpoint_error is kept but clarified: we instantiate it at a = 0, b = capacity w x, t = q x, then use simpa to rewrite (0 + b)/2 and (b - 0)/2 to b/2. This yields a clean inequality centered at capacity w x / 2. We then use grind to show symmetry of squares (q - c/2)^2 = (c/2 - q)^2 and substitute qhat x = capacity w x / 2 to obtain the desired pointwise bound in the x ∉ C branch."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "middle_case_on_C",
+      "description": "In the pointwise inequality `hpointwise`, the branch with `hxB : ¬ x ∈ B` and `hxC : x ∈ C` is not fully discharged. After simplifying the `if`-expressions and using `hqhat_onC`, the desired inequality becomes `(q x - q x) ^ 2 ≤ 0` (or equivalently `(q x - q x) ^ 2 = 0` followed by `0 ≤ 0`). The current proof attempts to close this with `grind`, but Lean reports an unsolved goal at exactly this square expression.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "midpoint_simplification",
+      "description": "Earlier versions encountered a type mismatch when trying to obtain `(q x - capacity w x / 2)^2 ≤ (capacity w x / 2)^2` from `midpoint_error` with `a = 0`, due to `hmid` having `(q x - (0 + capacity w x) / 2)^2 ≤ ((capacity w x - 0) / 2)^2`. The latest repair uses `simpa using hmid`, relying on `simp` rewriting `0 + b` and `b - 0` to `b`. While this likely works, it is a delicate algebraic step that previously failed and should be checked carefully.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-algorithm-error-sum",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

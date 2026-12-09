@@ -1,0 +1,40 @@
+{
+  "engine": "lean4",
+  "status": "rejected",
+  "target": "formal_proof",
+  "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+  "independently_verified": false,
+  "certificate_valid": null,
+  "checks": [],
+  "gaps": [
+    "Unsupported Lean identifiers: _. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate."
+  ],
+  "summary": "No formal proof has been verified.",
+  "benchmark_sha256": "f444c31cd70e182466d3ab300578118817043acfecda6847432623e9a91c40ba",
+  "target_id": "q-kernel-diagonal",
+  "formal_target": "MathAILab.KernelDiagonalGoal",
+  "narrative_alignment": {
+    "claim_text_matches": false,
+    "assumptions_text_match": false,
+    "semantic_equivalence": "not_assessed",
+    "blocks_formal_check": false
+  },
+  "target_binding": "repository_owned",
+  "proof_input": {
+    "input_format": "text",
+    "changes": [],
+    "rendered_proof": "intro N K _ w q x\nsimp [HiddenQ.firstHit, HiddenQ.kernel]"
+  },
+  "repair_feedback": {
+    "category": "submission",
+    "proof_line": null,
+    "failing_step": null,
+    "enclosing_obligation": null,
+    "goal": null,
+    "local_context": "Unsupported Lean identifiers: _. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+    "message": "Unsupported Lean identifiers: _. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+    "suggested_lemmas": [],
+    "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+    "evidence": "Submission validation; Lean has not run"
+  }
+}

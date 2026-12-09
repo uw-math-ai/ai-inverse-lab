@@ -1,0 +1,81 @@
+{
+  "id": "hidden-q-reference-v2",
+  "version": 2,
+  "supersedes": "hidden-q-reference-v1",
+  "status": "frozen_reference_not_executable",
+  "title": "Hidden potential reconstruction and finite observation error",
+  "source": {
+    "file": "GraphRandomWalkWithAbsorption.pdf",
+    "section": "2",
+    "page": 4
+  },
+  "known": [
+    "A finite connected labelled undirected simple graph (X,E) with symmetric weights w, positive exactly on edges",
+    "Vertex masses mu_x=1 and time step h=1",
+    "A nonempty proper observed set B, whose sufficient geometric conditions remain to be established",
+    "The values q restricted to B",
+    "An integer T>=1, with Z_(2T)={0,...,2T-1}"
+  ],
+  "unknown": "q restricted to X minus B, with 0<=q(x)<=1-sum_y w_xy at every vertex. Assume sum_y w_xy<=1.",
+  "kernel": "K_q(x,y)=w_xy for x!=y, K_q(x,x)=1-sum_y w_xy-q(x). Missing row mass q(x) enters an absorbing cemetery state.",
+  "observations": "Unconditional exact r(n,x,y)=P_x(tau_y=n), x,y in B, 1<=n<=2T-1. tau_y=inf{n>=1:X_n=y}; a holding step is a positive-time return. Absorption before arrival contributes to tau_y=infinity. Finite-time observations do not separately supply the infinite-time tail.",
+  "question": "Under explicitly stated conditions on the graph and B, construct an algorithm to recover q on hidden vertices from the supplied finite data. Specify when exact finite-horizon recovery is possible; otherwise establish an explicit bound on reconstruction error as T grows, or a checked obstruction.",
+  "success": [
+    "A constructive recovery procedure with a proof under explicit sufficient hypotheses",
+    "A quantified finite-horizon error statement, or a proof that the requested guarantee cannot hold under the stated assumptions",
+    "A reviewed connection between the formal statements and the supplied absorption model"
+  ],
+  "stability": {
+    "primary_data": "Exact probabilities, as in the PDF",
+    "norm": "Proposed reporting convention: Euclidean norm on the finite labelled hidden-vertex vector; theorem must state the norm explicitly",
+    "required_constants": "State graph, B, admissibility, and conditioning dependence; no universal decay rate is assumed",
+    "noise_extension": "Optional separately versioned extension with measurement error epsilon; not an assumption in the exact-data problem"
+  },
+  "obligations": [
+    {
+      "id": "killed-walk",
+      "depends_on": [],
+      "status": "open",
+      "goal": "Connect the substochastic kernel and unconditional path probabilities"
+    },
+    {
+      "id": "renewal",
+      "depends_on": [
+        "killed-walk"
+      ],
+      "status": "open",
+      "goal": "Relate first-passage observations and occupancy data with correct positive-return convention"
+    },
+    {
+      "id": "identifiability",
+      "depends_on": [
+        "renewal"
+      ],
+      "status": "open",
+      "goal": "Establish sufficient conditions or admissible counterexamples for hidden potentials"
+    },
+    {
+      "id": "reconstruction",
+      "depends_on": [
+        "identifiability"
+      ],
+      "status": "open",
+      "goal": "Construct and justify a recovery algorithm"
+    },
+    {
+      "id": "finite-horizon-error",
+      "depends_on": [
+        "reconstruction"
+      ],
+      "status": "open",
+      "goal": "Prove an explicit error guarantee in T with stated constants or establish an obstruction"
+    }
+  ],
+  "excluded": [
+    "Unknown graph, masses, or weights",
+    "Conditional-on-survival data substituted for unconditional probabilities",
+    "Automatic transfer from algebra benchmark scores to hidden-q success"
+  ],
+  "formalization": "These graph obligations are not yet formalized. The diagonal identity only recovers already supplied q on B.",
+  "change_policy": "Version 1 remains archived. New mathematical assumptions require another explicit contract version. No benchmark campaign executes this reference."
+}

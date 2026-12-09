@@ -1,0 +1,45 @@
+Campaign iteration 4: q-algorithm-moments; Lean=not_reached; calls=1; failed
+Campaign iteration 5: q-algorithm-moments; Lean=rejected; calls=1; completed
+Campaign iteration 6: q-algorithm-moments; Lean=rejected; calls=1; completed
+Campaign iteration 7: q-algorithm-error-sum; Lean=failed; calls=3; completed
+Campaign iteration 8: q-algorithm-error-sum; Lean=failed; calls=3; completed
+{
+  "status": "stopped",
+  "stop_reason": "campaign_deadline_reached",
+  "iterations_reserved": 9,
+  "max_iterations": 20,
+  "model_calls_reported": 11,
+  "model_calls_charged": 20,
+  "verified_targets": [
+    "q-algorithm-error-sum"
+  ]
+}
+Report: C:\Users\kevin\Documents\MathAILab\mathematical_lean\workflow\runs\q-recover-algorithm-20-20261207T005107\report.md
+Campaign iteration 10: q-algorithm-moments; Lean=failed; calls=3; completed
+Campaign iteration 11: q-algorithm-moments; Lean=verified; calls=3; completed
+Campaign iteration 12: q-algorithm-reconstruction; Lean=verified; calls=3; completed
+Campaign iteration 13: q-algorithm-error; Lean=verified; calls=2; failed
+Campaign iteration 14: q-algorithm-full; Lean=failed; calls=1; completed
+Campaign iteration 15: q-algorithm-full; Lean=failed; calls=1; completed
+Campaign iteration 16: q-algorithm-full; Lean=failed; calls=1; completed
+Campaign iteration 17: q-algorithm-full; Lean=failed; calls=1; completed
+Campaign iteration 18: q-algorithm-full; Lean=verified; calls=3; completed
+Campaign iteration 19: q-algorithm-main; Lean=failed; calls=3; completed
+Campaign iteration 20: q-algorithm-main; Lean=verified; calls=3; completed
+{
+  "status": "succeeded",
+  "stop_reason": "main_theorem_lean_verified",
+  "iterations_reserved": 20,
+  "max_iterations": 20,
+  "model_calls_reported": 35,
+  "model_calls_charged": 44,
+  "verified_targets": [
+    "q-algorithm-moments",
+    "q-algorithm-reconstruction",
+    "q-algorithm-error-sum",
+    "q-algorithm-error",
+    "q-algorithm-full",
+    "q-algorithm-main"
+  ]
+}
+Report: C:\Users\kevin\Documents\MathAILab\mathematical_lean\workflow\runs\q-recover-algorithm-20-20261207T005107\report.md

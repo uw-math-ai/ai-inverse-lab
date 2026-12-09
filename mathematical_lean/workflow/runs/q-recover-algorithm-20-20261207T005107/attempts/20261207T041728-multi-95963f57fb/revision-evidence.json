@@ -1,0 +1,8 @@
+{
+  "parent_iteration": 17,
+  "parent_proof_sha256": "704118723ba12eb3547d20989fe63e7980ea427bc77487f590884a94a81da96c",
+  "proof_sha256": "a040769792b505d5f49ab2284f3dd3f096ac96b092cb38ebb15551cd9b1fb446",
+  "proof_changed": true,
+  "diff": "--- previous\n+++ current\n@@ -1,12 +1,8 @@\n-intro N K _ w q knownQ B data T forces hBnodup hsym hvalid hT hknownQ hdata hforces\n-\n-  have hrec :=\n-    MathAILab.AgentRecoveredReconstruction\n-      N K w q knownQ B data T forces hBnodup hsym hvalid hT hknownQ hdata\n-\n-  have hcov :=\n-    MathAILab.HiddenQProof.recovered_coverage\n-      w B data T forces hvalid hforces\n-  intro x\n-  have hx : x ∈ (recoveredState w B data T forces).1 := hcov x\n-  exact hrec x hx\n+intro N K _inst w q knownQ B data T forces hBnodup hsym hvalid hT hknownQ hdata hforces x\n+have hRR :=\n+  MathAILab.AgentRecoveredReconstruction\n+    N K w q knownQ B data T forces hBnodup hsym hvalid hT hknownQ hdata\n+have hx : x ∈ (recoveredState w B data T forces).1 :=\n+  MathAILab.HiddenQProof.recovered_coverage\n+    w B data T forces hvalid hforces x\n+exact hRR x hx",
+  "note": "A textual change is not evidence of mathematical progress."
+}

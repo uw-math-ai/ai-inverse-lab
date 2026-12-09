@@ -1,0 +1,8 @@
+{
+  "parent_iteration": 6,
+  "parent_proof_sha256": "ffa45fd6af4cc95f872e349bbbb396dd77743efa9336b4985ac894fa40af9cca",
+  "proof_sha256": "15c30b310032b87501a195b6e8d11820412aa0aac3a90285e33a34a8ffcb9ae6",
+  "proof_changed": true,
+  "diff": "--- previous\n+++ current\n@@ -16,14 +16,18 @@\n have hboundary :\n     MomentInvariant (kernel w q) B M0 (2*T-1) := by\n   dsimp [M0]\n-  refine MathAILab.HiddenQProof.boundary_renewal (kernel w q) B data (2*T-1) ?_\n+\n+  apply MathAILab.HiddenQProof.boundary_renewal\n+    N K instK (kernel w q) B data (2*T-1)\n   intro n hn1 hnH x hx y hy\n   exact hdata n hn1 hnH x hx y hy\n \n have hprefix : ForcingPrefix w B forcesTake := by\n   dsimp [forcesTake]\n-  simpa using\n-    (MathAILab.HiddenQProof.forcing_prefix w B forces (T-1) hvalid)\n+  have h' :=\n+    MathAILab.HiddenQProof.forcing_prefix\n+      N K instK w B forces (T-1) hvalid\n+  simpa using h'\n \n have hbudget :=\n   MathAILab.HiddenQProof.horizon_budget (Fin N × Fin N) forces T hT\n@@ -31,15 +35,18 @@\n \n   have hb1 : 2 * forcesTake.length + 1 ≤ 2*T - 1 := by\n     simpa [forcesTake] using hbudget.1\n-  omega\n+  have h0 : 2 * forcesTake.length ≤ 2 * forcesTake.length + 1 := by\n+    omega\n+  exact Nat.le_trans h0 hb1\n have hHpos :\n     1 ≤ 2*T - 1 - 2 * (forces.take (T-1)).length := by\n   simpa [forcesTake] using hbudget.2\n \n-have hprop :=\n+have hprop_goal :=\n   MathAILab.HiddenQProof.propagation_invariant_of_step\n     MathAILab.HiddenQProof.single_forcing_step\n-    N K instK w q B M0 (2*T-1) forcesTake\n+have hprop :=\n+  hprop_goal N K instK w q B M0 (2*T-1) forcesTake\n     hBnodup hsym hprefix hHle hboundary\n \n have hMI_prop :",
+  "note": "A textual change is not evidence of mathematical progress."
+}

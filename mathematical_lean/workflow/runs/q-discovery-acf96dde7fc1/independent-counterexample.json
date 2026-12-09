@@ -1,0 +1,56 @@
+{
+  "case": {
+    "purpose": "Independent audit: separator symmetry obstruction",
+    "vertices": 3,
+    "edges": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "edge_weight": "1/4",
+    "observed": [
+      0
+    ],
+    "q": [
+      "0",
+      "1/4",
+      "1/2"
+    ],
+    "q_other": [
+      "0",
+      "1/2",
+      "1/4"
+    ],
+    "horizon": 5
+  },
+  "arithmetic": "exact rational",
+  "equal_through_horizon": true,
+  "potentials_distinct": true,
+  "first_difference": null,
+  "renewal_checked_on_case": true,
+  "first_passage_q": {
+    "0,0": [
+      "1/2",
+      "1/8",
+      "3/64",
+      "5/256",
+      "9/1024"
+    ]
+  },
+  "boundary_moments_q": {
+    "0,0": [
+      "1",
+      "1/2",
+      "3/8",
+      "19/64",
+      "61/256",
+      "197/1024"
+    ]
+  },
+  "limits": "Finite rational case only; equality does not prove all-time indistinguishability. Tests may have horizons outside a candidate theorem; check its hypotheses."
+}

@@ -1,0 +1,42 @@
+{
+  "case": {
+    "purpose": "Counterexample to final T>=diameter claim",
+    "vertices": 2,
+    "edges": [
+      [
+        0,
+        1
+      ]
+    ],
+    "edge_weight": "1/4",
+    "observed": [
+      0
+    ],
+    "q": [
+      "1/4",
+      "1/4"
+    ],
+    "q_other": [
+      "1/4",
+      "1/2"
+    ],
+    "horizon": 1
+  },
+  "arithmetic": "exact rational",
+  "equal_through_horizon": true,
+  "potentials_distinct": true,
+  "first_difference": null,
+  "renewal_checked_on_case": true,
+  "first_passage_q": {
+    "0,0": [
+      "1/2"
+    ]
+  },
+  "boundary_moments_q": {
+    "0,0": [
+      "1",
+      "1/2"
+    ]
+  },
+  "limits": "Finite rational case only; equality does not prove all-time indistinguishability. Tests may have horizons outside a candidate theorem; check its hypotheses."
+}

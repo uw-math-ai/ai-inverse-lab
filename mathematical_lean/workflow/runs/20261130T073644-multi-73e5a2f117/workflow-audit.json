@@ -1,0 +1,27 @@
+{
+  "completed_iterations": 29,
+  "consumed_iteration_slots": 30,
+  "interrupted_iteration": 8,
+  "model_requests": 88,
+  "completed_role_responses": {
+    "CA": 1,
+    "SA": 29,
+    "VA": 29,
+    "Repair": 28
+  },
+  "simulator_statuses": {
+    "completed": 37
+  },
+  "lean_component_compilations": 49,
+  "lean_component_statuses": {
+    "failed": 6,
+    "verified": 43,
+    "rejected": 3
+  },
+  "verified_components": {
+    "q-boundary-third-moment": 12,
+    "q-forced-moment-entry": 14,
+    "q-forcing-horizon": 18
+  },
+  "full_theorem_verified": false
+}

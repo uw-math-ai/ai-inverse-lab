@@ -1,0 +1,16 @@
+{
+  "source_sha256": "e8921de34a2c495d461efff3df239b819a0395395d316c18ffe4e9b97afc316e",
+  "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "compiler": {
+    "return_code": 0,
+    "timed_out": false,
+    "output_truncated": false,
+    "output": "{\"caption\":\"\",\"data\":\"`simp` already closes the goal\\n\\nHint: Use `simp` instead of `simpa`:\\n  [apply] simp [estimate, hB, hQ]\\n\\nNote: This linter can be disabled with `set_option linter.unnecessarySimpa false`\",\"endPos\":{\"column\":28,\"line\":1159},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"linter.unnecessarySimpa\",\"pos\":{\"column\":4,\"line\":1159},\"severity\":\"warning\"}\n{\"caption\":\"\",\"data\":\"`simp` already closes the goal\\n\\nHint: Use `simp` instead of `simpa`:\\n  [apply] simp [hf, hg]\\n\\nNote: This linter can be disabled with `set_option linter.unnecessarySimpa false`\",\"endPos\":{\"column\":29,\"line\":1193},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"linter.unnecessarySimpa\",\"pos\":{\"column\":6,\"line\":1193},\"severity\":\"warning\"}\n{\"caption\":\"\",\"data\":\"`simp` already closes the goal\\n\\nHint: Use `simp` instead of `simpa`:\\n  [apply] simp [hf_sq, hzsq]\\n\\nNote: This linter can be disabled with `set_option linter.unnecessarySimpa false`\",\"endPos\":{\"column\":29,\"line\":1204},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"linter.unnecessarySimpa\",\"pos\":{\"column\":10,\"line\":1204},\"severity\":\"warning\"}\n{\"caption\":\"\",\"data\":\"`simp` already closes the goal\\n\\nHint: Use `simp` instead of `simpa`:\\n  [apply] simp [hf, hg]\\n\\nNote: This linter can be disabled with `set_option linter.unnecessarySimpa false`\",\"endPos\":{\"column\":31,\"line\":1209},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"linter.unnecessarySimpa\",\"pos\":{\"column\":8,\"line\":1209},\"severity\":\"warning\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":1360},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":1360},\"severity\":\"information\"}\n",
+    "elapsed_seconds": 11.0467
+  },
+  "verified": true
+}

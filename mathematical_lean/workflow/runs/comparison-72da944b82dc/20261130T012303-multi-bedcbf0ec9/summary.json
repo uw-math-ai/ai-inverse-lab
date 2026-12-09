@@ -1,0 +1,148 @@
+{
+  "schema_version": 2,
+  "run_id": "20261130T012303-multi-bedcbf0ec9",
+  "mode": "multi",
+  "backend": "openai",
+  "model": "gpt-4o-mini",
+  "pair_id": "comparison-72da944b82dc-trial-1",
+  "role_models": {
+    "CA": "gpt-4o-mini",
+    "SA": "gpt-4o-mini",
+    "VA": "gpt-4o-mini",
+    "FA": "gpt-4o-mini"
+  },
+  "pipeline": "guided",
+  "reuse_lemmas": false,
+  "verifier_enabled": false,
+  "budget_policy": "calls",
+  "rounds": 2,
+  "reasoning_effort": "",
+  "stop_on_verified": true,
+  "max_iterations": 4,
+  "has_verified_proof": false,
+  "verified_iteration": null,
+  "seed": 2026,
+  "max_model_calls": 4,
+  "max_output_tokens": 4096,
+  "max_simulator_calls": 0,
+  "benchmark_id": "bench-sum-counterexample",
+  "benchmark_sha256": "0948a0ca83064fd8803d8088784cb30e15195d2e1a8a7436acc3c1ef691b20f2",
+  "status": "failed",
+  "stop_reason": "stage_error",
+  "error": {
+    "type": "LengthFinishReasonError",
+    "message": "Could not parse response content as the length limit was reached - CompletionUsage(completion_tokens=4096, prompt_tokens=2080, total_tokens=6176, completion_tokens_details=CompletionTokensDetails(accepted_prediction_tokens=0, audio_tokens=0, reasoning_tokens=0, rejected_prediction_tokens=0, text_tokens=None), prompt_tokens_details=PromptTokensDetails(audio_tokens=0, cache_write_tokens=None, cached_tokens=2048, image_tokens=None, text_tokens=None))"
+  },
+  "records": [],
+  "proof_ledger": null,
+  "trajectory": {
+    "first_verified_iteration": null,
+    "time_to_first_verified_seconds": null,
+    "calls_to_first_verified": null,
+    "verified_milestones": 0,
+    "repeated_proposals": 0,
+    "confirmed_repairs": 0,
+    "attempts_reaching_lean": 0,
+    "repeated_certificates": 0,
+    "history": []
+  },
+  "model_calls": 1,
+  "simulator_calls": 0,
+  "agent_evaluations": [
+    {
+      "schema_version": 1,
+      "rubric_version": "agent-iteration-v3",
+      "run_id": "20261130T012303-multi-bedcbf0ec9",
+      "iteration": 1,
+      "role": "CA",
+      "call_id": 1,
+      "call_status": "provider_error",
+      "input": [
+        {
+          "role": "system",
+          "content": "You are working on a proof-blind mathematical benchmark. Use only the supplied statement, definitions, assumptions and allowed prior results. You have no retrieval or filesystem access. Do not cite or reproduce a remembered published proof; disclose recognition in remaining_gaps (Proposal) or assessment (Critique). Keep the original target and all its assumptions explicit. The server owns the formal goal and hypotheses. Prose wording is reviewed separately; harmless paraphrasing does not block Lean. Never replace the target_id. A numerical example cannot prove a universal identity. A uniform construction in an arbitrary field CAN prove a universally quantified existence statement, including in positive characteristic. Return the required structured schema. Write proof as readable mathematical prose with short paragraphs and equations delimited by $...$ or $$...$$. Do not put Lean tactics, JSON, or raw code in the prose proof field. Put executable Lean ONLY in certificate.proof. Critiques and advice must also use readable prose and explicit math delimiters. In a Proposal, use an empty proof when no proof is available. Never certify your own proof. Simulator requests are optional bounded numerical probes on path3, paper8 or paper9; use a fixed h for comparing nonnegative killing potentials. The simulator uses first positive-time passage/return observations, which differ from occupancy probabilities. The primary path is Lean formal verification. Simulator probes are disabled by default and never certify a proof. In a Proposal, null certificate and empty repair lists are valid. Empty simulator_requests are valid for either schema. For Lean-ready benchmarks submit certificate.kind=lean4, the exact target_id, and a proof body within the supplied proof-language contract. The server fixes the theorem and audits its axioms. No sorry, admit, new axioms, imports or executable metaprogramming. Optional milestone_attempts may prove only listed public milestone IDs. All other subclaims remain unverified. Read verification_contract.proof_language before writing Lean. Only Lean core is installed; do not use remembered Mathlib lemma names. Local names may be introduced normally. A preflight rejection means Lean did not run; remove unsupported constructs, do not repeat them. Use compiler diagnostics to repair proofs. For formalization_pending targets use certificate=null. Critiques are unconfirmed hypotheses. Preserve valid constructions until an objection is checked. A formalizer changes only the certificate, never the target or author prose.\n\nPropose a mathematical argument. A uniform choice of witnesses may prove existence in every field. Keep unproved steps explicit. A separate formalizer can translate the argument to Lean."
+        },
+        {
+          "role": "user",
+          "content": "{\"benchmark\": {\"id\": \"bench-sum-counterexample\", \"title\": \"Refute recovery from one sum\", \"short_title\": \"Refute recovery from one sum\", \"suite_id\": \"research-trajectories-v1\", \"family\": \"counterexample\", \"split\": \"development\", \"statement\": \"Refute injectivity of observing only x+y: over any field K construct x,y,u,v with x+y=u+v and x≠u.\", \"assumptions\": [\"K is an arbitrary field satisfying Lean.Grind.Field.\", \"Use exactly the quantified hypotheses in the fixed Lean target; do not add hypotheses.\"], \"definitions\": {\"domain\": \"Exact scalar field arithmetic; no floating-point evidence.\"}, \"allowed_results\": [\"Field identities and propositional reasoning from the pinned Lean core library.\"], \"visibility\": {\"reference_proofs\": \"withheld\", \"published_proofs\": \"withheld\", \"agent_retrieval_tools\": false, \"agent_filesystem_tools\": false, \"same_packet_in_both_arms\": true, \"limitation\": \"Small development/calibration suite, not a held-out research leaderboard. Related affine tasks share a family and are not independent samples.\"}, \"review\": {\"specification\": \"implementation_review\", \"reference\": \"Lean reference check required before suite campaigns\", \"independent_human_review\": \"pending\"}, \"source\": {\"title\": \"Local mathematical-agent calibration tasks\", \"version\": \"1\"}, \"scope_notes\": [\"These tasks calibrate proof development; none solves hidden-q recovery.\", \"Correctness of critique diagnoses still requires independent review. No automatic credit for verbosity or claimed repairs.\"], \"milestone_ids\": [], \"verification_contract\": {\"target_binding\": \"repository_owned\", \"proof_language\": {\"version\": 3, \"allowed_identifiers\": [\"AffineGoal\", \"And.intro\", \"B\", \"Eq\", \"Eq.refl\", \"Eq.symm\", \"Eq.trans\", \"False\", \"False.elim\", \"FullObservationGoal\", \"K\", \"MathAILab.AffineGoal\", \"MathAILab.FullObservationGoal\", \"MathAILab.RecoveryGoal\", \"MathAILab.oneStepReturn\", \"MathAILab.recoverPotential\", \"Or.inl\", \"Or.inr\", \"RecoveryGoal\", \"True\", \"True.intro\", \"V\", \"a\", \"all_goals\", \"apply\", \"assumption\", \"at\", \"b\", \"by\", \"c\", \"calc\", \"case\", \"change\", \"congrArg\", \"congrFun\", \"constructor\", \"d\", \"data\", \"dsimp\", \"exact\", \"first\", \"from\", \"fun\", \"funext\", \"grind\", \"h\", \"h1\", \"h2\", \"ha\", \"have\", \"hc\", \"hd\", \"hh\", \"hx\", \"hxdata\", \"hy\", \"h₁\", \"h₂\", \"inst\", \"intro\", \"intros\", \"let\", \"next\", \"observed\", \"obtain\", \"oneStepReturn\", \"only\", \"q\", \"q₁\", \"q₂\", \"rate\", \"rcases\", \"recoverPotential\", \"refine\", \"rfl\", \"rw\", \"show\", \"simp\", \"simp_all\", \"simpa\", \"this\", \"trivial\", \"u\", \"v\", \"with\", \"x\", \"y\"], \"local_names\": \"Simple names introduced by intro/intros/have/let are allowed; Lean checks binding and scope.\", \"library\": \"Lean core only, not Mathlib. Do not invent field lemma names. grind is available for field and propositional reasoning.\", \"syntax\": \"Lean 4 tactic body only. Use have name : proposition := by followed by an indented proof. Lean 3 brace-style proofs are not supported. Put explanation in the prose proof field, never here.\", \"restrictions\": \"No imports, commands, comments, strings, new axioms, proof holes, or executable metaprogramming.\"}, \"kind\": \"lean4\", \"status\": \"ready\", \"target_id\": \"bench-sum-counterexample\", \"target\": \"MathAILab.SumCounterexampleGoal\", \"toolchain\": \"leanprover/lean4:v4.35.0\", \"specification\": \"import Lean\\nnamespace MathAILab\\ndef SumCounterexampleGoal : Prop :=\\n  ∀ (K : Type) [Lean.Grind.Field K], ∃ x y u v : K, x+y=u+v ∧ x≠u\\nend MathAILab\\n\", \"instructions\": \"Submit only a tactic body. Use intro, have, exact, apply, constructor, refine, by, simp only, rw, calc, grind. Local names: K inst a b c d x y u v ha hc hd h1 h2 hx hy. No imports, axioms, sorry, comments or metaprogramming. Optional milestone_attempts may prove only the public milestone_ids; these are recorded separately and never imply the main theorem.\"}}, \"supporting_lemmas\": []}"
+        }
+      ],
+      "input_sha256": "fbf7b75b989610e02515e8c5c1ed279515cbfc373ecce0144aa00363386ca2af",
+      "model": "gpt-4o-mini",
+      "usage": {},
+      "elapsed_seconds": 51.68721629999891,
+      "output_sha256": null,
+      "claim": "Refute injectivity of observing only x+y: over any field K construct x,y,u,v with x+y=u+v and x≠u.",
+      "assumptions": [
+        "K is an arbitrary field satisfying Lean.Grind.Field.",
+        "Use exactly the quantified hypotheses in the fixed Lean target; do not add hypotheses."
+      ],
+      "proposed_proof": null,
+      "lean_proof": null,
+      "proof_gaps": [],
+      "repairs": [],
+      "previous_proposal": null,
+      "output": null,
+      "verification": {
+        "engine": null,
+        "status": "not_recorded",
+        "summary": "The iteration stopped before a verification result was recorded.",
+        "source_sha256": null
+      },
+      "score": {
+        "score": null,
+        "provisional": false,
+        "evidence_type": "call_status",
+        "rationale": "Provider failure; mathematical ability was not assessed."
+      },
+      "dimensions": {},
+      "progress": {
+        "previous_iteration": null,
+        "previous_score": null,
+        "score_delta": null,
+        "direction": "baseline",
+        "improvement_confirmed": false
+      },
+      "mode": "multi",
+      "backend": "openai"
+    }
+  ],
+  "agent_metrics": {
+    "CA": {
+      "actions": 1,
+      "failed_calls": 1,
+      "score_counts": {},
+      "unscored_actions": 1,
+      "provisional_actions": 0,
+      "confirmed_improvements": 0,
+      "regressions": 0,
+      "reported_tokens": null,
+      "missing_token_records": 1,
+      "elapsed_seconds": 51.68721629999891,
+      "checker_predictions": {
+        "correct": 0,
+        "incorrect": 0,
+        "abstained": 0
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "metadata_missing_calls": 1
+  },
+  "elapsed_seconds": 51.698689799999556,
+  "final_score": 0,
+  "max_score": 0,
+  "pipeline_metrics": {
+    "author_attempts_reaching_lean": 0,
+    "final_attempts_reaching_lean": 0,
+    "final_verified_attempts": 0,
+    "formalizer_calls": 0,
+    "skeptic_calls": 0,
+    "alternative_calls": 0,
+    "retrieved_supporting_lemmas": [],
+    "interpretation": "Separate author, translation, and final-check outcomes. A verified certificate does not certify prose or establish causal credit."
+  }
+}

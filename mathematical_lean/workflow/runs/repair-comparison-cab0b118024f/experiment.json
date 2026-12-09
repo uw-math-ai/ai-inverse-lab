@@ -1,0 +1,55 @@
+{
+  "created_at": "2026-11-30T05:30:11.710049+00:00",
+  "model": "gpt-4.1",
+  "reasoning_effort": "",
+  "source": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\conjecture-f0510541a96e",
+  "max_total_loops": 30,
+  "runs": [
+    {
+      "pair": 1,
+      "seed_iteration": 2,
+      "condition": "raw_feedback",
+      "directory": "conjecture-93cd8677f857"
+    },
+    {
+      "pair": 1,
+      "seed_iteration": 2,
+      "condition": "repair_controller",
+      "directory": "conjecture-0a8308e5b671"
+    },
+    {
+      "pair": 2,
+      "seed_iteration": 13,
+      "condition": "repair_controller",
+      "directory": "conjecture-1e2b017aed5e"
+    },
+    {
+      "pair": 2,
+      "seed_iteration": 13,
+      "condition": "raw_feedback",
+      "directory": "conjecture-efde37c2b7b3"
+    },
+    {
+      "pair": 3,
+      "seed_iteration": 30,
+      "condition": "raw_feedback",
+      "directory": "conjecture-2fe10b3f90db"
+    },
+    {
+      "pair": 3,
+      "seed_iteration": 30,
+      "condition": "repair_controller",
+      "directory": "conjecture-30d86a2d271a"
+    }
+  ],
+  "design": "Three failure contexts for the same frozen three-map theorem, paired feedback conditions. Same model, typed schemas, frozen target, supporting lemma, max five loops and ten requests per arm. Alternating order. No target proof supplied. Not a cross-problem success-rate estimate.",
+  "access_note": "GPT-5 was requested and tested first. The API returned HTTP 404 requiring organization verification, so no GPT-5 proof experiment ran. Full GPT-4.1 passed the access check and was used for both conditions; the previous development run used GPT-4.1-mini. Access checks consisted of one rejected GPT-5 request and one successful GPT-4.1 request (205 tokens), separate from the experiment budget. Verify the organization at https://platform.openai.com/settings/organization/general before retrying GPT-5.",
+  "findings": [
+    "The primary checked-reuse objective was achieved in 1/3 raw-feedback arms and 0/3 controller arms. This pilot does not demonstrate an improvement in reuse from the controller.",
+    "The controller verified the target in 2/3 arms, compared with 1/3 raw-feedback arms. In both controller successes the compiled term omitted the supporting lemma, so they do not count as checked reuse. These are observations on repeated contexts for one theorem, not a general success-rate estimate.",
+    "The successful raw-feedback arm produced an author certificate on loop 4. It instantiated the parent theorem using the product of three slopes, the combined offset, and an identity inner map. Lean checked the target and the printed proof referenced the parent theorem.",
+    "Controller traces contain verified algebraic hypothesis probes alongside failed full proofs. The recurring remaining issues include unavailable local names and placement of applications before the needed facts are in scope. Verified consequences do not imply valid local proof references.",
+    "Next engineering priority: make lemma applications scope-aware and validate local references at the insertion point. Then treat a verified target with missing compiled reuse as an explicit reuse-repair state, rather than ordinary proof failure. A new paired experiment should test that change without modifying this completed protocol.",
+    "Keep the protocol fixed during each experiment. The results here are retained, including failures; no successful theorem proof was supplied by the assistant during the live comparison."
+  ]
+}

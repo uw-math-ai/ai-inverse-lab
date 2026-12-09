@@ -1,0 +1,8 @@
+{
+  "parent_iteration": null,
+  "parent_proof_sha256": null,
+  "proof_sha256": "9b78318928e9bc92c86e9daeac051ac5e7d1576f757b2df9775e53260a6aa665",
+  "proof_changed": null,
+  "diff": "--- previous\n+++ current\n@@ -0,0 +1,43 @@\n+intro N K _ w q knownQ B data T forces hBnodup hsym hvalid hT h_known hdata x hx\n+\n+\n+have hRecAll :\n+    (∀ x, x ∈ B → x ∈ (recoveredState w B data T forces).1) ∧\n+      MomentInvariant (kernel w q)\n+        (recoveredState w B data T forces).1\n+        (recoveredState w B data T forces).2\n+        (2*T-1 - 2*(forces.take (T-1)).length) ∧\n+      (∀ x, x ∈ (recoveredState w B data T forces).1 →\n+        (recoveredState w B data T forces).2 1 x x = capacity w x - q x) := by\n+  have h :=\n+    (MathAILab.AgentRecoveredMomentInvariant\n+      (N:=N) (K:=K) (w:=w) (q:=q)\n+      (B:=B) (data:=data) (T:=T) (forces:=forces)\n+      hBnodup hsym hvalid hT hdata)\n+  simpa [RecoveredMomentInvariantGoal] using h\n+\n+\n+have hDiagAll := And.right (And.right hRecAll)\n+have hDiag := hDiagAll x hx\n+\n+\n+by_cases hB : x ∈ B\n+\n+\n+· have hQ := h_known x hB\n+  simpa [estimate, hB, hQ]\n+\n+\n+· have hcalc :\n+    capacity w x - (recoveredState w B data T forces).2 1 x x = q x := by\n+    calc\n+      capacity w x - (recoveredState w B data T forces).2 1 x x\n+          = capacity w x - (capacity w x - q x) := by\n+              rw [hDiag]\n+      _ = q x := by\n+              grind\n+  have hEst :\n+      estimate w B knownQ data T forces x =\n+        capacity w x - (recoveredState w B data T forces).2 1 x x := by\n+    simp [estimate, hB, hx]\n+  exact Eq.trans hEst hcalc",
+  "note": "A textual change is not evidence of mathematical progress."
+}

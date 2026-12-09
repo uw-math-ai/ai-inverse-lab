@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-swap",
+  "benchmark_sha256": "d010fb5471b9274b501cb4187dc896a93032d05c3df8a155c0794dda3a7c8c24",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "e1f8d795d5ee0e4b22c63fcec6ae9b16d3268abcd69765e6d7794151b5451962",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "zero_sum_base_case_and_nil_goal",
+          "change": "Rewrote the base case of the outer induction. Instead of the previous failing simplification, I now prove the zero-sum lemma `sum ys (fun _ => 0) = 0` by a separate induction on `ys` using `simp [sum, ih]` in the cons case, which reduces the goal to `0 + 0 = 0`. Then the base case equality is shown by a `calc` chain that explicitly simplifies both sides using `sum` and this lemma, avoiding direct manipulation of `List.foldr`."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "zero_sum_base_case_and_nil_goal",
+      "description": "In the base case of the outer induction (`xs = []`), the auxiliary lemma\n\n```lean\nhave hzero : sum ys (fun _ : D => (0 : K)) = (0 : K) := by\n  induction ys with\n  | nil =>\n      simp [sum]\n  | cons y ys ih =>\n      simp [sum, ih]\n```\n\ndoes not fully solve the cons case. Lean reports the remaining goal as\n\n```lean\ncase cons\nA D K : Type\ninst✝ : Lean.Grind.Field K\nf : A → D → K\ny : D\nys : List D\nih : (sum ys fun x => 0) = 0\n⊢ 0 + List.foldr (fun x acc => 0 + acc) 0 ys = 0\n```\nso the sum-of-zeros lemma is not actually proved. In addition, when this partially proved `hzero` is used to close the base case of `FiniteSumSwapGoal`, Lean still has to show\n\n```lean\n⊢ 0 = List.foldr (fun x acc => 0 + acc) 0 ys\n```\nwhich remains unsolved. Thus the base case `xs = []` of the main induction is not established, and the overall theorem is unproved.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-swap",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

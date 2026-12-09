@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "target_id": "bench-sum-counterexample",
+  "benchmark_sha256": "bcf3cdbc64cad73ca2f5431d8134f53076bd696edcdee36352bc16bba37146f8",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "2361d7a75370a8ea2317b9cd06f50101ed99ff425f598274a5e1cd950bb13bc2",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 2,
+      "proposal_sha256": "435b9d934f02a8e0e6d22bec6248b2aac43d6d52d0c325edba7ebd51fc7c8ece",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "1",
+          "change": "Provided a general argument following a specific example explaining how similar constructions can be made in any arbitrary field."
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "proposal_sha256": "06ee341404d8533e3547a01d621b9da41ef97e32ba6d78b82ded170e564ba387",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "1",
+          "change": "Provided a general argument demonstrating how such constructions can be made in any arbitrary field."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "1",
+      "description": "The proposal provides a specific counterexample with fixed elements but does not generalize to all fields or cover all potential cases. This leaves the universal claim unsupported.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": [
+        2,
+        3
+      ]
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Unsupported Lean identifiers: Eq.not_eq, Ne.of_eq_false, Ne.symm, _. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "1",
+      "description": "The argument relies on specific examples rather than establishing a general proof valid for all fields.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": [
+        3
+      ]
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_2_1",
+      "description": "Unsupported Lean identifiers: _, one_ne_zero, unfold. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 2,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_2_1",
+      "description": "There may need to be a further generalization or reasoning shown to solidify that this holds across all fields, not just with the chosen example elements.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "1",
+      "description": "The proposal does not sufficiently argue that the construction holds for all fields, particularly in non-numeric fields or fields with other structural properties that may inhibit such choices.",
+      "first_iteration": 3,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_3_1",
+      "description": "Unsupported Lean identifiers: _, one, one_ne_zero, zero. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 3,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_3_1",
+      "description": "There needs to be further reasoning showcased to solidify that this holds across all fields, not just with the selected example elements.",
+      "first_iteration": 3,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

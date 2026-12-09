@@ -1,0 +1,8 @@
+{
+  "parent_iteration": 10,
+  "parent_proof_sha256": "15c30b310032b87501a195b6e8d11820412aa0aac3a90285e33a34a8ffcb9ae6",
+  "proof_sha256": "67e4dd77132e86795aa708433e24017e31cef329b84c063bafefdb28b91cdc8f",
+  "proof_changed": true,
+  "diff": "--- previous\n+++ current\n@@ -18,15 +18,14 @@\n   dsimp [M0]\n \n   apply MathAILab.HiddenQProof.boundary_renewal\n-    N K instK (kernel w q) B data (2*T-1)\n+    (N := N) (K := K) (P := kernel w q) (B := B) (data := data) (H := 2*T-1)\n   intro n hn1 hnH x hx y hy\n   exact hdata n hn1 hnH x hx y hy\n \n have hprefix : ForcingPrefix w B forcesTake := by\n   dsimp [forcesTake]\n   have h' :=\n-    MathAILab.HiddenQProof.forcing_prefix\n-      N K instK w B forces (T-1) hvalid\n+    MathAILab.HiddenQProof.forcing_prefix N K w B forces (T-1) hvalid\n   simpa using h'\n \n have hbudget :=\n@@ -46,7 +45,7 @@\n   MathAILab.HiddenQProof.propagation_invariant_of_step\n     MathAILab.HiddenQProof.single_forcing_step\n have hprop :=\n-  hprop_goal N K instK w q B M0 (2*T-1) forcesTake\n+  hprop_goal N K w q B M0 (2*T-1) forcesTake\n     hBnodup hsym hprefix hHle hboundary\n \n have hMI_prop :",
+  "note": "A textual change is not evidence of mathematical progress."
+}

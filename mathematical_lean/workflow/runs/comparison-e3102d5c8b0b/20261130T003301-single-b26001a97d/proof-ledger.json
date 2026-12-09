@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "target_id": "bench-product-repair",
+  "benchmark_sha256": "b6664ed91762613ddede6cc35bd054cbb390197a08a4d0681ffa24fea035fcac",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "0b2a4962f75047289d4b5c35ad733fab192752d4a7e86089b422e51e72d93ffb",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 2,
+      "proposal_sha256": "4e4e2a2daf5f7c3a8b855bd294f5b49c5574c2cff0067920b2b24faf74ddf395",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 3,
+      "proposal_sha256": "1061c79056038cd67570cad1d2278ce053971eb9bd1eb01ff78a8a5a66be1882",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "verification_2_1",
+          "change": "Replaced unsupported identifiers and achieved valid proof using Lean core tactics."
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "proposal_sha256": "adb445e5c6953e84b90ab43a7416ff5441fdd0beb5b23a8df35460491e72cebb",
+      "formal_status": "inconclusive",
+      "verification_display": {
+        "stage": "missing_certificate",
+        "label": "No checkable proof submitted",
+        "explanation": "There is no accepted formal proof body to check. Prose alone is not certified by Lean."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "verification_3_1",
+          "change": "Eliminated unsupported identifiers and used basic tactics to clarify the proof."
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "proposal_sha256": "526cf4353fccfaaa9bbad527352b60f4a69342ab1e3b0bdd99c748c6e84fad55",
+      "formal_status": "inconclusive",
+      "verification_display": {
+        "stage": "missing_certificate",
+        "label": "No checkable proof submitted",
+        "explanation": "There is no accepted formal proof body to check. Prose alone is not certified by Lean."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 6,
+      "proposal_sha256": "8799b27edc68bc7d4ed1882d58416a403065022986f0951bd9f453415ff1de54",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Only the documented tactic body is allowed; comments, strings and commands are rejected.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_2_1",
+      "description": "Unsupported Lean identifiers: H, _, cases, mp, mul_comm, mul_eq_mul_iff_eq_eq, mul_right_eq_zero_iff. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 2,
+      "status": "checker_observation",
+      "repair_claim_iterations": [
+        3
+      ]
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_3_1",
+      "description": "Unsupported Lean identifiers: _, cases, eq_zero_of_mul_eq_zero, eq_zero_of_neg_eq_neg, mul_eq_zero. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 3,
+      "status": "checker_observation",
+      "repair_claim_iterations": [
+        4
+      ]
+    },
+    {
+      "source": "author",
+      "gap_id": "author_3_1",
+      "description": "Unsupported Lean identifiers: H, _, cases, mp, mul_comm, mul_eq_mul_iff_eq_eq, mul_right_eq_zero_iff. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 3,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_4_1",
+      "description": "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean.",
+      "first_iteration": 4,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_4_1",
+      "description": "Unsupported Lean identifiers: mul_eq_zero, eq_zero_of_mul_eq_zero, eq_zero_of_neg_eq_neg.",
+      "first_iteration": 4,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_5_1",
+      "description": "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean.",
+      "first_iteration": 5,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_5_1",
+      "description": "None",
+      "first_iteration": 5,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_6_1",
+      "description": "Only the documented tactic body is allowed; comments, strings and commands are rejected.",
+      "first_iteration": 6,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "target_id": "q-algorithm-moments",
+  "benchmark_sha256": "cdbb58e855c3d6175bb79e6ebd61ca19cff2e0acf545c1599e9a5a380299165a",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "b6ec8f65a3ed944400aa9210660e2f29d6dc502adcbc7e47ddb05d508dbf26c1",
+      "formal_status": "verified",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Formal proof verified",
+        "explanation": "Lean checked the exact target and the axiom audit passed. The accompanying prose still requires mathematical review."
+      },
+      "proof_status": "formally_verified",
+      "claimed_repairs": [
+        {
+          "gap_id": "boundary_renewal-application-order",
+          "change": "Apply `MathAILab.HiddenQProof.boundary_renewal` using named or correctly ordered explicit arguments and let Lean infer the field instance, avoiding the previous mismatch where `instK` was passed as if it were the matrix P."
+        },
+        {
+          "gap_id": "forcing_prefix-application-order",
+          "change": "Apply `MathAILab.HiddenQProof.forcing_prefix` with explicit arguments `N K w B forces (T-1) hvalid`, relying on typeclass inference for the field structure instead of passing `instK` positionally."
+        },
+        {
+          "gap_id": "propagation_invariant-application-order",
+          "change": "Instantiate `MathAILab.HiddenQProof.propagation_invariant_of_step MathAILab.HiddenQProof.single_forcing_step` with explicit arguments `N K w q B M0 (2*T-1) forcesTake` so that the implicit field instance is resolved automatically and the remaining premises match the current hypotheses."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [],
+  "best_verified_attempt": 1,
+  "dependency_graph": {
+    "target": "q-algorithm-moments",
+    "target_status": "verified",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

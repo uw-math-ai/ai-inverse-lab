@@ -1,0 +1,8 @@
+Campaign iteration 5: q-data-truncation; Lean=rejected; calls=1; completed
+Campaign iteration 6: q-data-truncation; Lean=verified; calls=3; completed
+Campaign iteration 7: q-finite-sum-congr; Lean=rejected; calls=1; completed
+Campaign iteration 8: q-finite-sum-congr; Lean=failed; calls=3; completed
+Campaign iteration 9: q-finite-sum-congr; Lean=rejected; calls=1; completed
+Campaign iteration 10: q-finite-sum-congr; Lean=failed; calls=3; completed
+Campaign iteration 11: q-finite-sum-congr; Lean=rejected; calls=1; completed
+Campaign iteration 12: q-finite-sum-linear; Lean=rejected; calls=1; completed

@@ -1,0 +1,73 @@
+{
+  "fingerprint": "fabafb611b12a640ab00eecc6d66c5251c90bb0808667b71d2d0adca3d804b2b",
+  "proposal": {
+    "claim": "For all a,b,c,d,x,y in field K, if a != 0 and c != 0, then ((a*c)*x + (a*d + b) = (a*c)*y + (a*d + b)) implies x = y.",
+    "assumptions": [
+      "{'left': 'a', 'relation': 'ne', 'right': '0'}",
+      "{'left': 'c', 'relation': 'ne', 'right': '0'}",
+      "{'left': '(((a * c) * x) + ((a * d) + b))', 'relation': 'eq', 'right': '(((a * c) * y) + ((a * d) + b))'}"
+    ],
+    "proof": "K inst a b c d x y h1 h2 h3",
+    "repairs": [],
+    "remaining_gaps": [],
+    "simulator_requests": [],
+    "milestone_attempts": [],
+    "certificate": {
+      "kind": "lean4",
+      "target_id": "generated-fabafb611b12a640ab00eecc",
+      "proof": "intro K inst a b c d x y h1 h2 h3\ngrind"
+    }
+  },
+  "verification": {
+    "engine": "lean4",
+    "status": "verified",
+    "target": "formal_proof",
+    "target_id": "generated-fabafb611b12a640ab00eecc",
+    "formal_target": "MathAILab.ConjectureGoal",
+    "statement_sha256": "fabafb611b12a640ab00eecc6d66c5251c90bb0808667b71d2d0adca3d804b2b",
+    "target_binding": "frozen_generated",
+    "checks": [
+      {
+        "kind": "lean_kernel",
+        "passed": true
+      },
+      {
+        "kind": "axiom_audit",
+        "passed": true,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "gaps": [],
+    "independently_verified": true,
+    "certificate_valid": true,
+    "scope": "Only the frozen generated statement; relevance and novelty are separate assessments.",
+    "source": "import Lean\nnamespace MathAILab\ndef ConjectureGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] (a b c d x y : K), (a ≠ 0) → (c ≠ 0) → ((((a * c) * x) + ((a * d) + b)) = (((a * c) * y) + ((a * d) + b))) → ((x = y))\nend MathAILab\n\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.ConjectureGoal := by\n  intro K inst a b c d x y h1 h2 h3\n  grind\n#print axioms MathAILab.candidate\n",
+    "source_sha256": "83e274e7d75a237e0626a514883bc94c79e443ec7197281d5a7fdae8ac82ecef",
+    "toolchain": {
+      "engine": "lean4",
+      "required_version": "4.35.0",
+      "available": true,
+      "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+      "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+      "reason": null
+    },
+    "compiler": {
+      "return_code": 0,
+      "timed_out": false,
+      "output_truncated": false,
+      "output": "{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":12},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":12},\"severity\":\"information\"}\n",
+      "elapsed_seconds": 1.0522
+    },
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "reused_lemma_in_printed_term": false,
+    "summary": "Lean verified the exact frozen generated statement. Novelty and usefulness are not certified."
+  }
+}

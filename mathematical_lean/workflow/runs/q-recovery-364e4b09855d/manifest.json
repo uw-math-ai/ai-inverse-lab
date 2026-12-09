@@ -1,0 +1,16 @@
+{
+  "run_id": "q-recovery-364e4b09855d",
+  "created_at": "2026-12-08T03:20:04.954870+00:00",
+  "pipeline": "q_recovery",
+  "mode": "reconstruction",
+  "backend": "local",
+  "model": "Exact rational solver + Lean",
+  "benchmark": {
+    "id": "zero-forcing-hidden-q",
+    "title": "Constructive hidden-q recovery with finite-horizon bound"
+  },
+  "source_hashes": {
+    "q_zero_forcing.py": "8da223fbdebd64766ce7513e659145a0c9fe622bd237a42293a5f7d41a49044b",
+    "q_recovery_validation.py": "57ca4562a53e5fbd075af2b0b6119066badcf2925bd5e60e27ecca143658cf07"
+  }
+}

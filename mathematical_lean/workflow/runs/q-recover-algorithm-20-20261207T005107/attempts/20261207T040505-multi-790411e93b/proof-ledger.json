@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "target_id": "q-algorithm-moments",
+  "benchmark_sha256": "cdbb58e855c3d6175bb79e6ebd61ca19cff2e0acf545c1599e9a5a380299165a",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "dad48ffe0b430177251241a356f0ccec7f34846eefb0413503de0249b1821e71",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "boundary_renewal-application",
+          "change": "Correctly apply the lemma `boundary_renewal`, which has type `BoundaryRenewalGoal`, by supplying arguments in the order `(N K instK P B data H ...)` rather than starting with `P`. Similarly adjust usage of `forcing_prefix` and `propagation_invariant_of_step` to first instantiate the global Pi-typed lemma and then apply it to concrete parameters."
+        },
+        {
+          "gap_id": "forcing_prefix-application",
+          "change": "Fix the type mismatch in the use of `forcing_prefix` by passing `N K instK w B forces (T-1) hvalid` and then rewriting `forces.take (T-1)` to the local abbreviation `forcesTake` using `dsimp` and `simpa`."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "boundary_renewal-application-order",
+      "description": "The proof tries to apply the lemma `MathAILab.HiddenQProof.boundary_renewal` to obtain `MomentInvariant (kernel w q) B M0 (2*T-1)`, but the explicit arguments are passed in an order that does not match the theorem’s Pi-binders. The compiler reports:\n\n\"Application type mismatch: The argument\n  kernel w q\nhas type\n  Matrix N K\nbut is expected to have type\n  Nat\nin the application\n  boundary_renewal (kernel w q)\".\n\nThis shows that `boundary_renewal` expects its first explicit argument to be a `Nat` (the size `N`), but the proof is currently supplying the matrix `kernel w q` as that first argument, leading to a type mismatch. Earlier revisions also tried to insert `N K instK` explicitly and ran into a similar mismatch with `instK`, confirming that the binder order has not been matched correctly.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "forcing_prefix-application-order",
+      "description": "The proof also misapplies the lemma `MathAILab.HiddenQProof.forcing_prefix` when deriving that the truncated forcing list is a `ForcingPrefix`. The compiler reports:\n\n\"Application type mismatch: The argument\n  w\nhas type\n  Matrix N K\nbut is expected to have type\n  Nat\nin the application\n  forcing_prefix w\".\n\nThis indicates that the first explicit argument to `forcing_prefix` should be the size `N : Nat`, not the matrix `w`. The current proof passes `w` as the first explicit argument, again violating the binder order of a Pi-typed lemma.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-algorithm-moments",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

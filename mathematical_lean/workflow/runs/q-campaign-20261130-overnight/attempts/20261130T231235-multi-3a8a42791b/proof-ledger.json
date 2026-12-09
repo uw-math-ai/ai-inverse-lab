@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-monotone",
+  "benchmark_sha256": "93594a2fca3eaf1911c0bcdf75750eee23ffea8e24fd8e18e92c30f4d57bdbba",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "d44d4fcd5764547e1e6756fe3568390f8f190fb6b2e266f8ecf2f7111b6aa349",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "q-finite-sum-monotone.tactic-no-goal",
+      "description": "The Lean proof for `FiniteSumMonotoneGoal` fails with `No goals to be solved` in the subproofs defining `hsumf` and `hsumg`. After `unfold sum` and `rw [List.foldr_cons]`, the goals `sum (x :: xs) f = f x + sum xs f` and `sum (x :: xs) g = g x + sum xs g` are already solved by the rewrite, leaving no remaining goals. The subsequent `rfl` tactics therefore run in an environment with no active goal, triggering the compiler error and aborting the proof. A similar pattern occurs in the base case: after rewriting, the goal may already be discharged before the final `grind`. As a result, Lean never constructs a closed proof term for the theorem.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-monotone",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

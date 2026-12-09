@@ -1,0 +1,74 @@
+{
+  "checked_at": "2026-11-30T08:44:16.128826+00:00",
+  "kind": "post_run_wrapper_recheck",
+  "note": "Same raw agent proof; corrected host wrapper avoids adding a second by. Original run results remain unchanged.",
+  "original_status": "failed",
+  "proposal": {
+    "claim": "With m hidden vertices and T at least m+1, every forcing step k<m has at least three moments available after consuming two moments per step. This proves the index budget only, not the propagation theorem.",
+    "assumptions": [
+      "Exactly the quantified hypotheses in the Lean statement."
+    ],
+    "certificate": {
+      "kind": "lean4",
+      "target_id": "q-forcing-horizon",
+      "proof": "by\n  intro m T k hT hk\n  omega"
+    }
+  },
+  "verification": {
+    "engine": "lean4",
+    "status": "verified",
+    "target": "formal_proof",
+    "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+    "independently_verified": true,
+    "certificate_valid": true,
+    "checks": [
+      {
+        "kind": "lean_kernel",
+        "passed": true
+      },
+      {
+        "kind": "axiom_audit",
+        "passed": true,
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "gaps": [],
+    "summary": "Lean verified the fixed formal target with only standard foundational axioms. This does not solve hidden-vertex recovery or certify the prose/model interpretation.",
+    "benchmark_sha256": "5e95b6ee333608015d61bd6e2ff4f3afecd78b69000e69a1247bf76fd0ec69e4",
+    "target_id": "q-forcing-horizon",
+    "formal_target": "MathAILab.HiddenQMilestone",
+    "narrative_alignment": {
+      "claim_text_matches": true,
+      "assumptions_text_match": true,
+      "semantic_equivalence": "not_assessed",
+      "blocks_formal_check": false
+    },
+    "target_binding": "repository_owned",
+    "source": "import Lean\nnamespace MathAILab\ndef HiddenQMilestone : Prop :=\n  ∀ (m T k : Nat), m+1 ≤ T → k < m → 3 ≤ 2*T-1-2*k\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.HiddenQMilestone :=\n  by\n    intro m T k hT hk\n    omega\n\n#print axioms MathAILab.candidate\n",
+    "source_sha256": "634032fb3ec1c5b3e622d1cb59d1dedf1b5938f5f885d7d8a2bd77d75db55683",
+    "toolchain": {
+      "engine": "lean4",
+      "required_version": "4.35.0",
+      "available": true,
+      "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+      "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+      "reason": null
+    },
+    "compiler": {
+      "return_code": 0,
+      "timed_out": false,
+      "output_truncated": false,
+      "output": "{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":15},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":15},\"severity\":\"information\"}\n",
+      "elapsed_seconds": 1.08
+    },
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "main_target_verified": false,
+  "extra_model_calls": 0
+}

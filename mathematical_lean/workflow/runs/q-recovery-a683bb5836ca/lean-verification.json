@@ -1,0 +1,13 @@
+{
+  "verified": false,
+  "scope": "Seven named component lemmas, not the full probabilistic inverse theorem.",
+  "source_sha256": "610e5fb079d0513bf058a49a0b44c95a1ca2429af6bd779440ef00bf99c574f3",
+  "compiler": {
+    "return_code": 1,
+    "timed_out": true,
+    "output_truncated": false,
+    "output": "",
+    "elapsed_seconds": 30.053
+  },
+  "audits": []
+}

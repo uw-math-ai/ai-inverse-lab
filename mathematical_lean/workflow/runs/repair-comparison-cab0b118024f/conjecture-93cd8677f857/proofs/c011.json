@@ -1,0 +1,74 @@
+{
+  "fingerprint": "9e4ababf4941398af813f7b8cba1b85a9de02e37582e599957211203e028b52f",
+  "proposal": {
+    "claim": "∀ (K : Type) [Lean.Grind.Field K] (a b c d u v x y : K), (a ≠ 0) → (c ≠ 0) → (u ≠ 0) → ((((a * c * u) * x) + ((a * c * v) + (a * d) + b)) = (((a * c * u) * y) + ((a * c * v) + (a * d) + b))) → (x = y)",
+    "assumptions": [
+      "{'left': 'a', 'relation': 'ne', 'right': '0'}",
+      "{'left': 'c', 'relation': 'ne', 'right': '0'}",
+      "{'left': 'u', 'relation': 'ne', 'right': '0'}",
+      "{'left': '((((a * c) * u) * x) + ((((a * c) * v) + (a * d)) + b))', 'relation': 'eq', 'right': '((((a * c) * u) * y) + ((((a * c) * v) + (a * d)) + b))'}"
+    ],
+    "proof": "We introduce all variables and field instance via the given scaffold. We use grind to deduce that the product a * c is nonzero, then that a * c * u is nonzero. We set h7 to be the given output equality, matching the left and right sides as (a * c * u) * x + ((a * c * v) + (a * d) + b). To match MathAILab.lemma0, whose affine right-hand structure is ((a * c) * x) + ((a * d) + b), we seek to instantiate its slope and offset terms by grouping field expressions accordingly. We set: a' = a*c*u, b' = (a*c*v) + (a*d) + b, c' = 1, d' = 0, which reduces the argument formulas to ((a * c * u) * 1) * x + ((a * c * u) * 0 + b') = ((a * c * u) * 1) * y + ((a * c * u) * 0 + b'), or, after field normalization, the same as the context equality (by grind). We introduce this normalized equality as h8 using grind from h7. The three lemma0 hypotheses are now: a' ≠ 0 (i.e., a * c * u ≠ 0), c' ≠ 0 (i.e., 1 ≠ 0, which grind proves), and h8—the equality. The structured application of lemma0 closes x = y, which is the goal. We conclude with exact.",
+    "repairs": [],
+    "remaining_gaps": [],
+    "simulator_requests": [],
+    "milestone_attempts": [],
+    "certificate": {
+      "kind": "lean4",
+      "target_id": "generated-9e4ababf4941398af813f7b8",
+      "proof": "intro K inst a b c d x y u v h1 h2 h3 h4\nhave h5 : a * c ≠ 0 := by grind\nhave h6 : a * c * u ≠ 0 := by grind\nhave h7 : (a * c * u) * x + ((a * c * v) + (a * d) + b) = (a * c * u) * y + ((a * c * v) + (a * d) + b) := by exact h4\nhave h8 : (a * c * u) * 1 * x + ((a * c * u) * 0 + ((a * c * v) + (a * d) + b)) = (a * c * u) * 1 * y + ((a * c * u) * 0 + ((a * c * v) + (a * d) + b)) := by grind\nhave hxyeq := MathAILab.lemma0 K (((a * c) * u)) (((((a * c) * v) + (a * d)) + b)) (1) (0) (x) (y) h6 (by grind) h8\nexact MathAILab.lemma0 K (a * c * u) ((a * c * v) + (a * d) + b) 1 0 x y h6 (by grind) h8"
+    }
+  },
+  "verification": {
+    "engine": "lean4",
+    "status": "verified",
+    "target": "formal_proof",
+    "target_id": "generated-9e4ababf4941398af813f7b8",
+    "formal_target": "MathAILab.ConjectureGoal",
+    "statement_sha256": "9e4ababf4941398af813f7b8cba1b85a9de02e37582e599957211203e028b52f",
+    "target_binding": "frozen_generated",
+    "checks": [
+      {
+        "kind": "lean_kernel",
+        "passed": true
+      },
+      {
+        "kind": "axiom_audit",
+        "passed": true,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "gaps": [],
+    "independently_verified": true,
+    "certificate_valid": true,
+    "scope": "Only the frozen generated statement; relevance and novelty are separate assessments.",
+    "source": "import Lean\nnamespace MathAILab\ndef ConjectureGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] (a b c d x y u v : K), (a ≠ 0) → (c ≠ 0) → (u ≠ 0) → (((((a * c) * u) * x) + ((((a * c) * v) + (a * d)) + b)) = ((((a * c) * u) * y) + ((((a * c) * v) + (a * d)) + b))) → ((x = y))\nend MathAILab\n\ntheorem MathAILab.lemma0 : ∀ (K : Type) [Lean.Grind.Field K] (a b c d x y : K), (a ≠ 0) → (c ≠ 0) → ((((a * c) * x) + ((a * d) + b)) = (((a * c) * y) + ((a * d) + b))) → ((x = y)) := by\n  intro K inst a b c d x y h1 h2 h3\n  grind\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.ConjectureGoal := by\n  intro K inst a b c d x y u v h1 h2 h3 h4\n  have h5 : a * c ≠ 0 := by grind\n  have h6 : a * c * u ≠ 0 := by grind\n  have h7 : (a * c * u) * x + ((a * c * v) + (a * d) + b) = (a * c * u) * y + ((a * c * v) + (a * d) + b) := by exact h4\n  have h8 : (a * c * u) * 1 * x + ((a * c * u) * 0 + ((a * c * v) + (a * d) + b)) = (a * c * u) * 1 * y + ((a * c * u) * 0 + ((a * c * v) + (a * d) + b)) := by grind\n  have hxyeq := MathAILab.lemma0 K (((a * c) * u)) (((((a * c) * v) + (a * d)) + b)) (1) (0) (x) (y) h6 (by grind) h8\n  exact MathAILab.lemma0 K (a * c * u) ((a * c * v) + (a * d) + b) 1 0 x y h6 (by grind) h8\n#print axioms MathAILab.candidate\n#print MathAILab.candidate\n",
+    "source_sha256": "910dfe54dd55e395e5ee2a6803752005b26a01bc39e9c6013ea061702c2c1d3d",
+    "toolchain": {
+      "engine": "lean4",
+      "required_version": "4.35.0",
+      "available": true,
+      "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+      "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+      "reason": null
+    },
+    "compiler": {
+      "return_code": 0,
+      "timed_out": false,
+      "output_truncated": false,
+      "output": "{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":20},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":20},\"severity\":\"information\"}\n{\"caption\":\"\",\"data\":\"theorem MathAILab.candidate : MathAILab.ConjectureGoal :=\\nfun K [Lean.Grind.Field K] a b c d x y u v h1 h2 h3 h4 =>\\n  have h5 := MathAILab.candidate._proof_1_1 K a c h1 h2;\\n  have h6 := MathAILab.candidate._proof_1_2 K a c u h1 h2 h3;\\n  have h7 := h4;\\n  have h8 := MathAILab.candidate._proof_1_3 K a b c d x y u v h4;\\n  have hxyeq := MathAILab.lemma0 K (a * c * u) (a * c * v + a * d + b) 1 0 x y h6 (MathAILab.candidate._proof_1_4 K) h8;\\n  MathAILab.lemma0 K (a * c * u) (a * c * v + a * d + b) 1 0 x y h6 (MathAILab.candidate._proof_1_4 K) h8\",\"endPos\":{\"column\":6,\"line\":21},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":21},\"severity\":\"information\"}\n",
+      "elapsed_seconds": 1.1354
+    },
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "reused_lemma_in_printed_term": true,
+    "summary": "Lean verified the exact frozen generated statement. Novelty and usefulness are not certified."
+  }
+}

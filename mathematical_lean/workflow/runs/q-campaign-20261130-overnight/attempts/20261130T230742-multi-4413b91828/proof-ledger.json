@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-swap",
+  "benchmark_sha256": "76bdb1232502037bd5c49c9199ab7360421d59899be00c10671f14d5463cc934",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "f0848aa76ea311b296f57d81a3fd0692352144af21f9469ffed95b4280e57146",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "A newly bound local name cannot introduce a new tactic. Use the documented tactic language.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-swap",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

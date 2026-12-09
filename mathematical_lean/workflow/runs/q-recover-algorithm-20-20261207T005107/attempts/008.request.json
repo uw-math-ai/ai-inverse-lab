@@ -1,0 +1,32 @@
+{
+  "iteration": 8,
+  "target_id": "q-algorithm-error-sum",
+  "strategy": "repair",
+  "previous_attempts": [
+    {
+      "iteration": 7,
+      "target_id": "q-algorithm-error-sum",
+      "strategy": "initial",
+      "status": "completed",
+      "started_at": "2026-12-07T01:40:19.350600+00:00",
+      "model_calls": 3,
+      "model_calls_charged": 3,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-07T01:46:05.175654+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-recover-algorithm-20-20261207T005107\\attempts\\20261207T014019-multi-02eb929e1b",
+      "roles": [
+        "CA",
+        "SA",
+        "VA"
+      ],
+      "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+      "verification_status": "failed"
+    }
+  ],
+  "verified_certificates": [],
+  "campaign_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-recover-algorithm-20-20261207T005107",
+  "max_model_calls": 3,
+  "deadline": "2026-12-07T03:51:07.363531+00:00",
+  "remaining_seconds": 7499.432968,
+  "remaining_model_calls": 46
+}

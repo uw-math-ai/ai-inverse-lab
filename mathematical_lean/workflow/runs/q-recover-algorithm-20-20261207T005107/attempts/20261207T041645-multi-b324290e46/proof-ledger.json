@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "target_id": "q-algorithm-full",
+  "benchmark_sha256": "c132f6f7c6da4f5f29e8c84a0608a7114a454b5090d216c425821aca12933897",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "7e74493f023b81bae855053d8a330ee42e27f9fca823621f15ba5efe902a6259",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean could not parse the proof. Inspect the exact syntax diagnostic.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-algorithm-full",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

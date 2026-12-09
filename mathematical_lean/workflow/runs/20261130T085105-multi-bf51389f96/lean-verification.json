@@ -1,0 +1,23 @@
+{
+  "engine": "lean4",
+  "status": "inconclusive",
+  "target": "formal_proof",
+  "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+  "independently_verified": false,
+  "certificate_valid": null,
+  "checks": [],
+  "gaps": [
+    "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean."
+  ],
+  "summary": "No formal proof has been verified.",
+  "benchmark_sha256": "443ac0ebe9a4b53c2a5e15905b073b6e3ff5d43d39810750a81af15ae9be4812",
+  "target_id": "q-hidden-zero-forcing-v1",
+  "formal_target": "MathAILab.HiddenQRecoveryGoal",
+  "narrative_alignment": {
+    "claim_text_matches": false,
+    "assumptions_text_match": false,
+    "semantic_equivalence": "not_assessed",
+    "blocks_formal_check": false
+  },
+  "target_binding": "repository_owned"
+}

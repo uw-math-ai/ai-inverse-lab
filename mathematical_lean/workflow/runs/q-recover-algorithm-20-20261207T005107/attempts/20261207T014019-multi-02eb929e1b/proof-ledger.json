@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "target_id": "q-algorithm-error-sum",
+  "benchmark_sha256": "2ef242799c257ef4aaa13550617c5d2e95e43ceafdb36de0ccb3d00184a37831",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "0bb61ea36de78c78cfbfc0486181693f4d0a148ee4c2f09e8e09a92a9ec55f12",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "middle_case_on_C",
+      "description": "In the case split for the pointwise inequality, the branch `x ∉ B` and `x ∈ C` is not closed. After `simp [hxB, hxC, hqeq]`, the intended goal is `0 ≤ 0`, but the current script leaves the unsimplified inequality `(q x - q x) ^ 2 ≤ 0` and does not provide a proof of it.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "midpoint_simplification",
+      "description": "The attempt to derive `hmid' : (q x - capacity w x / 2)^2 ≤ (capacity w x / 2)^2` from `hmid := midpoint_error ...` using `simpa` fails due to a mismatch in arithmetic normalization ((0 + b)/2 vs b/2 and (b - 0)/2 vs b/2).",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-algorithm-error-sum",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

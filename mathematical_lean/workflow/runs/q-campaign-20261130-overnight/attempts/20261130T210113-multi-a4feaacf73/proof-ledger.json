@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-congr",
+  "benchmark_sha256": "7ba4d644346ca556f260fbabc280d59ba385b1898247b84b570a177ef7b68455",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "ea4ac916d4b9a2c3dbfd343a8635deedd020a8b6decf5942db05278cebeadbaa",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "q-finite-sum-congr-lean-bug-hx",
+      "description": "In the cons case, the proof of `hx : f x = g x` misapplies `List.mem_cons_self` as if it were a function with explicit arguments, leading to a type error and blocking the construction of `hx`.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "q-finite-sum-congr-lean-unsolved-tail",
+      "description": "After attempting to use `simp [sum, List.foldr_cons, hx, htail]` in the cons case, Lean reports an unsolved goal `g x + List.foldr (fun x acc => f x + acc) 0 xs = g x + List.foldr (fun x acc => g x + acc) 0 xs`. The hypothesis `htail : sum xs f = sum xs g` is not effectively applied to rewrite the tail `foldr` terms, so the goal remains open.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-congr",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

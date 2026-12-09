@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "target_id": "bench-product-repair",
+  "benchmark_sha256": "b5f18a0f7e5e9e719387974d530311439590b476e3ec06241720a3c593e9a9e3",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "a0869bf8f0e2d763ad4d7d1787988638b41864e9012cb17923f1e2071edfaa65",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 2,
+      "proposal_sha256": "1b0610963ad79831c206b00b56f90d02868322ebaece395dacdde50fce121975",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Only the documented tactic body is allowed; comments, strings and commands are rejected.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_2_1",
+      "description": "Unsupported Lean identifiers: classical.em, h_cases.left, h_cases.right, mul_left_cancel_of_ne, sub_eq_zero_iff_eq.mp. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 2,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "bench-product-repair",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

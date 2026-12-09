@@ -1,0 +1,19 @@
+{
+  "main_verified": false,
+  "verified_targets": [
+    "q-algorithm-error-sum"
+  ],
+  "report": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-recover-algorithm-20-20261207T005107\\analysis.md"
+}
+{
+  "main_verified": true,
+  "verified_targets": [
+    "q-algorithm-moments",
+    "q-algorithm-reconstruction",
+    "q-algorithm-error-sum",
+    "q-algorithm-error",
+    "q-algorithm-full",
+    "q-algorithm-main"
+  ],
+  "report": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-recover-algorithm-20-20261207T005107\\analysis.md"
+}

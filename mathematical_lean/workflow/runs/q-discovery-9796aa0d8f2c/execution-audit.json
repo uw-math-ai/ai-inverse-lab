@@ -1,0 +1,15 @@
+{
+  "iterations": 30,
+  "model_requests": 60,
+  "executed_tests": 60,
+  "model_selected_executions": 30,
+  "fixed_control_executions": 30,
+  "unique_model_case_configurations": 18,
+  "rejected_requests": 0,
+  "model_distinct_potential_pairs": 30,
+  "model_equal_through_horizon": 13,
+  "saved_results_independently_recomputed": 60,
+  "final_reviewer_blocking_gaps": 4,
+  "theorem_status": "unverified",
+  "exhaustive_enumeration": false
+}

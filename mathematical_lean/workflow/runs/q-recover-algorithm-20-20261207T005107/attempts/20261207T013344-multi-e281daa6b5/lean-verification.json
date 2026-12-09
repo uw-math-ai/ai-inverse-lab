@@ -1,0 +1,43 @@
+{
+  "engine": "lean4",
+  "status": "rejected",
+  "target": "formal_proof",
+  "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+  "independently_verified": false,
+  "certificate_valid": null,
+  "checks": [],
+  "gaps": [
+    "Unsupported Lean identifiers: And.right, Nodup, forces.take, forcesTake.length, hRest, length. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate."
+  ],
+  "summary": "No formal proof has been verified.",
+  "benchmark_sha256": "653983e4e0b1629cfe7cee51c34caf6a6d66f1640406bb43d2a9f4be0713a2dc",
+  "target_id": "q-algorithm-moments",
+  "formal_target": "MathAILab.RecoveredMomentInvariantGoal",
+  "narrative_alignment": {
+    "claim_text_matches": false,
+    "assumptions_text_match": false,
+    "semantic_equivalence": "not_assessed",
+    "blocks_formal_check": false
+  },
+  "target_binding": "repository_owned",
+  "proof_input": {
+    "input_format": "text",
+    "changes": [
+      "comments_removed",
+      "intro_suffix_dedented"
+    ],
+    "rendered_proof": "intro N K instK w q B data T forces hBnodup hsym hvalid hT hdata\n\nchange\n  (∀ x, x ∈ B → x ∈ (recoveredState w B data T forces).1) ∧\n    MomentInvariant (kernel w q)\n      (recoveredState w B data T forces).1\n      (recoveredState w B data T forces).2\n      (2*T-1 - 2*(forces.take (T-1)).length) ∧\n    (∀ x, x ∈ (recoveredState w B data T forces).1 →\n      (recoveredState w B data T forces).2 1 x x = capacity w x - q x)\n\nlet M0 : Nat → Matrix N K :=\n  boundaryMoment B (truncateData B (2*T-1) data)\nlet forcesTake : List (Fin N × Fin N) := forces.take (T-1)\n\nhave hboundary :\n    MomentInvariant (kernel w q) B M0 (2*T-1) := by\n  dsimp [M0]\n  refine MathAILab.HiddenQProof.boundary_renewal (kernel w q) B data (2*T-1) ?_\n  intro n hn1 hnH x hx y hy\n  exact hdata n hn1 hnH x hx y hy\n\nhave hprefix : ForcingPrefix w B forcesTake := by\n  dsimp [forcesTake]\n  simpa using\n    (MathAILab.HiddenQProof.forcing_prefix w B forces (T-1) hvalid)\n\nhave hbudget :=\n  MathAILab.HiddenQProof.horizon_budget (Fin N × Fin N) forces T hT\nhave hHle : 2 * forcesTake.length ≤ 2*T - 1 := by\n\n  have hb1 : 2 * forcesTake.length + 1 ≤ 2*T - 1 := by\n    simpa [forcesTake] using hbudget.1\n  omega\nhave hHpos :\n    1 ≤ 2*T - 1 - 2 * (forces.take (T-1)).length := by\n  simpa [forcesTake] using hbudget.2\n\nhave hprop :=\n  MathAILab.HiddenQProof.propagation_invariant_of_step\n    MathAILab.HiddenQProof.single_forcing_step\n    N K instK w q B M0 (2*T-1) forcesTake\n    hBnodup hsym hprefix hHle hboundary\n\nhave hMI_prop :\n    MomentInvariant (kernel w q)\n      (propagate w B M0 forcesTake).1\n      (propagate w B M0 forcesTake).2\n      (2*T-1 - 2 * forcesTake.length) := by\n  have htrip :\n      (propagate w B M0 forcesTake).1.Nodup ∧\n      (∀ x, x ∈ B → x ∈ (propagate w B M0 forcesTake).1) ∧\n      MomentInvariant (kernel w q)\n        (propagate w B M0 forcesTake).1\n        (propagate w B M0 forcesTake).2\n        (2*T-1 - 2 * forcesTake.length) := by\n    simpa using hprop\n  exact (And.right htrip).2\n\nhave hMI_rec_aux :\n    MomentInvariant (kernel w q)\n      (recoveredState w B data T forces).1\n      (recoveredState w B data T forces).2\n      (2*T-1 - 2 * forcesTake.length) := by\n  simpa [recoveredState, M0, forcesTake] using hMI_prop\nhave hMI_rec :\n    MomentInvariant (kernel w q)\n      (recoveredState w B data T forces).1\n      (recoveredState w B data T forces).2\n      (2*T-1 - 2 * (forces.take (T-1)).length) := by\n  simpa [forcesTake] using hMI_rec_aux\n\nhave hBase : ∀ x, x ∈ B →\n    x ∈ (recoveredState w B data T forces).1 := by\n  exact MathAILab.HiddenQProof.recovered_contains w B data T forces\n\nhave hDiag : ∀ x,\n    x ∈ (recoveredState w B data T forces).1 →\n    (recoveredState w B data T forces).2 1 x x =\n      capacity w x - q x := by\n  intro x hx\n\n  have hMoment :\n      (recoveredState w B data T forces).2 1 x x =\n        occupancyMoment (kernel w q) 1 x x := by\n    exact hMI_rec 1 hHpos x hx x hx\n\n  have hOcc :\n      occupancyMoment (kernel w q) 1 x x =\n        kernel w q x x :=\n    MathAILab.HiddenQProof.occupancy_one (kernel w q) x x\n\n  have hKernelDiag :\n      kernel w q x x = capacity w x - q x := by\n    simp [kernel]\n  calc\n    (recoveredState w B data T forces).2 1 x x\n        = occupancyMoment (kernel w q) 1 x x := hMoment\n    _   = kernel w q x x := hOcc\n    _   = capacity w x - q x := hKernelDiag\n\nrefine And.intro hBase ?hRest\nrefine And.intro hMI_rec hDiag"
+  },
+  "repair_feedback": {
+    "category": "submission",
+    "proof_line": null,
+    "failing_step": null,
+    "enclosing_obligation": null,
+    "goal": null,
+    "local_context": "Unsupported Lean identifiers: And.right, Nodup, forces.take, forcesTake.length, hRest, length. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+    "message": "Unsupported Lean identifiers: And.right, Nodup, forces.take, forcesTake.length, hRest, length. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+    "suggested_lemmas": [],
+    "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+    "evidence": "Submission validation; Lean has not run"
+  }
+}

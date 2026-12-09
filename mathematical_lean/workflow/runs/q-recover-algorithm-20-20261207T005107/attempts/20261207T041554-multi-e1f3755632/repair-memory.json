@@ -1,0 +1,71 @@
+{
+  "latest": {
+    "campaign_iteration": 14,
+    "proposal": {
+      "claim": "MathAILab.FullRecoveryGoal holds: when the forcing list is shorter than T, the reconstruction recovers q at every vertex.",
+      "assumptions": [
+        "Exactly the hypotheses in MathAILab.FullRecoveryGoal.",
+        "Availability of the previously verified lemma MathAILab.AgentRecoveredReconstruction : MathAILab.RecoveredReconstructionGoal.",
+        "Availability of the library lemma MathAILab.HiddenQProof.recovered_coverage giving that, under validForcing and forces.length < T, the recoveredState covers all vertices."
+      ],
+      "proof": "Fix arbitrary N, K, field structure on K, a symmetric weight matrix w, true potential q, boundary potential knownQ on B, data, T, and a forcing sequence forces, satisfying the hypotheses of FullRecoveryGoal, including B.Nodup, symmetry of w, validForcing w B forces, 1 ≤ T, agreement knownQ = q on B, and exact first-hit data on B×B up to horizon 2*T-1, together with the length condition forces.length < T.\n\nLet recovered := recoveredState w B data T forces; write C := recovered.1 for the recovered vertex list. From the previously proved RecoveredReconstructionGoal, instantiated with these parameters, we obtain\n\n  (1)  ∀ x, x ∈ C → estimate w B knownQ data T forces x = q x.\n\nSeparately, the library lemma recovered_coverage tells us that whenever validForcing w B forces holds and forces.length < T, then the recovered set covers all vertices:\n\n  (2)  ∀ x, x ∈ C.\n\nNow let x be an arbitrary vertex. By (2) we have x ∈ C, so we can feed this into (1) to deduce\n\n  estimate w B knownQ data T forces x = q x.\n\nSince x was arbitrary, this equality holds for all vertices x, which is exactly the conclusion of FullRecoveryGoal.\n",
+      "milestone_attempts": [],
+      "repairs": [],
+      "remaining_gaps": [],
+      "certificate": {
+        "proof": "intro N K _ w q knownQ B data T forces hBnodup hsym hvalid hT hknownQ hdata hforces\n  -- Reconstruction is correct on the recovered vertex set\n  have hrec := AgentRecoveredReconstruction N K w q knownQ B data T forces\n    hBnodup hsym hvalid hT hknownQ hdata\n  -- The recovered vertex set covers all vertices when forces.length < T\n  have hcov := MathAILab.HiddenQProof.recovered_coverage w B data T forces hvalid hforces\n  intro x\n  have hx : x ∈ (recoveredState w B data T forces).1 := hcov x\n  exact hrec x hx",
+        "steps": null,
+        "kind": "lean4",
+        "target_id": "q-algorithm-full"
+      },
+      "simulator_requests": []
+    },
+    "verification": {
+      "status": "failed",
+      "summary": "Lean syntax check failed before tactic execution; no proof was verified.",
+      "repair_feedback": {
+        "category": "lean_syntax",
+        "proof_line": 3,
+        "failing_step": "have hrec := AgentRecoveredReconstruction N K w q knownQ B data T forces",
+        "enclosing_obligation": null,
+        "goal": null,
+        "local_context": "expected end of input",
+        "message": "expected end of input",
+        "suggested_lemmas": [],
+        "next_action": "Correct the syntax at the reported proof line. Lean has not elaborated the proof yet.",
+        "evidence": "Compiler diagnostic"
+      },
+      "gaps": [
+        "Lean could not parse the proof. Inspect the exact syntax diagnostic."
+      ]
+    },
+    "compiler_errors": [
+      {
+        "message": "expected end of input",
+        "line": 1183
+      }
+    ],
+    "critique": null,
+    "scope_review": [],
+    "verification_advice": null,
+    "review_evidence": null,
+    "review_repair_check": null,
+    "proof_sha256": "7171d3c2e5764ac5bcc80ba00b327d3764de907e5ffa39050598f1021236165f"
+  },
+  "best_compiling_attempt": null,
+  "history": [
+    {
+      "iteration": 14,
+      "proof_sha256": "7171d3c2e5764ac5bcc80ba00b327d3764de907e5ffa39050598f1021236165f",
+      "status": "failed",
+      "errors": [
+        {
+          "message": "expected end of input",
+          "line": 1183
+        }
+      ],
+      "review_gap_ids": []
+    }
+  ],
+  "note": "Saved reviews and status labels are memory, not certified facts. Reset means change strategy while retaining this evidence."
+}

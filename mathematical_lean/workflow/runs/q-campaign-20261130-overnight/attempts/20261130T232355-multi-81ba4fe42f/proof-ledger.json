@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-delta",
+  "benchmark_sha256": "dd9c821d807a00231b800c2bcc737a8ab0b730b277b2ca121957e5c9ca84ced8",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "6415194344f65fe63f0b50c083e9868f1493806a5b300b3542edaf97d9a94019",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Unsupported proof characters: '¬' (U+00AC). Use the documented Lean syntax; strings and commands are not allowed.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-delta",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

@@ -1,0 +1,931 @@
+{
+  "schema_version": 2,
+  "run_id": "20261130T073644-multi-73e5a2f117",
+  "created_at": "2026-11-30T07:36:44.643234+00:00",
+  "agent_evaluation_rubric": {
+    "version": "agent-iteration-v3",
+    "CA_and_Repair": {
+      "0": "No proof attempt supplied.",
+      "1": "A prose or Lean proof was attempted; correctness is not established.",
+      "2": "Independent review confirms a specific prior proof gap was repaired.",
+      "3": "Lean verifies the fixed formal target, or independent review validates a complete proof."
+    },
+    "SA": {
+      "0": "No usable critique, or all reported gaps were independently dismissed.",
+      "1": "Critique recorded; mathematical findings remain unconfirmed.",
+      "2": "A packet mismatch was correctly detected, or some findings were independently confirmed.",
+      "3": "Independent review validates all gap findings (or an empty-gap assessment), and packet checks are correct."
+    },
+    "FA": {
+      "description": "Certificate construction only. Its checked outcome does not certify the author's prose or transfer formal credit to the author."
+    },
+    "limits": "Scores are ordinal and role-specific. A Lean failure does not validate a skeptic gap. A Lean success does not establish which repair or agent caused it. Missing usage is unknown, not zero. Provider failures receive no mathematical score. Demo results measure software behavior only."
+  },
+  "mode": "multi",
+  "backend": "openai",
+  "model": "gpt-4.1",
+  "rounds": 30,
+  "max_output_tokens": 10000,
+  "max_simulator_calls": 60,
+  "seed": 2026,
+  "benchmark_id": "q-hidden-potential-research",
+  "pair_id": null,
+  "ca_model": "",
+  "sa_model": "",
+  "verifier_model": "gpt-4.1",
+  "budget_policy": "iterations",
+  "reasoning_effort": "",
+  "stop_on_verified": false,
+  "pipeline": "classic",
+  "formalizer_model": "",
+  "reuse_lemmas": false,
+  "max_model_calls": 90,
+  "max_iterations": 30,
+  "benchmark": {
+    "id": "q-hidden-potential-research",
+    "title": "Hidden-q recovery research · CA / SA / verification agent",
+    "short_title": "Hidden-q agent research",
+    "statement": "Under explicitly stated conditions on the graph and B, construct an algorithm to recover q on hidden vertices from the supplied finite data. Specify when exact finite-horizon recovery is possible; otherwise establish an explicit bound on reconstruction error as T grows, or a checked obstruction.",
+    "assumptions": [
+      "A finite connected labelled undirected simple graph (X,E) with symmetric weights w, positive exactly on edges",
+      "Vertex masses mu_x=1 and time step h=1",
+      "A nonempty proper observed set B, whose sufficient geometric conditions remain to be established",
+      "The values q restricted to B",
+      "An integer T>=1, with Z_(2T)={0,...,2T-1}",
+      "q restricted to X minus B, with 0<=q(x)<=1-sum_y w_xy at every vertex. Assume sum_y w_xy<=1."
+    ],
+    "definitions": {
+      "kernel": "K_q(x,y)=w_xy for x!=y, K_q(x,x)=1-sum_y w_xy-q(x). Missing row mass q(x) enters an absorbing cemetery state.",
+      "observations": "Unconditional exact r(n,x,y)=P_x(tau_y=n), x,y in B, 1<=n<=2T-1. tau_y=inf{n>=1:X_n=y}; a holding step is a positive-time return. Absorption before arrival contributes to tau_y=infinity. Finite-time observations do not separately supply the infinite-time tail.",
+      "stability": {
+        "primary_data": "Exact probabilities, as in the PDF",
+        "norm": "Proposed reporting convention: Euclidean norm on the finite labelled hidden-vertex vector; theorem must state the norm explicitly",
+        "required_constants": "State graph, B, admissibility, and conditioning dependence; no universal decay rate is assumed",
+        "noise_extension": "Optional separately versioned extension with measurement error epsilon; not an assumption in the exact-data problem"
+      }
+    },
+    "source": {
+      "title": "actual.md and GraphRandomWalkWithAbsorption.pdf, Section 2"
+    },
+    "observation_data": {
+      "source": "forwardSimulation/default-run.json",
+      "sha256": "4f4b1a4c53166260e33fbc527ac036429819b14db337d33fffba117d06d8db5e",
+      "graph": {
+        "id": "paper8",
+        "name": "Eight-vertex ladder",
+        "rows": 2,
+        "columns": 4,
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ]
+        ],
+        "observed": [
+          1,
+          2,
+          3
+        ],
+        "edge_weight": 0.25,
+        "mu": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "degrees": [
+          2,
+          3,
+          3,
+          2,
+          2,
+          3,
+          3,
+          2
+        ],
+        "source": "Section 5.1 · Figure 1 · arXiv:2603.20710v1",
+        "vertices": [
+          {
+            "id": 0,
+            "row": 0,
+            "column": 0,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 2
+          },
+          {
+            "id": 1,
+            "row": 0,
+            "column": 1,
+            "observed": true,
+            "mu": 1.0,
+            "degree": 3
+          },
+          {
+            "id": 2,
+            "row": 0,
+            "column": 2,
+            "observed": true,
+            "mu": 1.0,
+            "degree": 3
+          },
+          {
+            "id": 3,
+            "row": 0,
+            "column": 3,
+            "observed": true,
+            "mu": 1.0,
+            "degree": 2
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "column": 0,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 2
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "column": 1,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 3
+          },
+          {
+            "id": 6,
+            "row": 1,
+            "column": 2,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 3
+          },
+          {
+            "id": 7,
+            "row": 1,
+            "column": 3,
+            "observed": false,
+            "mu": 1.0,
+            "degree": 2
+          }
+        ]
+      },
+      "observed": [
+        1,
+        2,
+        3
+      ],
+      "q_observed": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      },
+      "times": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "first_passage_recurrence": [
+        [
+          [
+            0.25,
+            0.25,
+            0.0
+          ],
+          [
+            0.25,
+            0.25,
+            0.25
+          ],
+          [
+            0.0,
+            0.25,
+            0.5
+          ]
+        ],
+        [
+          [
+            0.1875,
+            0.0625,
+            0.0625
+          ],
+          [
+            0.0625,
+            0.1875,
+            0.0625
+          ],
+          [
+            0.0625,
+            0.125,
+            0.125
+          ]
+        ],
+        [
+          [
+            0.0625,
+            0.0625,
+            0.03125
+          ],
+          [
+            0.0625,
+            0.0625,
+            0.0625
+          ],
+          [
+            0.046875,
+            0.09375,
+            0.046875
+          ]
+        ],
+        [
+          [
+            0.05859375,
+            0.04296875,
+            0.0390625
+          ],
+          [
+            0.04296875,
+            0.05859375,
+            0.04296875
+          ],
+          [
+            0.05078125,
+            0.07421875,
+            0.0390625
+          ]
+        ],
+        [
+          [
+            0.044921875,
+            0.0390625,
+            0.0341796875
+          ],
+          [
+            0.0390625,
+            0.044921875,
+            0.0380859375
+          ],
+          [
+            0.048828125,
+            0.0615234375,
+            0.02734375
+          ]
+        ],
+        [
+          [
+            0.0390625,
+            0.03564453125,
+            0.03369140625
+          ],
+          [
+            0.03564453125,
+            0.0390625,
+            0.03173828125
+          ],
+          [
+            0.047607421875,
+            0.051513671875,
+            0.022216796875
+          ]
+        ],
+        [
+          [
+            0.03387451171875,
+            0.03350830078125,
+            0.031982421875
+          ],
+          [
+            0.03350830078125,
+            0.03387451171875,
+            0.02789306640625
+          ],
+          [
+            0.0458984375,
+            0.04345703125,
+            0.0177001953125
+          ]
+        ],
+        [
+          [
+            0.0298614501953125,
+            0.0315704345703125,
+            0.0308074951171875
+          ],
+          [
+            0.0315704345703125,
+            0.0298614501953125,
+            0.0246429443359375
+          ],
+          [
+            0.0440673828125,
+            0.0368194580078125,
+            0.014739990234375
+          ]
+        ],
+        [
+          [
+            0.026454925537109375,
+            0.029773712158203125,
+            0.02954864501953125
+          ],
+          [
+            0.029773712158203125,
+            0.026454925537109375,
+            0.022216796875
+          ],
+          [
+            0.042095184326171875,
+            0.0313262939453125,
+            0.012462615966796875
+          ]
+        ],
+        [
+          [
+            0.0235595703125,
+            0.02803802490234375,
+            0.028387069702148438
+          ],
+          [
+            0.02803802490234375,
+            0.0235595703125,
+            0.020262718200683594
+          ],
+          [
+            0.040045738220214844,
+            0.026762008666992188,
+            0.010793685913085938
+          ]
+        ],
+        [
+          [
+            0.021063566207885742,
+            0.02635931968688965,
+            0.027254819869995117
+          ],
+          [
+            0.02635931968688965,
+            0.021063566207885742,
+            0.01869654655456543
+          ],
+          [
+            0.037958383560180664,
+            0.022959470748901367,
+            0.009515762329101562
+          ]
+        ],
+        [
+          [
+            0.01889979839324951,
+            0.024738788604736328,
+            0.02617013454437256
+          ],
+          [
+            0.024738788604736328,
+            0.01889979839324951,
+            0.017402291297912598
+          ],
+          [
+            0.035869479179382324,
+            0.01978248357772827,
+            0.008532702922821045
+          ]
+        ],
+        [
+          [
+            0.017013370990753174,
+            0.023182004690170288,
+            0.02512490749359131
+          ],
+          [
+            0.023182004690170288,
+            0.017013370990753174,
+            0.016314342617988586
+          ],
+          [
+            0.03380690515041351,
+            0.017120108008384705,
+            0.007758468389511108
+          ]
+        ],
+        [
+          [
+            0.015360992401838303,
+            0.02169351652264595,
+            0.024120192974805832
+          ],
+          [
+            0.02169351652264595,
+            0.015360992401838303,
+            0.015379440039396286
+          ],
+          [
+            0.031792014837265015,
+            0.01488165557384491,
+            0.0071378424763679504
+          ]
+        ],
+        [
+          [
+            0.013907131738960743,
+            0.020276461727917194,
+            0.023154160007834435
+          ],
+          [
+            0.020276461727917194,
+            0.013907131738960743,
+            0.014561012387275696
+          ],
+          [
+            0.029840420931577682,
+            0.012993001379072666,
+            0.0066293952986598015
+          ]
+        ],
+        [
+          [
+            0.012622513575479388,
+            0.018932428443804383,
+            0.022225883323699236
+          ],
+          [
+            0.018932428443804383,
+            0.012622513575479388,
+            0.013831940246745944
+          ],
+          [
+            0.02796311373822391,
+            0.011393525637686253,
+            0.0062040467746555805
+          ]
+        ],
+        [
+          [
+            0.011482833651825786,
+            0.017661700258031487,
+            0.021334081597160548
+          ],
+          [
+            0.017661700258031487,
+            0.011482833651825786,
+            0.013172730279620737
+          ],
+          [
+            0.026167386153247207,
+            0.010033624828793108,
+            0.005840668687596917
+          ]
+        ]
+      ],
+      "first_passage_empirical": [
+        [
+          [
+            0.2509,
+            0.2533,
+            0.0
+          ],
+          [
+            0.2539,
+            0.2463,
+            0.2448
+          ],
+          [
+            0.0,
+            0.2501,
+            0.4969
+          ]
+        ],
+        [
+          [
+            0.1877,
+            0.0611,
+            0.0643
+          ],
+          [
+            0.0633,
+            0.1885,
+            0.0601
+          ],
+          [
+            0.0593,
+            0.1297,
+            0.1223
+          ]
+        ],
+        [
+          [
+            0.0675,
+            0.0639,
+            0.0329
+          ],
+          [
+            0.0647,
+            0.0596,
+            0.0663
+          ],
+          [
+            0.0509,
+            0.0953,
+            0.0468
+          ]
+        ],
+        [
+          [
+            0.0562,
+            0.0418,
+            0.0397
+          ],
+          [
+            0.0436,
+            0.0603,
+            0.0413
+          ],
+          [
+            0.0479,
+            0.0752,
+            0.0383
+          ]
+        ],
+        [
+          [
+            0.0423,
+            0.0382,
+            0.033
+          ],
+          [
+            0.0413,
+            0.0468,
+            0.035
+          ],
+          [
+            0.05,
+            0.061,
+            0.0281
+          ]
+        ],
+        [
+          [
+            0.0383,
+            0.0371,
+            0.0358
+          ],
+          [
+            0.0341,
+            0.0375,
+            0.0338
+          ],
+          [
+            0.0512,
+            0.0461,
+            0.0224
+          ]
+        ],
+        [
+          [
+            0.0332,
+            0.0306,
+            0.0293
+          ],
+          [
+            0.0299,
+            0.034,
+            0.0283
+          ],
+          [
+            0.0438,
+            0.0447,
+            0.017
+          ]
+        ],
+        [
+          [
+            0.0316,
+            0.0342,
+            0.0313
+          ],
+          [
+            0.0276,
+            0.0312,
+            0.0238
+          ],
+          [
+            0.0444,
+            0.037,
+            0.0158
+          ]
+        ],
+        [
+          [
+            0.028,
+            0.0276,
+            0.0296
+          ],
+          [
+            0.0292,
+            0.0257,
+            0.0211
+          ],
+          [
+            0.0447,
+            0.0325,
+            0.0117
+          ]
+        ],
+        [
+          [
+            0.0216,
+            0.0293,
+            0.0276
+          ],
+          [
+            0.0283,
+            0.0237,
+            0.0217
+          ],
+          [
+            0.0367,
+            0.0263,
+            0.0111
+          ]
+        ],
+        [
+          [
+            0.0207,
+            0.0298,
+            0.0265
+          ],
+          [
+            0.0263,
+            0.0201,
+            0.0196
+          ],
+          [
+            0.0363,
+            0.0232,
+            0.0102
+          ]
+        ],
+        [
+          [
+            0.019,
+            0.0258,
+            0.025
+          ],
+          [
+            0.0227,
+            0.0194,
+            0.0173
+          ],
+          [
+            0.0382,
+            0.0184,
+            0.0074
+          ]
+        ],
+        [
+          [
+            0.0179,
+            0.0235,
+            0.025
+          ],
+          [
+            0.0219,
+            0.018,
+            0.0176
+          ],
+          [
+            0.0376,
+            0.0156,
+            0.0078
+          ]
+        ],
+        [
+          [
+            0.0189,
+            0.0185,
+            0.0252
+          ],
+          [
+            0.0205,
+            0.0176,
+            0.016
+          ],
+          [
+            0.0282,
+            0.0151,
+            0.0073
+          ]
+        ],
+        [
+          [
+            0.0123,
+            0.02,
+            0.0216
+          ],
+          [
+            0.021,
+            0.0136,
+            0.0158
+          ],
+          [
+            0.0319,
+            0.0121,
+            0.0059
+          ]
+        ],
+        [
+          [
+            0.013,
+            0.016,
+            0.0221
+          ],
+          [
+            0.0192,
+            0.0124,
+            0.0133
+          ],
+          [
+            0.0268,
+            0.0115,
+            0.006
+          ]
+        ],
+        [
+          [
+            0.0123,
+            0.0162,
+            0.021
+          ],
+          [
+            0.0166,
+            0.0122,
+            0.0131
+          ],
+          [
+            0.026,
+            0.0095,
+            0.0054
+          ]
+        ]
+      ],
+      "trials": 10000,
+      "time_mapping": "Saved simulator T=17 means maximum step 17, corresponding to problem T=9 (2T-1=17).",
+      "evidence": "r_exact is a recurrence evaluated in floating point; empirical data are Monte Carlo estimates. Neither is a universal proof.",
+      "withheld": [
+        "hidden ground-truth q",
+        "full kernel",
+        "augmented transition matrix",
+        "killing probabilities"
+      ],
+      "scope": "This is one supplied dataset. A general theorem must state sufficient conditions on B and an explicit finite-T guarantee."
+    },
+    "milestone_ids": [
+      "q-boundary-third-moment",
+      "q-forced-moment-entry",
+      "q-forcing-horizon"
+    ],
+    "allowed_results": [
+      "Elementary finite matrix algebra, Markov property, finite path decompositions; justify applications and indexing.",
+      "Prior supplied partial milestones are components, never certification of hidden-q recovery."
+    ],
+    "research_rules": [
+      "The CA develops a candidate theorem, explicit sufficient conditions on B, a constructive algorithm and an error bound. Hypotheses may be proposed but must be labelled as additional sufficient conditions.",
+      "The SA challenges specific proof steps and requests meaningful numerical tests. The verification agent independently audits the argument and milestones. Software executes requests and checks submitted milestone proofs.",
+      "Use the original full problem, not merely recovery of already supplied q on B. Do not copy a previously written assistant recovery proof; it is not supplied.",
+      "Each repair must respond to stable gap IDs and actual tool results; retain verified milestones but do not claim unconfirmed gaps are closed.",
+      "Full theorem formalization is pending. certificate must be null for the full question; milestone_attempts can submit proofs for the listed component statements.",
+      "Propose at most one simulator request per role per iteration. Prefer paper8 at fixed h=1. Its degree capacities are [0.5,0.25,0.25,0.5,0.5,0.25,0.25,0.5]. Use numeric vectors, never symbolic q(x). Compared potentials must agree on the observed vertices.",
+      "paper9 uses non-unit vertex masses and is outside the present frozen contract. path3 at h=1 is inadmissible. Do not silently substitute another time step or normalization.",
+      "No exhaustive enumeration or general theorem certification follows from model agreement or finite tests."
+    ],
+    "verification_contract": {
+      "kind": "lean4",
+      "status": "formalization_pending",
+      "target_id": null,
+      "target_binding": "repository_owned",
+      "instructions": "Full hidden-q recovery and stability are not yet formalized. Submit certificate=null; separately prove the listed milestones."
+    }
+  },
+  "benchmark_sha256": "1fd74eb2aa067a19a624aa3d6594895310267d0cdb7495e7c62d11ecc74a932b",
+  "environment": {
+    "python": "3.14.3",
+    "dependencies": {
+      "langgraph": "1.2.19",
+      "langchain": "1.4.7",
+      "langchain-openai": "1.7.3",
+      "pydantic": "2.14.2",
+      "numpy": "2.5.5"
+    },
+    "lean": {
+      "engine": "lean4",
+      "required_version": "4.35.0",
+      "available": true,
+      "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+      "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+      "reason": null
+    },
+    "source_sha256": {
+      "forwardSimulation\\forward_sim\\__init__.py": "9344892799a644f360c306fbcd2621495c10f2b5f4cf87cfe16c4998f7fcc15a",
+      "forwardSimulation\\forward_sim\\engine.py": "9fba56b35bb700dc9aa1dffb0d117c69f7dff6febe5f01f8a75c075a5167ccc1",
+      "forwardSimulation\\forward_sim\\export.py": "555fc8221324b36884d7b0a11ed01ee2fc331747bb1373fc6d7ac0dc2f31e269",
+      "forwardSimulation\\forward_sim\\graphs.py": "9d546b55ddfef7214a699f146d268ccd0c7fbca9a7fd5971709266d6bc21507c",
+      "forwardSimulation\\forward_sim\\model.py": "a594ad79ab1e81dfbde30988f1ccbb3de57b8302db4c40d2bb5076aa1ac757ca",
+      "workflow\\__init__.py": "48434f2937311747546640fa693e09952b9e6f220179d8991b44d06ee843cb32",
+      "workflow\\agent_evaluation.py": "d4450799a26d2c69b752547a2ffe19e2d256e7a0720c53328f46974406c7c7fb",
+      "workflow\\application_scope.py": "c2012ae50542f50cb998e807fbb6fd8b156304ffafe41f18967a8a317c4dfb59",
+      "workflow\\backends.py": "9a3b90298dd55f2c5f941a81c4d05f27ed8f8c4951a9b4a4d825c04d058c5d28",
+      "workflow\\benchmarks.py": "0d3f94a7f9d82595f46536d29c1d24392238da43682704b9efbda76d991376e6",
+      "workflow\\conjecture_statements.py": "d5b08b0aad76fdf541e5fcf21593bd466d8e3fb8ea2f57f042b7abad54cb9383",
+      "workflow\\credentials.py": "ec8aa1395e04380a2a3d188c28c0cab79b460a4ef42d83840535fea25ec20726",
+      "workflow\\critique.py": "f338758b19eca51fea632690042b0448476fa9278f625685fee5d6fc532d9b85",
+      "workflow\\dashboard.py": "53109dab2f02ec6d4a710c9e2173ebdb4b5be77b1c5a5523df615639eabf55b4",
+      "workflow\\discovery.py": "f1924431cba4a021838da9020f7b8ed5f3c2c4df5aebc5e7044a2e47dd4104d5",
+      "workflow\\discovery_report.py": "8a2b00c382d52601ed580490b947bd42bb9300ecf3e0181e3e8d43d9e33ab800",
+      "workflow\\evaluation.py": "34734ba813a50093316260f983edd3734bfa99203760d3389bdffb9915a54a6d",
+      "workflow\\formalization.py": "66f160ce665968ac494701783f99dbc068df8694fdaf6f64384b0f01220e9b11",
+      "workflow\\guided.py": "5a07c8ed36cdea5a41c8c55deb5ca664d310f0a43dc4ebe47fd0bfe406a7b5d5",
+      "workflow\\incremental_proof.py": "b8cf90c31ae9e14f75504938129faaa52bd408e1f60f76c3cc48ff5c13bcd668",
+      "workflow\\lean\\MathAILab\\Proofs.lean": "82026185b994850d428cd9fcbb3a5539a0fa742ac868b7347a0e26ec933dc81c",
+      "workflow\\lean\\MathAILab\\Spec.lean": "23d5bbf1f939df40ab381164e23283b8d6c86a0788be031fd3713298b713657c",
+      "workflow\\ledger.py": "2b268d6f00e89fc9e8542eb82d7459b2ab80ce139e3422a90a7f03ac31be2f82",
+      "workflow\\lemma_memory.py": "f3de103b23918f04b03c16709b46dcc151587e918528bfbd5f67b0012aa25257",
+      "workflow\\proof_language.py": "4a11d2ce6292f96d1533bc2809983ef9c58b4073b489d33239607e074399e8c6",
+      "workflow\\q_agent_problem.py": "53830b24d194d89ade51b35f38997d3c15ef4c47ccf5d9516b4cc4e3cea5ba88",
+      "workflow\\q_assessment.py": "f93f3bdfc1b35967c9d303484bb6c3a97fa4c66b124c88d7d385ebbb959f45f6",
+      "workflow\\q_problem.json": "f1a1748ea6cf1abb4a74e02dc7e4b9eec7bcd8e5c28324f17b87419ead830800",
+      "workflow\\q_problem_v2.json": "c03f2e1b5f361f8bbf2b850de894b814e1edb6fc1c71315e8d4a37d05c74218d",
+      "workflow\\q_reconstruction.py": "97a9133be7815a284c8fa73e7593c0aaeb3b64a63524701997399acf01a99dfb",
+      "workflow\\q_recovery_validation.py": "57ca4562a53e5fbd075af2b0b6119066badcf2925bd5e60e27ecca143658cf07",
+      "workflow\\q_research.py": "351a5b1af631740de2ddf7116d0f67ed6172bdcc09cc5caebe168990cf11523f",
+      "workflow\\q_zero_forcing.py": "8da223fbdebd64766ce7513e659145a0c9fe622bd237a42293a5f7d41a49044b",
+      "workflow\\records.py": "6620029b47c0b4019045de768fb88af10322f37f52a6e3bba541268200081d42",
+      "workflow\\repair_experiment.py": "38a269fbd90fbe5054050712dda92678f67d7c072e9efeaafa545d2969fc38e2",
+      "workflow\\repair_feedback.py": "97046b44005729eeb64a039849c2a75702bfea9ac1c82ad7434be3658c7a58f3",
+      "workflow\\research_suite.py": "e9190074be75f56fbb0c5b41b2b4133557d0da7cabf8a57409b0ad2f70ef98c9",
+      "workflow\\response_call.py": "f633a28b4ec107c0906a5e13a8cb588da24443100de7ee7bb0cdd57e6caa3608",
+      "workflow\\runtime.py": "c926fbc9014775550948175210735f62ef163fb864a88b11dbbcd7e438869658",
+      "workflow\\schemas.py": "43450c75cdf6e5dfc1479a0c566d67e0b47235cdf759ace77890fb29ce150008",
+      "workflow\\simulator.py": "dac1627be60a4735351381778dee832f8b637e5db6951c7643b477b478525b86",
+      "workflow\\suite_references.py": "95f53035db68c18b021fb4bf28b3a335997f525388812031231e7c64e4d48900",
+      "workflow\\verification.py": "c5166f8064e8b932a1d1d7c7f09bc7b83589806c92d92ef9d6b48743168104bf"
+    }
+  },
+  "budget_note": "Equal iteration limits",
+  "seed_policy": "Seed labels paired trials; it is not sent to models and does not guarantee deterministic sampling.",
+  "single_agent_policy": "Single researcher revises with Lean feedback, no separate skeptic.",
+  "demo_warning": null
+}

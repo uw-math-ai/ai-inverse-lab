@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-delta",
+  "benchmark_sha256": "dd9c821d807a00231b800c2bcc737a8ab0b730b277b2ca121957e5c9ca84ced8",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "dc009d03188d12f2f87e0a6ef1ff74b9e61ecccec4e2a98fb48b91cc86b3bf59",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "submission-unsupported-unicode-negation",
+          "change": "Rewrote the Lean proof to avoid the Unicode negation symbol `¬`, using inferred types and `∉` instead; no logical steps were changed."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "A newly bound local name cannot introduce a new tactic. Use the documented tactic language.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-delta",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

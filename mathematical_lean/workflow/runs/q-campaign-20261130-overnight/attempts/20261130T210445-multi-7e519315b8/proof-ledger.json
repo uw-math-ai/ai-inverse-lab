@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-congr",
+  "benchmark_sha256": "7ba4d644346ca556f260fbabc280d59ba385b1898247b84b570a177ef7b68455",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "7e26ecff1c7b2a27e4e2cdbd343f39e94020f5ff1ace9fd4cf45dffc1af85973",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "q-finite-sum-congr.cons-unsolved",
+      "description": "In the `cons` case of the induction on `xs`, the Lean proof leaves the goal unsolved. After using the induction hypothesis to obtain `htail : sum xs f = sum xs g`, the script calls `simp [sum, List.foldr_cons, hx', htail']`, but the goal is already phrased directly in terms of `List.foldr` on `xs`, so these simp lemmas do not reduce it to `rfl`. Lean reports the remaining goal `f x + List.foldr (fun x acc => f x + acc) 0 xs = f x + List.foldr (fun x acc => g x + acc) 0 xs` as unsolved.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-congr",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

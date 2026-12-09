@@ -1,0 +1,3 @@
+Campaign iteration 1: q-kernel-diagonal; Lean=rejected; calls=1; completed
+Campaign iteration 2: q-kernel-diagonal; Lean=failed; calls=3; completed
+Campaign iteration 3: q-kernel-diagonal; Lean=verified; calls=3; completed

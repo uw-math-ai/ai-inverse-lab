@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-swap",
+  "benchmark_sha256": "d010fb5471b9274b501cb4187dc896a93032d05c3df8a155c0794dda3a7c8c24",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "5966599010ee86302f4ddaf9c52215c82b4ce03b913189f3fa5295cf0b91d411",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "base_case_zero_sum",
+          "change": "Repaired the base case xs = [] by proving directly, via induction on ys, that sum ys (fun _ => 0) = 0. This avoids the previous incorrect use of FiniteSumLinear that produced a scalar-multiplication identity instead of a plain zero-sum lemma. Then the base-case goal is solved by simplifying both sides using this zero-sum lemma and the definition of sum."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "zero_sum_base_case_and_nil_goal",
+      "description": "In the base case of the outer induction (`xs = []`), the auxiliary lemma `hzero : sum ys (fun _ : D => (0 : K)) = 0` is attempted by induction on `ys` using `simpa [sum, ih]` in the cons case. Lean reports the goal there as\n\n`⊢ 0 + List.foldr (fun x acc => 0 + acc) 0 ys = 0`,\n\nshowing that the simplification did not fully reduce the left-hand side to `0` as intended. After this, when trying to close the main base-case goal with `simp [sum, hzero]`, Lean leaves the unsolved goal\n\n`⊢ 0 = List.foldr (fun x acc => 0 + acc) 0 ys`,\n\nso neither the auxiliary lemma nor the base case of `FiniteSumSwapGoal` is completed. As a result, the overall theorem proof remains open.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-swap",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

@@ -1,0 +1,23 @@
+{
+  "engine": "lean4",
+  "status": "rejected",
+  "target": "formal_proof",
+  "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+  "independently_verified": false,
+  "certificate_valid": null,
+  "checks": [],
+  "gaps": [
+    "Unsupported Lean identifiers: classical.em, h_cases.left, h_cases.right, mul_left_cancel_of_ne, sub_eq_zero_iff_eq.mp. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate."
+  ],
+  "summary": "No formal proof has been verified.",
+  "benchmark_sha256": "b5f18a0f7e5e9e719387974d530311439590b476e3ec06241720a3c593e9a9e3",
+  "target_id": "bench-product-repair",
+  "formal_target": "MathAILab.ProductGoal",
+  "narrative_alignment": {
+    "claim_text_matches": false,
+    "assumptions_text_match": true,
+    "semantic_equivalence": "not_assessed",
+    "blocks_formal_check": false
+  },
+  "target_binding": "repository_owned"
+}

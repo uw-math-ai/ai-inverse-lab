@@ -1,0 +1,96 @@
+{
+  "run_id": "conjecture-1e2b017aed5e",
+  "created_at": "2026-11-30T05:30:11.806301+00:00",
+  "backend": "openai",
+  "mode": "discovery",
+  "model": "gpt-4.1",
+  "pipeline": "conjecture",
+  "max_iterations": 5,
+  "max_model_calls": 10,
+  "benchmark": {
+    "id": "generated-affine-research",
+    "title": "CA-generated affine conjectures",
+    "statement": "Repair the historically unresolved generated theorem with checked reuse.",
+    "assumptions": []
+  },
+  "agent_evaluation_rubric": {
+    "version": "agent-iteration-v3",
+    "CA_and_Repair": {
+      "0": "No proof attempt supplied.",
+      "1": "A prose or Lean proof was attempted; correctness is not established.",
+      "2": "Independent review confirms a specific prior proof gap was repaired.",
+      "3": "Lean verifies the fixed formal target, or independent review validates a complete proof."
+    },
+    "SA": {
+      "0": "No usable critique, or all reported gaps were independently dismissed.",
+      "1": "Critique recorded; mathematical findings remain unconfirmed.",
+      "2": "A packet mismatch was correctly detected, or some findings were independently confirmed.",
+      "3": "Independent review validates all gap findings (or an empty-gap assessment), and packet checks are correct."
+    },
+    "FA": {
+      "description": "Certificate construction only. Its checked outcome does not certify the author's prose or transfer formal credit to the author."
+    },
+    "limits": "Scores are ordinal and role-specific. A Lean failure does not validate a skeptic gap. A Lean success does not establish which repair or agent caused it. Missing usage is unknown, not zero. Provider failures receive no mathematical score. Demo results measure software behavior only."
+  },
+  "environment": {
+    "python": "3.14.3",
+    "dependencies": {
+      "langgraph": "1.2.19",
+      "langchain": "1.4.7",
+      "langchain-openai": "1.7.3",
+      "pydantic": "2.14.2",
+      "numpy": "2.5.5"
+    },
+    "lean": {
+      "engine": "lean4",
+      "required_version": "4.35.0",
+      "available": true,
+      "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+      "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+      "reason": null
+    },
+    "source_sha256": {
+      "forwardSimulation\\forward_sim\\__init__.py": "9344892799a644f360c306fbcd2621495c10f2b5f4cf87cfe16c4998f7fcc15a",
+      "forwardSimulation\\forward_sim\\engine.py": "9fba56b35bb700dc9aa1dffb0d117c69f7dff6febe5f01f8a75c075a5167ccc1",
+      "forwardSimulation\\forward_sim\\export.py": "555fc8221324b36884d7b0a11ed01ee2fc331747bb1373fc6d7ac0dc2f31e269",
+      "forwardSimulation\\forward_sim\\graphs.py": "9d546b55ddfef7214a699f146d268ccd0c7fbca9a7fd5971709266d6bc21507c",
+      "forwardSimulation\\forward_sim\\model.py": "a594ad79ab1e81dfbde30988f1ccbb3de57b8302db4c40d2bb5076aa1ac757ca",
+      "workflow\\__init__.py": "48434f2937311747546640fa693e09952b9e6f220179d8991b44d06ee843cb32",
+      "workflow\\agent_evaluation.py": "d4450799a26d2c69b752547a2ffe19e2d256e7a0720c53328f46974406c7c7fb",
+      "workflow\\backends.py": "9a3b90298dd55f2c5f941a81c4d05f27ed8f8c4951a9b4a4d825c04d058c5d28",
+      "workflow\\benchmarks.py": "e14c3323c5441e4657260553e6992b0c5ff17ec8812ec386966c8a42709080d4",
+      "workflow\\conjecture_statements.py": "ace47d6125fc3ecdd681779b9fc90c5b1324b9a5a1ce13407cd4c38c1a26c33d",
+      "workflow\\credentials.py": "ec8aa1395e04380a2a3d188c28c0cab79b460a4ef42d83840535fea25ec20726",
+      "workflow\\critique.py": "f338758b19eca51fea632690042b0448476fa9278f625685fee5d6fc532d9b85",
+      "workflow\\dashboard.py": "10f650b2eb8c874873c8ee287368c339a3644f3a24add67020d2a5606be4cccc",
+      "workflow\\discovery.py": "74666cb924254aff3b137489eaca1161b1fa66dcf112e47bb8f2afc6b868e742",
+      "workflow\\discovery_report.py": "7a05b9ef305b966b380be539005e4387fd316b9c2162eded83ccf3e7da50db7b",
+      "workflow\\evaluation.py": "34734ba813a50093316260f983edd3734bfa99203760d3389bdffb9915a54a6d",
+      "workflow\\formalization.py": "66f160ce665968ac494701783f99dbc068df8694fdaf6f64384b0f01220e9b11",
+      "workflow\\guided.py": "5a07c8ed36cdea5a41c8c55deb5ca664d310f0a43dc4ebe47fd0bfe406a7b5d5",
+      "workflow\\lean\\MathAILab\\Proofs.lean": "82026185b994850d428cd9fcbb3a5539a0fa742ac868b7347a0e26ec933dc81c",
+      "workflow\\lean\\MathAILab\\Spec.lean": "23d5bbf1f939df40ab381164e23283b8d6c86a0788be031fd3713298b713657c",
+      "workflow\\ledger.py": "2b268d6f00e89fc9e8542eb82d7459b2ab80ce139e3422a90a7f03ac31be2f82",
+      "workflow\\lemma_memory.py": "f3de103b23918f04b03c16709b46dcc151587e918528bfbd5f67b0012aa25257",
+      "workflow\\proof_language.py": "4a11d2ce6292f96d1533bc2809983ef9c58b4073b489d33239607e074399e8c6",
+      "workflow\\q_problem.json": "f1a1748ea6cf1abb4a74e02dc7e4b9eec7bcd8e5c28324f17b87419ead830800",
+      "workflow\\q_problem_v2.json": "c03f2e1b5f361f8bbf2b850de894b814e1edb6fc1c71315e8d4a37d05c74218d",
+      "workflow\\records.py": "6620029b47c0b4019045de768fb88af10322f37f52a6e3bba541268200081d42",
+      "workflow\\repair_experiment.py": "0bdf2c61e3d6b59089e21d0fad879846554be0f34b4d3e89c8c58832d68fb38e",
+      "workflow\\repair_feedback.py": "ea20ac90b48befee6794c3f903072027124bec7c967b4fb944a3b269d216a689",
+      "workflow\\research_suite.py": "e9190074be75f56fbb0c5b41b2b4133557d0da7cabf8a57409b0ad2f70ef98c9",
+      "workflow\\response_call.py": "f633a28b4ec107c0906a5e13a8cb588da24443100de7ee7bb0cdd57e6caa3608",
+      "workflow\\runtime.py": "850fc3f672fcabcf241f4a6ee53adfe215b3afa1445b0ef0fa0332923c30a186",
+      "workflow\\schemas.py": "43450c75cdf6e5dfc1479a0c566d67e0b47235cdf759ace77890fb29ce150008",
+      "workflow\\simulator.py": "dac1627be60a4735351381778dee832f8b637e5db6951c7643b477b478525b86",
+      "workflow\\suite_references.py": "95f53035db68c18b021fb4bf28b3a335997f525388812031231e7c64e4d48900",
+      "workflow\\verification.py": "c2edcd862cb84b035ce4396009ec1288c7dcdbb6dc05f42402197b35736994e2"
+    }
+  },
+  "scope": "Generated algebra statements, assistant or human statement approval, independent kernel checking; no novelty claim.",
+  "feedback_condition": "repair_controller",
+  "source_iteration": 13,
+  "experiment": "repair-comparison-cab0b118024f",
+  "reasoning_effort": "",
+  "max_output_tokens": 8192
+}

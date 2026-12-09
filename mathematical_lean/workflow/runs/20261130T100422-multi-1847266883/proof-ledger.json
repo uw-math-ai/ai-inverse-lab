@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "target_id": "q-hidden-zero-forcing-v1",
+  "benchmark_sha256": "62271456960adae0957543e538d7e498f788bc7db181e98755d9f10a2cf9cdfb",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "c020d593313a491543bdc8822454867743bf6bbb2137f976a9a9be149fae440e",
+      "formal_status": "inconclusive",
+      "verification_display": {
+        "stage": "missing_certificate",
+        "label": "No checkable proof submitted",
+        "explanation": "There is no accepted formal proof body to check. Prose alone is not certified by Lean."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 2,
+      "proposal_sha256": "144d290ab9be63164b7132265c03eaf3f892483bbc61737fd314d6c5a129c233",
+      "formal_status": "inconclusive",
+      "verification_display": {
+        "stage": "missing_certificate",
+        "label": "No checkable proof submitted",
+        "explanation": "There is no accepted formal proof body to check. Prose alone is not certified by Lean."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "gap_error_bound_summation",
+          "change": "Refined the mathematical decomposition of the squared-error bound into three explicit steps: (1) a rewrite of `squaredError B qhat q` as a sum over unrecovered vertices using the (as yet unproved) reconstruction equality on `recovered.1`; (2) a pointwise application of the verified midpoint lemma to each unrecovered vertex using `a=0`, `b=capacity w x`, and `t=q x`; and (3) a sum-level inequality using monotonicity of the finite-fold `sum` over `List.finRange N`. This clarifies exactly which additional Lean lemmas are needed to close the error_bound obligation, but does not yet provide a formal proof."
+        }
+      ]
+    }
+  ],
+  "milestones": {
+    "q-midpoint-squared-error": {
+      "status": "formally_verified",
+      "first_iteration": 1,
+      "source_sha256": "c88fabf1e74b9fbe51c3f3e9df9b5c0e4b5ed46a23d243a44310538eb3491e8b",
+      "proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\nhave h1 :\n    (b - a) / 2 - (t - (a + b) / 2) = b - t := by\n  grind\nhave h2 :\n    (b - a) / 2 + (t - (a + b) / 2) = t - a := by\n  grind\nhave hb : 0 ≤ b - t := by\n  have := htb\n  grind\nhave ha : 0 ≤ t - a := by\n  have := hat\n  grind\nhave hb' :\n    0 ≤ (b - a) / 2 - (t - (a + b) / 2) := by\n  simpa [h1] using hb\nhave ha' :\n    0 ≤ (b - a) / 2 + (t - (a + b) / 2) := by\n  simpa [h2] using ha\nhave hprod :\n    0 ≤\n      ((b - a) / 2 - (t - (a + b) / 2)) *\n        ((b - a) / 2 + (t - (a + b) / 2)) := by\n  exact Lean.Grind.OrderedRing.mul_nonneg hb' ha'\nhave hdif :\n    ((b - a) / 2) ^ 2 - (t - (a + b) / 2) ^ 2 =\n      ((b - a) / 2 - (t - (a + b) / 2)) *\n        ((b - a) / 2 + (t - (a + b) / 2)) := by\n  grind\nhave hnonneg :\n    0 ≤ ((b - a) / 2) ^ 2 - (t - (a + b) / 2) ^ 2 := by\n  simpa [hdif] using hprod\nhave : (t - (a + b) / 2) ^ 2 ≤ ((b - a) / 2) ^ 2 := by\n  have := hnonneg\n  grind\nexact this",
+      "submitted_steps": null,
+      "dependencies": [],
+      "relevance": "repository-listed supporting milestone; does not prove the main target"
+    }
+  },
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "gap_observations_to_moments",
+      "description": "The proposal relies on `boundaryMoment (truncateData ...)` producing the true boundary moment matrices of `firstHit (kernel w q)` on B for all times up to the needed horizon, but there is no Lean proof that these recursively defined moments actually coincide with the probabilistically defined moments derived from the first-hit kernel.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_forcing_invariant",
+      "description": "It is assumed that each call to `extendMoments` along a valid forcing pair (u,v) correctly reconstructs all required boundary moments involving v, and that `propagate` maintains the invariant that the current moment family on the forced set coincides with the true boundary moments of the killed walk. No Lean proof of this invariant exists yet.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_reconstruction",
+      "description": "The central correctness statement `(∀ x, x ∈ recovered.1 → qhat x = q x)` is not formally proved. The proposal only sketches that `q x = capacity w x - firstHit (kernel w q) 1 x x` and that `estimate` uses this relation on recovered vertices, but there is no Lean derivation connecting the kernel diagonal, first-hit probabilities, and killing rates q at each forced vertex.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_finite_horizon",
+      "description": "The proposal does not yet connect the separate index-budget milestone `q-forcing-horizon` to the concrete definitions in `HiddenQRecoveryGoal`. In particular, there is no Lean proof that the observation window up to time 2*T-1 is sufficient to support every forcing step used by `recoveredState w B data T forces` when `forces.take (T-1)` is applied.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_error_bound_summation",
+      "description": "Although the pointwise midpoint inequality `(t-(a+b)/2)^2 ≤ ((b-a)/2)^2` is now proven in Lean (milestone `q-midpoint-squared-error`), its application to the global squared-error and remainingBound sums is only sketched. There is no Lean proof that\n\n1. `squaredError B qhat q = ∑_{x ∉ recovered.1} (qhat x - q x)^2`, using exact recovery on B and on recovered non-boundary vertices; and\n2. for each unrecovered x, the hypotheses of the midpoint lemma are satisfied with `a = 0`, `b = capacity w x`, `t = q x`, and `qhat x` the midpoint, so that the coordinatewise bound sums to `squaredError B qhat q ≤ remainingBound w recovered.1`.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": [
+        2
+      ]
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_lean_certificate",
+      "description": "There is no Lean proof term or tactic script provided for the main goal `MathAILab.HiddenQRecoveryGoal`. The only formal certificate submitted and verified is for the auxiliary midpoint lemma `MathAILab.MidpointErrorGoal`. The full hidden-q recovery theorem therefore remains completely unproved at the formal level.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_1",
+      "description": "observations_to_moments: The passage from boundary first-hit data `data` to fully reconstructed boundary moment matrices via `boundaryMoment` and `truncateData` is not yet formally shown to match the true moments of `firstHit (kernel w q)`; the algebraic renewal identities beyond the third moment remain to be checked.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_2",
+      "description": "forcing_invariant: It is not yet proved that `propagate` and `extendMoments`, when fed a valid forcing sequence, maintain the invariant that moments on the current forced set coincide with the true boundary moments of the killed walk; without this, correctness of per-step reconstruction is unverified.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_3",
+      "description": "reconstruction: The key claim `(∀ x, x ∈ recovered.1 → qhat x = q x)` is only informally justified; there is no Lean proof that the diagonal entries reconstructed from `recovered.2 1 x x` equal the true killing probabilities q x at each forced vertex.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_4",
+      "description": "finite_horizon: While a separate milestone exists for the index budget (`q-forcing-horizon`), we have not yet integrated it into this branch to show that the truncated observations up to time 2*T-1 suffice for every forcing step used by `recoveredState`.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_5",
+      "description": "error_bound: The coordinatewise midpoint inequality is now established (milestone q-midpoint-squared-error), but its application to the list-based sums `squaredError B qhat q` and `remainingBound w recovered.1` has not yet been formalized in Lean; in particular, the equality of index sets and the vanishing of error on recovered vertices are still only argued at a high level.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_6",
+      "description": "lean_certificate: There is currently no Lean certificate for the full target `MathAILab.HiddenQRecoveryGoal`; the main theorem remains unproved as a whole, pending formalization of the forcing propagation, exact recovery, and global error bound.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_observations_to_moments",
+      "description": "The link from the supplied positive-time first-hit data on B to the `boundaryMoment` family is still only asserted informally. Concretely, it is unproved that for all required orders n,\n\n  `boundaryMoment B (truncateData B (2*T-1) data) n x y`\n\nagrees with the true n-th boundary moment of `firstHit (kernel w q)` whenever x,y lie in B. This is the algebraic renewal step connecting the observed `data` to the moment array that `recoveredState` uses as its base case.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_forcing_invariant",
+      "description": "There is no formal proof that `extendMoments` and `propagate`, when driven by a list `forces` satisfying `validForcing w B forces`, preserve the invariant that (i) the current forced set C always contains the original boundary B and (ii) the moment family M on C×C agrees with the true boundary moments of `firstHit (kernel w q)` restricted to C. The proposal implicitly relies on this, for example when asserting that B ⊆ recovered.1 and when interpreting `recovered.2 1 x x` as a true moment.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_reconstruction",
+      "description": "The pivotal reconstruction claim\n\n  `∀ x, x ∈ recovered.1 → qhat x = q x`\n\nis not yet proved in Lean. The proposal explicitly treats it as an assumption when deriving the squared-error bound. Formally, one still lacks:\n\n- A Lean lemma identifying the true diagonal first-hit mass `firstHit (kernel w q) 1 x x` with `capacity w x - q x` for any vertex x, using only the given kernel and capacity definitions.\n- A demonstration that, for each newly forced vertex v in `forces.take (T-1)`, the recovered moment `recovered.2 1 v v` equals `firstHit (kernel w q) 1 v v`, using the forcing invariant and the structure of `extendMoments`.\n- The deduction that `estimate`'s branch for x ∈ recovered.1, namely `capacity w x - recovered.2 1 x x`, simplifies to q x.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_finite_horizon",
+      "description": "The finite observation-horizon condition tying `2*T-1` to the needs of the forcing-based reconstruction has not been instantiated. It remains unproved that `recoveredState w B data T forces` never requests boundary moments beyond the available data, step by step along the truncated list `forces.take (T-1)`.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_error_bound_summation",
+      "description": "For the squared-error bound `(squaredError B qhat q ≤ remainingBound w recovered.1)`, the proposal gives a mathematically plausible three-step argument but no Lean formalization. Several technical sub-lemmas are implicitly assumed:\n\n1. The rewrite of `squaredError B qhat q` to a sum over unrecovered vertices:\n\n   `squaredError B qhat q = ∑_x (if x ∉ recovered.1 then (qhat x - q x)^2 else 0)`,\n\n   which depends crucially on B ⊆ recovered.1 and the reconstruction equality `qhat x = q x` on recovered.1.\n\n2. For each unrecovered x, the midpoint lemma instantiated with `a=0`, `b=capacity w x`, `t=q x`, plus the algebraic step converting `(q x - capacity w x /2)^2` into `(qhat x - q x)^2`, using `qhat x = capacity w x /2`.\n\n3. An order-preserving property of the custom `sum` over `List.finRange N`: if `f x ≤ g x` and both sides are nonnegative for all x, then `sum ... f ≤ sum ... g`.\n\nNone of these pieces is currently encoded in Lean within the main theorem.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_lean_certificate",
+      "description": "No Lean proof term or tactic script has been supplied for the main target `MathAILab.HiddenQRecoveryGoal`. The proposal explicitly notes that \"no Lean proof of `HiddenQRecoveryGoal` is provided yet\". As a result, none of the three required conjuncts (reconstruction on recovered vertices, squared-error bound, exact full recovery when T exceeds the forcing length) has been formally verified for the general ordered-field setting.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_2_1",
+      "description": "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean.",
+      "first_iteration": 2,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_2_1",
+      "description": "observations_to_moments (obligation_id=observations_to_moments, gap_id=gap_observations_to_moments): It is still unproved in Lean that `boundaryMoment (truncateData B (2*T-1) data)` reproduces the true boundary moments of `firstHit (kernel w q)` on B for all required orders. This equivalence between the renewal-style recursion and the probabilistic first-hit definition is essential for trusting any later reconstruction based on these moments.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_2_2",
+      "description": "forcing_invariant (obligation_id=forcing_invariant, gap_id=gap_forcing_invariant): There is no Lean proof that `extendMoments` and `propagate`, when driven by a valid forcing sequence, preserve the invariant that the current moment family on the forced set coincides with the true boundary moments. Without this invariant, the correctness of each forcing step and the resulting `recoveredState` remains unverified.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_2_3",
+      "description": "reconstruction (obligation_id=reconstruction, gap_id=gap_reconstruction): The key statement `(∀ x, x ∈ recovered.1 → qhat x = q x)` is still only argued informally. In particular, we lack a Lean lemma showing `firstHit (kernel w q) 1 x x = capacity w x - q x` and then identifying `qhat x` with this expression for newly forced vertices. This is logically required both for exact recovery on the forced set and for the squared-error bound on unrecovered vertices.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_2_4",
+      "description": "finite_horizon (obligation_id=finite_horizon, gap_id=gap_finite_horizon): The index-budget milestone `q-forcing-horizon` has not yet been instantiated inside this branch. There is no Lean argument connecting the constraint `1 ≤ n ≤ 2*T-1` in the data to the per-step moment requirements of `recoveredState w B data T forces`, so it is not formally shown that every forcing step has enough temporal data.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_2_5",
+      "description": "error_bound (obligation_id=error_bound, gap_id=gap_error_bound_summation): Although the pointwise midpoint inequality is now fully verified, its lift to the global inequality `squaredError B qhat q ≤ remainingBound w recovered.1` remains unformalized. The Lean proof still needs (i) a demonstration that all terms with x ∈ recovered.1 vanish in `squaredError`, using the reconstruction equality; (ii) a per-vertex midpoint inequality for unrecovered x; and (iii) an inductive proof that the custom `sum` over `List.finRange N` is order-preserving when applied to nonnegative termwise inequalities.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_2_6",
+      "description": "lean_certificate (obligation_id=lean_certificate, gap_id=gap_lean_certificate): There is still no Lean proof term for the main target `MathAILab.HiddenQRecoveryGoal`. The current proposal relies on the verified midpoint milestone and high-level reasoning, but the full reconstruction theorem (all three conjuncts) remains formally unproved.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-hidden-zero-forcing-v1",
+    "target_status": "open",
+    "supporting_targets": [
+      {
+        "id": "q-boundary-third-moment",
+        "status": "open"
+      },
+      {
+        "id": "q-forced-moment-entry",
+        "status": "open"
+      },
+      {
+        "id": "q-forcing-horizon",
+        "status": "open"
+      },
+      {
+        "id": "q-midpoint-squared-error",
+        "status": "verified_in_run"
+      }
+    ],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

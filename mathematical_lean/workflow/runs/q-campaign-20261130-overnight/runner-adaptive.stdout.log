@@ -1,0 +1,28 @@
+Campaign iteration 20: q-finite-sum-swap; Lean=rejected; calls=1; completed
+Campaign iteration 21: q-finite-sum-monotone; Lean=rejected; calls=1; completed
+Campaign iteration 22: q-finite-sum-monotone; Lean=failed; calls=3; completed
+Campaign iteration 23: q-finite-sum-monotone; Lean=failed; calls=3; completed
+Campaign iteration 24: q-finite-sum-monotone; Lean=verified; calls=3; completed
+Campaign iteration 25: q-finite-sum-delta; Lean=not_reached; calls=1; failed
+Campaign iteration 26: q-finite-sum-delta; Lean=rejected; calls=1; completed
+Campaign iteration 27: q-finite-sum-delta; Lean=rejected; calls=1; completed
+Campaign iteration 28: q-finite-sum-delta; Lean=rejected; calls=1; completed
+Campaign iteration 29: q-finite-sum-delta; Lean=rejected; calls=1; completed
+Campaign iteration 30: q-propagate-contains; Lean=rejected; calls=1; completed
+{
+  "status": "stopped",
+  "stop_reason": "iteration_cap_reached",
+  "iterations_reserved": 30,
+  "max_iterations": 30,
+  "model_calls_reported": 47,
+  "model_calls_charged": 56,
+  "verified_targets": [
+    "q-midpoint-squared-error",
+    "q-kernel-diagonal",
+    "q-data-truncation",
+    "q-finite-sum-congr",
+    "q-finite-sum-linear",
+    "q-finite-sum-monotone"
+  ]
+}
+Report: C:\Users\kevin\Documents\MathAILab\mathematical_lean\workflow\runs\q-campaign-20261130-overnight\report.md

@@ -1,0 +1,97 @@
+{
+  "iteration": 13,
+  "target_id": "q-finite-sum-linear",
+  "strategy": "repair",
+  "previous_attempts": [
+    {
+      "iteration": 12,
+      "target_id": "q-finite-sum-linear",
+      "strategy": "initial",
+      "status": "completed",
+      "started_at": "2026-11-30T21:08:21.496638+00:00",
+      "model_calls": 1,
+      "model_calls_charged": 1,
+      "newly_verified_targets": [],
+      "finished_at": "2026-11-30T21:10:01.113818+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T210821-multi-3b8d138ec7",
+      "roles": [
+        "CA"
+      ],
+      "summary": "No formal proof has been verified.",
+      "verification_status": "rejected"
+    }
+  ],
+  "verified_certificates": [
+    {
+      "target_id": "q-midpoint-squared-error",
+      "proposal": {
+        "claim": "For a <= t <= b in an ordered field, prove (t-(a+b)/2)^2 <= ((b-a)/2)^2. This is the pointwise bound; summation and graph reconstruction remain separate obligations.",
+        "assumptions": [
+          "Exactly the ordered-field and interval hypotheses in MidpointErrorGoal."
+        ],
+        "certificate": {
+          "kind": "lean4",
+          "target_id": "q-midpoint-squared-error",
+          "proof": "by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  -- From a ≤ t, get 0 ≤ t - a\n  have h1 : 0 ≤ t - a := by\n    have : a ≤ t := hat\n    grind\n  -- From t ≤ b, get 0 ≤ b - t\n  have h2 : 0 ≤ b - t := by\n    have : t ≤ b := htb\n    grind\n  -- Product of nonnegative terms is nonnegative\n  have hnonneg : 0 ≤ (t - a) * (b - t) := by\n    apply Lean.Grind.OrderedRing.mul_nonneg\n    · exact h1\n    · exact h2\n  -- Algebraic identity relating the product to the difference of squares\n  have hidentity : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (t - a) * (b - t) := by\n    grind\n  -- Rewrite the nonnegativity of the product as nonnegativity of the difference of squares\n  have hdiff : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    simpa [hidentity] using hnonneg\n  -- From 0 ≤ c^2 - x^2, deduce x^2 ≤ c^2 in an ordered ring\n  have : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := hdiff\n    grind\n  exact this",
+          "steps": null
+        }
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\20261130T094211-multi-8d24c34bed",
+      "imported_from": "Previously live-model verified midpoint component"
+    },
+    {
+      "target_id": "q-kernel-diagonal",
+      "proposal": {
+        "claim": "KernelDiagonalGoal: for all N, K, w, q, x, we have firstHit (kernel w q) 1 x x = capacity w x - q x.",
+        "assumptions": [
+          "Exactly the hypotheses in MathAILab.KernelDiagonalGoal: N : Nat, K : Type, [Lean.Grind.Field K], w : Matrix N K, q : Fin N → K, x : Fin N."
+        ],
+        "proof": "Fix arbitrary N, K, a field structure on K, a weight matrix w, a killing rate q, and a vertex x.\n\nLet P := kernel w q. By definition of firstHit,\n$$\nfirstHit P 0 = (fun _ _ => 0),\n$$\nand for any n,\n$$\nfirstHit P (n+1) x y =\n  \\begin{cases}\n    P x y, &\\text{if } n = 0,\\\\\n    \\sum_{z} \\mathbf{1}_{z \\ne y}\\, P x z \\cdot firstHit P n z y, &\\text{if } n \\ne 0.\n  \\end{cases}\n$$\nSpecializing to n = 0 gives\n$$\nfirstHit P 1 x y = P x y.\n$$\nIn particular,\n$$\nfirstHit (kernel w q) 1 x x = (kernel w q) x x.\n$$\n\nBy definition of the killed kernel,\n$$\n(kernel w q) x y =\n  \\begin{cases}\n    capacity w x - q x, &\\text{if } x = y,\\\\\n    w x y, &\\text{if } x \\ne y.\n  \\end{cases}\n$$\nTaking y = x and using x = x, this simplifies to\n$$\n(kernel w q) x x = capacity w x - q x.\n$$\nCombining the two equalities yields\n$$\nfirstHit (kernel w q) 1 x x = capacity w x - q x,\n$$\nwhich is exactly the desired identity.",
+        "milestone_attempts": [],
+        "repairs": [
+          {
+            "gap_id": "kernel-diagonal-namespace",
+            "change": "Use fully qualified names for the HiddenQ definitions inside the simp call, so that Lean can find and unfold them. Concretely, replace `simp [firstHit, kernel, capacity]` with `simp [MathAILab.HiddenQ.firstHit, MathAILab.HiddenQ.kernel]` in the tactic body. `capacity` need not be unfolded."
+          }
+        ],
+        "remaining_gaps": [],
+        "certificate": {
+          "proof": "intro N K instK w q x\nsimp [MathAILab.HiddenQ.firstHit, MathAILab.HiddenQ.kernel]",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-kernel-diagonal"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T205529-multi-bf6de3f0b1",
+      "campaign_iteration": 3
+    },
+    {
+      "target_id": "q-data-truncation",
+      "proposal": {
+        "claim": "MathAILab.DataTruncationGoal",
+        "assumptions": [
+          "Exactly the hypotheses in MathAILab.DataTruncationGoal."
+        ],
+        "proof": "Let $N : \\mathbb{N}$, a type $K$ with a field structure, a boundary list $B : \\mathrm{List}(\\mathrm{Fin}\\,N)$, a horizon $H : \\mathbb{N}$, data $\\text{data} : \\mathbb{N} \\to \\text{Matrix}\\,N\\,K$, a time $n : \\mathbb{N}$, and vertices $x,y : \\mathrm{Fin}\\,N$ be given, together with hypotheses\n$$h_n : n \\le H, \\quad h_x : x \\in B, \\quad h_y : y \\in B.$$\n\nBy definition of `truncateData` we have\n$$\\text{truncateData}\\;B\\;H\\;\\text{data}\\;n\\;x\\;y =\n  \\text{if } (n \\le H \\land x \\in B \\land y \\in B) \\text{ then } \\text{data}\\;n\\;x\\;y \\text{ else } 0.$$\nFrom $h_n, h_x, h_y$ we obtain a proof of the conjunction\n$$h_{\\text{cond}} : n \\le H \\land x \\in B \\land y \\in B.$$\nSubstituting this into the definition, the condition of the `if` is true, so the expression reduces to the \"then\" branch:\n$$\\text{truncateData}\\;B\\;H\\;\\text{data}\\;n\\;x\\;y = \\text{data}\\;n\\;x\\;y.$$\nThis is exactly the desired equality.",
+        "milestone_attempts": [],
+        "repairs": [],
+        "remaining_gaps": [],
+        "certificate": {
+          "proof": "intro N K inst B H data n x y h_n h_x h_y\nhave hcond : n ≤ H ∧ x ∈ B ∧ y ∈ B := And.intro h_n (And.intro h_x h_y)\nsimp [truncateData, hcond]",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-data-truncation"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T205905-multi-ae93b59a35",
+      "campaign_iteration": 6
+    }
+  ],
+  "campaign_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight",
+  "max_model_calls": 3,
+  "deadline": "2026-12-01T01:23:31.307877+00:00",
+  "remaining_seconds": 15210.174812,
+  "remaining_model_calls": 66
+}

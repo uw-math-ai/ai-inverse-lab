@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "target_id": "q-kernel-diagonal",
+  "benchmark_sha256": "f444c31cd70e182466d3ab300578118817043acfecda6847432623e9a91c40ba",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "127b4e00b39864c97cff70951704d78b91fd1009ad9cecf8f6a7d7b2b53a2784",
+      "formal_status": "verified",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Formal proof verified",
+        "explanation": "Lean checked the exact target and the axiom audit passed. The accompanying prose still requires mathematical review."
+      },
+      "proof_status": "formally_verified",
+      "claimed_repairs": [
+        {
+          "gap_id": "kernel-diagonal-namespace",
+          "change": "Use fully qualified names for the HiddenQ definitions inside the simp call, so that Lean can find and unfold them. Concretely, replace `simp [firstHit, kernel, capacity]` with `simp [MathAILab.HiddenQ.firstHit, MathAILab.HiddenQ.kernel]` in the tactic body. `capacity` need not be unfolded."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [],
+  "best_verified_attempt": 1,
+  "dependency_graph": {
+    "target": "q-kernel-diagonal",
+    "target_status": "verified",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

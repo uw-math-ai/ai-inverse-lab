@@ -1,0 +1,16 @@
+{
+  "engine": "lean4",
+  "status": "formalization_pending",
+  "target": "formal_proof",
+  "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+  "independently_verified": false,
+  "certificate_valid": null,
+  "checks": [],
+  "gaps": [
+    "Complete and review the formal statement before submitting a proof. No substitute theorem is accepted."
+  ],
+  "summary": "This benchmark's exact theorem has not yet been formalized in Lean.",
+  "benchmark_sha256": "1fd74eb2aa067a19a624aa3d6594895310267d0cdb7495e7c62d11ecc74a932b",
+  "target_id": null,
+  "formal_target": null
+}

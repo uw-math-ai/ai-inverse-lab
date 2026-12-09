@@ -1,0 +1,8 @@
+{
+  "parent_iteration": 8,
+  "parent_proof_sha256": "a8f70feee5271c6a54285048d42b96364044a6e8fc593862b4f496c03a4f34cf",
+  "proof_sha256": "50073f7dff6fadf618d741b6e0b0dc0c1eed6d85eb2a56aa20b3a1cd19ada45a",
+  "proof_changed": true,
+  "diff": "--- previous\n+++ current\n@@ -38,9 +38,14 @@\n \n       have hmid := midpoint_error (K := K)\n         (a := (0 : K)) (b := capacity w x) (t := q x) hq0 hqcap\n+\n+      have hL : q x - (0 + capacity w x) / 2 = q x - capacity w x / 2 := by\n+        grind\n+      have hR : (capacity w x - 0) / 2 = capacity w x / 2 := by\n+        grind\n       have hmid' :\n           (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2 := by\n-        simpa using hmid\n+        simpa [hL, hR] using hmid\n \n       have hflip :\n           (q x - capacity w x / 2) ^ 2 =",
+  "note": "A textual change is not evidence of mathematical progress."
+}

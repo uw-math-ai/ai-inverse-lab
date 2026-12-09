@@ -1,0 +1,158 @@
+{
+  "latest": {
+    "campaign_iteration": 8,
+    "proposal": {
+      "claim": "MathAILab.SummedMidpointBoundGoal holds: if q̂ agrees with q on a set C containing B and equals the capacity midpoint outside C, and q is admissible (0 ≤ q x ≤ capacity w x), then the squared reconstruction error on non-B vertices is bounded by the sum of squared midpoints over vertices outside C.",
+      "assumptions": [
+        "Exactly the hypotheses in MathAILab.SummedMidpointBoundGoal: ordered field K with the given order structure, weighted graph w on N vertices, lists B C : List (Fin N), functions qhat q : Fin N → K, inclusion ∀ x, x ∈ B → x ∈ C, admissibility 0 ≤ q x ∧ q x ≤ capacity w x for all x, equality qhat x = q x on C, and qhat x = capacity w x / 2 outside C."
+      ],
+      "proof": "Fix N, K with the given ordered-field structure, a weight matrix w, lists B C : List (Fin N), and functions qhat q : Fin N → K, satisfying the assumptions of SummedMidpointBoundGoal.\n\nFor each vertex x, define\n\\[\n  f(x) := \\begin{cases}\n    0 & x ∈ B,\\\\\n    (qhat(x) - q(x))^2 & x ∉ B,\n  \\end{cases}\n  \\qquad\n  g(x) := \\begin{cases}\n    0 & x ∈ C,\\\\\n    (\\operatorname{capacity}(w,x)/2)^2 & x ∉ C.\n  \\end{cases}\n\\]\nBy the definitions of squaredError and remainingBound, taking the finite index set X = {0,…,N−1} encoded as List.finRange N,\n\\[\n  \\text{squaredError } B\\,qhat\\,q = \\sum_{x∈X} f(x),\\qquad\n  \\text{remainingBound } w\\,C = \\sum_{x∈X} g(x).\n\\]\nTo prove the desired inequality it suffices to show the pointwise bound\n\\[\n  f(x) ≤ g(x) \\quad\\text{for all } x ∈ X,\n\\]\nthen apply the finite-sum monotonicity lemma FiniteSumMonotoneGoal to conclude\n\\(\\sum f ≤ \\sum g\\).\n\nFix x. We split into cases according to membership in B and C.\n\n1. If x ∈ B, then by the inclusion hypothesis we also have x ∈ C. Thus f(x) = 0 by definition, and g(x) = 0 as well. Hence f(x) ≤ g(x) holds as 0 ≤ 0.\n\n2. If x ∉ B but x ∈ C, then by the hypothesis on qhat we have qhat(x) = q(x). Therefore\n\\[\n  f(x) = (qhat(x)-q(x))^2 = (q(x)-q(x))^2.\n\\]\nIn the ordered ring K we have q(x)−q(x)=0 and hence (q(x)−q(x))^2 = 0. On the other hand, since x ∈ C, we have g(x) = 0. Thus f(x) = 0 = g(x), and again f(x) ≤ g(x).\n\n3. If x ∉ C, then, because B ⊆ C, we also have x ∉ B. By definition of qhat outside C,\n\\[\n  qhat(x) = \\operatorname{capacity}(w,x)/2.\n\\]\nThe admissibility assumption gives\n\\(0 ≤ q(x) ≤ \\operatorname{capacity}(w,x)\\). Instantiating the scalar midpoint inequality MidpointErrorGoal with\n\\(a = 0\\), \\(b = \\operatorname{capacity}(w,x)\\), and \\(t = q(x)\\), we obtain\n\\[\n  \\bigl(q(x) - (0 + \\operatorname{capacity}(w,x))/2\\bigr)^2\n    ≤ \\bigl((\\operatorname{capacity}(w,x)-0)/2\\bigr)^2.\n\\]\nIn the ordered ring this simplifies to\n\\[\n  (q(x) - \\operatorname{capacity}(w,x)/2)^2\n    ≤ (\\operatorname{capacity}(w,x)/2)^2.\n\\]\nSince squares are invariant under swapping the order of subtraction, we also have\n\\[\n  (q(x) - \\operatorname{capacity}(w,x)/2)^2\n    = (\\operatorname{capacity}(w,x)/2 - q(x))^2.\n\\]\nSubstituting this and then qhat(x) = \\operatorname{capacity}(w,x)/2 into the previous inequality yields\n\\[\n  (qhat(x) - q(x))^2 ≤ (\\operatorname{capacity}(w,x)/2)^2.\n\\]\nIn this case x ∉ B and x ∉ C, so f(x) = (qhat(x) - q(x))^2 and g(x) = (\\operatorname{capacity}(w,x)/2)^2, and the inequality above is exactly f(x) ≤ g(x).\n\nThus for every x in the finite index set, we have f(x) ≤ g(x). Applying FiniteSumMonotoneGoal with xs = List.finRange N, f and g as above, we obtain\n\\[\n  \\sum_{x∈X} f(x) ≤ \\sum_{x∈X} g(x),\n\\]\nwhich is precisely\n\\[\n  \\text{squaredError } B\\,qhat\\,q ≤ \\text{remainingBound } w\\,C.\n\\]\nThis is the claimed bound.",
+      "milestone_attempts": [],
+      "repairs": [
+        {
+          "gap_id": "middle_case_on_C",
+          "change": "In the case x ∉ B and x ∈ C, the earlier proof left the inequality (q x - q x)^2 ≤ 0 unsolved after simplification. The repair explicitly shows that the local summand on the left equals (q x - q x)^2, proves (q x - q x)^2 = 0 by field reasoning using grind, rewrites the left-hand side to 0, and similarly rewrites the right-hand side (since x ∈ C) to 0, reducing the goal to 0 ≤ 0, which grind closes."
+        },
+        {
+          "gap_id": "midpoint_simplification",
+          "change": "The use of midpoint_error is kept but clarified: we instantiate it at a = 0, b = capacity w x, t = q x, then use simpa to rewrite (0 + b)/2 and (b - 0)/2 to b/2. This yields a clean inequality centered at capacity w x / 2. We then use grind to show symmetry of squares (q - c/2)^2 = (c/2 - q)^2 and substitute qhat x = capacity w x / 2 to obtain the desired pointwise bound in the x ∉ C branch."
+        }
+      ],
+      "remaining_gaps": [],
+      "certificate": {
+        "proof": "  intro N K _ _ _ _ _ _ w B C qhat q hBC hq_range hqhat_onC hqhat_offC\n  -- Pointwise comparison of summands over finRange N\n  have hpointwise :\n      ∀ x, x ∈ List.finRange N →\n        (if x ∈ B then 0 else (qhat x - q x) ^ 2)\n          ≤ (if x ∈ C then 0 else (capacity w x / 2) ^ 2) := by\n    intro x hx\n    by_cases hxB : x ∈ B\n    · -- case x ∈ B: then x ∈ C and both sides are 0\n      have hxC : x ∈ C := hBC x hxB\n      have hf : (if x ∈ B then 0 else (qhat x - q x) ^ 2) = (0 : K) := by\n        simp [hxB]\n      have hg : (if x ∈ C then 0 else (capacity w x / 2) ^ 2) = (0 : K) := by\n        simp [hxC]\n      have hz : (0 : K) ≤ 0 := by\n        grind\n      simpa [hf, hg] using hz\n    · -- case x ∉ B\n      by_cases hxC : x ∈ C\n      · -- subcase x ∉ B, x ∈ C: qhat = q, so both sides are 0\n        have hqeq : qhat x = q x := hqhat_onC x hxC\n        have hf_sq :\n            (if x ∈ B then 0 else (qhat x - q x) ^ 2) = (q x - q x) ^ 2 := by\n          simp [hxB, hqeq]\n        have hzsq : (q x - q x) ^ 2 = (0 : K) := by\n          grind\n        have hf : (if x ∈ B then 0 else (qhat x - q x) ^ 2) = (0 : K) := by\n          simpa [hf_sq, hzsq]\n        have hg : (if x ∈ C then 0 else (capacity w x / 2) ^ 2) = (0 : K) := by\n          simp [hxC]\n        have hz : (0 : K) ≤ 0 := by\n          grind\n        simpa [hf, hg] using hz\n      · -- subcase x ∉ B, x ∉ C: use scalar midpoint inequality\n        have hqhat_eq : qhat x = capacity w x / 2 := hqhat_offC x hxC\n        have hq0 : 0 ≤ q x := (hq_range x).1\n        have hqcap : q x ≤ capacity w x := (hq_range x).2\n        -- midpoint_error on interval [0, capacity w x] at t = q x\n        have hmid := midpoint_error (K := K)\n          (a := (0 : K)) (b := capacity w x) (t := q x) hq0 hqcap\n        have hmid' :\n            (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2 := by\n          simpa using hmid\n        -- symmetry of squares\n        have hflip :\n            (q x - capacity w x / 2) ^ 2 =\n              (capacity w x / 2 - q x) ^ 2 := by\n          grind\n        have hmid'' :\n            (capacity w x / 2 - q x) ^ 2 ≤ (capacity w x / 2) ^ 2 := by\n          have h := hmid'\n          simpa [hflip] using h\n        -- substitute qhat x = capacity w x / 2\n        have hfinal :\n            (qhat x - q x) ^ 2 ≤ (capacity w x / 2) ^ 2 := by\n          simpa [hqhat_eq] using hmid''\n        -- match the if-expressions\n        have hf :\n            (if x ∈ B then 0 else (qhat x - q x) ^ 2)\n              = (qhat x - q x) ^ 2 := by\n          simp [hxB]\n        have hg :\n            (if x ∈ C then 0 else (capacity w x / 2) ^ 2)\n              = (capacity w x / 2) ^ 2 := by\n          simp [hxC]\n        simpa [hf, hg] using hfinal\n  -- Sum the pointwise inequalities over finRange N\n  have hsum := finite_sum_monotone\n    (A := Fin N) (K := K)\n    (xs := List.finRange N)\n    (f := fun x => if x ∈ B then 0 else (qhat x - q x) ^ 2)\n    (g := fun x => if x ∈ C then 0 else (capacity w x / 2) ^ 2)\n    hpointwise\n  -- Identify the sums with squaredError and remainingBound\n  simpa [squaredError, remainingBound] using hsum",
+        "steps": null,
+        "kind": "lean4",
+        "target_id": "q-algorithm-error-sum"
+      },
+      "simulator_requests": []
+    },
+    "verification": {
+      "status": "failed",
+      "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+      "repair_feedback": {
+        "category": "proof_obligation",
+        "proof_line": 43,
+        "failing_step": "simpa using hmid",
+        "enclosing_obligation": "(0 : K) ≤ 0",
+        "goal": "(0 : K) ≤ 0",
+        "local_context": "Type mismatch: After simplification, term\n  hmid\n has type\n  (q x - (0 + capacity w x) / 2) ^ 2 ≤ ((capacity w x - 0) / 2) ^ 2\nbut is expected to have type\n  (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2",
+        "message": "Type mismatch: After simplification, term\n  hmid\n has type\n  (q x - (0 + capacity w x) / 2) ^ 2 ≤ ((capacity w x - 0) / 2) ^ 2\nbut is expected to have type\n  (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2",
+        "suggested_lemmas": [],
+        "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+        "evidence": "Compiler diagnostic"
+      },
+      "gaps": [
+        "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+      ]
+    },
+    "compiler_errors": [
+      {
+        "message": "Type mismatch: After simplification, term\n  hmid\n has type\n  (q x - (0 + capacity w x) / 2) ^ 2 ≤ ((capacity w x - 0) / 2) ^ 2\nbut is expected to have type\n  (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2",
+        "line": 1062
+      }
+    ],
+    "critique": {
+      "assessment": "The submitted Lean proof for `MathAILab.SummedMidpointBoundGoal` follows the intended mathematical strategy: define pointwise summands for the squared error and the remaining bound, prove a pointwise inequality on `List.finRange N`, and then sum using `finite_sum_monotone`, with the nontrivial pointwise inequality in the `x ∉ C` case coming from `midpoint_error`. However, Lean diagnostics show that the formal proof remains incomplete.\n\nConcretely, the main unresolved issue is in the middle case of the pointwise inequality (`x ∉ B` but `x ∈ C`). There, after simplifying the `if`-expressions and using `qhat x = q x`, Lean reduces the goal to a square inequality of the form `(q x - q x) ^ 2 ≤ 0` or equivalently an equality `(q x - q x) ^ 2 = 0`, but the current script does not successfully establish this. The available automation (`grind`) and permitted identifiers do not, as currently used, close that goal.\n\nA secondary earlier mismatch in using `midpoint_error` (due to `(0 + b)/2` vs `b/2` and `(b - 0)/2` vs `b/2`) appears addressed in the latest attempt via a `simpa using hmid`, but the critical blocker remains the unsolved square-equality in the `x ∈ C` branch. Thus the target theorem is not yet formally verified in Lean, even though the high-level mathematical argument is correct.\n\nGiven the repeated failures around the square term and the restricted library (no direct access to lemmas like `pow_two`), I cannot currently provide a Lean proof that I am confident will compile. I therefore do not certify a repaired formal proof and instead isolate the remaining gap and suggest how one might tackle it, marking the repair as untested. The target and its assumptions are preserved exactly as in `MathAILab.SummedMidpointBoundGoal`.",
+      "target_preserved": true,
+      "assumptions_preserved": true,
+      "gaps": [
+        {
+          "gap_id": "middle_case_on_C",
+          "description": "In the pointwise inequality `hpointwise`, the branch with `hxB : ¬ x ∈ B` and `hxC : x ∈ C` is not fully discharged. After simplifying the `if`-expressions and using `hqhat_onC`, the desired inequality becomes `(q x - q x) ^ 2 ≤ 0` (or equivalently `(q x - q x) ^ 2 = 0` followed by `0 ≤ 0`). The current proof attempts to close this with `grind`, but Lean reports an unsolved goal at exactly this square expression.",
+          "severity": "major",
+          "scope": "general_proof",
+          "suggested_repair": "Work in this middle branch as follows.\n\n1. Make the structure of both sides explicit:\n\n- Define\n  `hf0 : (if x ∈ B then 0 else (qhat x - q x)^2) = (q x - q x)^2` using\n  `simp [hxB, hqhat_onC x hxC]`.\n- Define\n  `hg0 : (if x ∈ C then 0 else (capacity w x / 2)^2) = (0 : K)` using\n  `simp [hxC]`.\n\n2. Prove the key equality `hsq : (q x - q x) ^ 2 = (0 : K)` by first showing `q x - q x = 0` and then substituting into the square. For example:\n\n```lean\nhave hdiff : q x - q x = (0 : K) := by\n  grind\nhave hsq : (q x - q x) ^ 2 = (0 : K) := by\n  -- rewrite using hdiff and then simplify the square of 0\n  -- e.g. by `simp [hdiff]` if `simp` knows that (0 : K)^2 = 0,\n  -- or by a short `grind` after unfolding the power definition.\n```\n\n3. Use `hsq` to reduce the inequality to `0 ≤ 0`:\n\n```lean\nhave hz : (0 : K) ≤ 0 := by grind\nhave : (q x - q x) ^ 2 ≤ 0 := by\n  simpa [hsq] using hz\nsimpa [hf0, hg0] using this\n```\n\nThe critical missing step is a robust proof of `hsq` within the restricted library. This may require explicitly unfolding the power definition for exponent 2 and using the ordered ring laws, rather than relying on a single `grind` call. Until that is worked out, this branch remains formally open.",
+          "obligation_id": "error_bound",
+          "claim_excerpt": "      · -- case x ∈ C \\ B; again both sides are 0\n        have hqeq : qhat x = q x := hqhat_onC x hxC\n        have hf : (if x ∈ B then 0 else (qhat x - q x)^2) = (0 : K) := by\n          simp [hxB, hqeq]\n        have hg : (if x ∈ C then 0 else (capacity w x / 2)^2) = (0 : K) := by\n          simp [hxC]\n        have hz : (0 : K) ≤ 0 := by grind\n        simpa [hf, hg] using hz",
+          "scope_justification": "This issue is localized to one branch of the case split in the pointwise inequality. The rest of the argument (other branches, use of `midpoint_error` in the `x ∉ C` case, and the final application of `finite_sum_monotone`) is structurally sound."
+        },
+        {
+          "gap_id": "midpoint_simplification",
+          "description": "Earlier versions encountered a type mismatch when trying to obtain `(q x - capacity w x / 2)^2 ≤ (capacity w x / 2)^2` from `midpoint_error` with `a = 0`, due to `hmid` having `(q x - (0 + capacity w x) / 2)^2 ≤ ((capacity w x - 0) / 2)^2`. The latest repair uses `simpa using hmid`, relying on `simp` rewriting `0 + b` and `b - 0` to `b`. While this likely works, it is a delicate algebraic step that previously failed and should be checked carefully.",
+          "severity": "minor",
+          "scope": "general_proof",
+          "suggested_repair": "Ensure that the application of `midpoint_error` and the subsequent `simpa` really align the sides. Explicitly:\n\n```lean\nhave hmid := midpoint_error (K := K)\n  (a := (0 : K)) (b := capacity w x) (t := q x) hq0 hqcap\n-- hmid : (q x - (0 + capacity w x) / 2)^2 ≤ ((capacity w x - 0) / 2)^2\nhave hmid' : (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2 := by\n  -- make sure simp sees zero_add and sub_zero\n  simpa using hmid\n```\n\nIf `simpa` still fails, replace it by an explicit simplification:\n\n```lean\nhave hmid' : (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2 := by\n  have := hmid\n  -- perform `simp [zero_add, sub_zero]` or `grind` on this inequality\n  -- to rewrite `(0 + capacity w x)/2` and `((capacity w x - 0)/2)` to `capacity w x / 2`.\n  -- Then use `simpa` or `exact`.\n```\n\nOnce `hmid'` is established, the subsequent symmetry-of-squares step and substitution of `qhat x` are straightforward.",
+          "obligation_id": "error_bound",
+          "claim_excerpt": "        have hmid := midpoint_error (K := K)\n          (a := (0 : K)) (b := capacity w x) (t := q x) hq0 hqcap\n        -- Simplify the endpoints 0 + b and b - 0\n        have hmid' : (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2 := by\n          simpa using hmid",
+          "scope_justification": "This is a local arithmetic-normalization concern in the `x ∉ C` branch; it does not affect the overall structure of the proof."
+        }
+      ],
+      "simulator_requests": [],
+      "repair_certificate": null
+    },
+    "scope_review": [
+      {
+        "gap_id": "middle_case_on_C",
+        "obligation_id": "error_bound",
+        "disposition": "in_scope_unconfirmed",
+        "reason": "Within the branch; mathematical validity still requires checking."
+      },
+      {
+        "gap_id": "midpoint_simplification",
+        "obligation_id": "error_bound",
+        "disposition": "in_scope_unconfirmed",
+        "reason": "Within the branch; mathematical validity still requires checking."
+      }
+    ],
+    "verification_advice": {
+      "assessment": "The current Lean proof attempt for `MathAILab.SummedMidpointBoundGoal` does not type-check as submitted. The main structure (pointwise inequality then summing via `finite_sum_monotone`, with the nontrivial branch using `midpoint_error`) is mathematically sound, but the Lean script has unresolved type and simplification issues and therefore fails to verify.",
+      "predicted_status": "not_verified",
+      "diagnostic": "Lean’s compiler error pinpoints a type mismatch at the step\n\n```lean\nhave hmid' : (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2 := by\n  simpa using hmid\n```\n\nHere `hmid` has type\n\n`(q x - (0 + capacity w x) / 2) ^ 2 ≤ ((capacity w x - 0) / 2) ^ 2`\n\nwhile the goal expects\n\n`(q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2`.\n\nBecause the simplifications `0 + capacity w x = capacity w x` and `capacity w x - 0 = capacity w x` are not being applied in the right way under the outer `^ 2` and `/ 2` structure, `simpa` fails with a type mismatch.\n\nEarlier, another potential subtlety is the middle case `x ∉ B` but `x ∈ C`. There, the proof relies on `grind` to show `(q x - q x) ^ 2 = 0`, which is mathematically true, but whether `grind` alone suffices under the restricted library is not guaranteed; this branch may require a more explicit argument (e.g. rewriting `q x - q x` to `0` and then simplifying).\n\nIn short, the proof outline is correct, but the Lean term as written does not satisfy the expected types and does not close all goals, so the theorem is not formally proved in this attempt.",
+      "suggested_next_step": "To repair the proof within Lean’s constraints:\n\n1. **Fix the midpoint-error simplification step explicitly.** Instead of `simpa using hmid`, insert an intermediate lemma that rewrites the endpoints:\n\n```lean\nhave hmid := midpoint_error (K := K)\n  (a := (0 : K)) (b := capacity w x) (t := q x) hq0 hqcap\n-- hmid : (q x - (0 + capacity w x) / 2) ^ 2 ≤ ((capacity w x - 0) / 2) ^ 2\nhave hmid' : (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2 := by\n  -- explicitly simplify both sides\n  have := hmid\n  -- use either `simp` or `grind` with appropriate lemmas enabled\n  -- e.g. `simp [zero_add, sub_zero] at this` then `exact this`\n```\n\nso that the rewriting from `(0 + b)/2` and `(b - 0)/2` to `b/2` is carried out before you assert the new type.\n\n2. **Make the `x ∈ C` middle case completely explicit.** After simplifying the `if`-expressions and using `hqhat_onC`, prove the square is zero by rewriting the difference to zero, then simplifying the square:\n\n```lean\nhave hdiff : q x - q x = (0 : K) := by grind\nhave hzsq : (q x - q x) ^ 2 = (0 : K) := by\n  -- replace q x - q x by 0 and simplify the square\n  simpa [hdiff]  -- provided simp knows (0 : K)^2 = 0\n```\n\nThen transport this through to obtain the desired inequality `f(x) ≤ g(x)` as an instance of `0 ≤ 0`.\n\n3. **Re-run and adjust simplifications.** After these changes, re-run Lean, check any remaining `grind`/`simpa` failures, and replace brittle `simpa using` calls with more explicit `simp` or `calc` blocks where types don’t line up.\n\nOnce these local repairs are in place, the global structure—pointwise bound plus `finite_sum_monotone` and rewriting to `squaredError`/`remainingBound`—should verify the theorem."
+    },
+    "review_evidence": {
+      "items": [
+        {
+          "gap_id": "middle_case_on_C",
+          "excerpt_located": false
+        },
+        {
+          "gap_id": "midpoint_simplification",
+          "excerpt_located": false
+        }
+      ],
+      "note": "An exact excerpt locates the objection; it does not prove the reviewer is correct. Unlocated excerpts need clarification. Lean remains the authority on formal correctness."
+    },
+    "review_repair_check": null,
+    "proof_sha256": "a8f70feee5271c6a54285048d42b96364044a6e8fc593862b4f496c03a4f34cf"
+  },
+  "best_compiling_attempt": null,
+  "history": [
+    {
+      "iteration": 7,
+      "proof_sha256": "b850e1724946f2fc18c4471358a4d26fdb1f671138d5466ef33eb38edb7cdf16",
+      "status": "failed",
+      "errors": [
+        {
+          "message": "unsolved goals\ncase pos\nN : Nat\nK : Type\ninst✝⁵ : Lean.Grind.Field K\ninst✝⁴ : LE K\ninst✝³ : LT K\ninst✝² : Std.IsLinearOrder K\ninst✝¹ : Std.LawfulOrderLT K\ninst✝ : Lean.Grind.OrderedRing K\nw : Matrix N K\nB C : List (Fin N)\nqhat q : Fin N → K\nhBC : ∀ (x : Fin N), x ∈ B → x ∈ C\nhq_range : ∀ (x : Fin N), 0 ≤ q x ∧ q x ≤ capacity w x\nhqhat_onC : ∀ (x : Fin N), x ∈ C → qhat x = q x\nhqhat_offC : ∀ (x : Fin N), ¬x ∈ C → qhat x = capacity w x / 2\nx : Fin N\nhx : x ∈ List.finRange N\nhxB : ¬x ∈ B\nhxC : x ∈ C\nhqeq : qhat x = q x\n⊢ (q x - q x) ^ 2 ≤ 0",
+          "line": 1032
+        },
+        {
+          "message": "Type mismatch: After simplification, term\n  hmid\n has type\n  (q x - (0 + capacity w x) / 2) ^ 2 ≤ ((capacity w x - 0) / 2) ^ 2\nbut is expected to have type\n  (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2",
+          "line": 1043
+        }
+      ],
+      "review_gap_ids": [
+        "middle_case_on_C",
+        "midpoint_simplification"
+      ]
+    },
+    {
+      "iteration": 8,
+      "proof_sha256": "a8f70feee5271c6a54285048d42b96364044a6e8fc593862b4f496c03a4f34cf",
+      "status": "failed",
+      "errors": [
+        {
+          "message": "Type mismatch: After simplification, term\n  hmid\n has type\n  (q x - (0 + capacity w x) / 2) ^ 2 ≤ ((capacity w x - 0) / 2) ^ 2\nbut is expected to have type\n  (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2",
+          "line": 1062
+        }
+      ],
+      "review_gap_ids": [
+        "middle_case_on_C",
+        "midpoint_simplification"
+      ]
+    }
+  ],
+  "note": "Saved reviews and status labels are memory, not certified facts. Reset means change strategy while retaining this evidence."
+}

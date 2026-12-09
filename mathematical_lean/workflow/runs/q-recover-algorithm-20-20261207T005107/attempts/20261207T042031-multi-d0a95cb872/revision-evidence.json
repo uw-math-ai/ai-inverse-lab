@@ -1,0 +1,8 @@
+{
+  "parent_iteration": 19,
+  "parent_proof_sha256": "36c93f136c7009fa205f661b98dd310507ef0f817c825acf9d5bf5f748c97500",
+  "proof_sha256": "a4724ed14866dcdf5389726de18ac1677cd26eaef4413c3ad980b3a55f7b1f6c",
+  "proof_changed": true,
+  "diff": "--- previous\n+++ current\n@@ -1,13 +1,17 @@\n-intro N K _LE _LT _lin _law _ord w B q knownQ data T forces\n+intro N K _field _LE _LT _lin _law _ord w B q knownQ data T forces\n intro hBnodup hBne hdiag hsym hw_nonneg hcap_nonneg hq_admiss hknownQ hvalid hT hdata\n+\n+\n change\n   (∀ x, x ∈ (recoveredState w B data T forces).1 →\n         estimate w B knownQ data T forces x = q x) ∧\n   squaredError B (estimate w B knownQ data T forces) q ≤\n     remainingBound w (recoveredState w B data T forces).1 ∧\n   (forces.length < T → ∀ x, estimate w B knownQ data T forces x = q x)\n+\n refine And.intro ?h1 ?hrest\n ·\n+\n \n   have h_recon :=\n     (MathAILab.AgentRecoveredReconstruction\n@@ -16,6 +20,7 @@\n       hBnodup hsym hvalid hT hknownQ hdata)\n   exact h_recon\n ·\n+\n   refine And.intro ?h2 ?h3\n   ·\n ",
+  "note": "A textual change is not evidence of mathematical progress."
+}

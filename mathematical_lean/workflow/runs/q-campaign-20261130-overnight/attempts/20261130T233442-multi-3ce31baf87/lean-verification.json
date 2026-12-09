@@ -1,0 +1,43 @@
+{
+  "engine": "lean4",
+  "status": "rejected",
+  "target": "formal_proof",
+  "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+  "independently_verified": false,
+  "certificate_valid": null,
+  "checks": [],
+  "gaps": [
+    "Unsupported proof characters: '×' (U+00D7). Use the documented Lean syntax; strings and commands are not allowed."
+  ],
+  "summary": "No formal proof has been verified.",
+  "benchmark_sha256": "140b3d29ab3f7fdebb64332324d89ca65c9dd93db04cd020f1a9d06610226a6c",
+  "target_id": "q-propagate-contains",
+  "formal_target": "MathAILab.PropagateContainsGoal",
+  "narrative_alignment": {
+    "claim_text_matches": false,
+    "assumptions_text_match": true,
+    "semantic_equivalence": "not_assessed",
+    "blocks_formal_check": false
+  },
+  "target_binding": "repository_owned",
+  "proof_input": {
+    "input_format": "text",
+    "changes": [
+      "comments_removed",
+      "outer_by_removed"
+    ],
+    "rendered_proof": "intro N K inst w\n\nhave h :\n    ∀ (forces : List (Fin N × Fin N))\n      (C : List (Fin N)) (M : Nat → Matrix N K)\n      (x : Fin N),\n      x ∈ C → x ∈ (propagate w C M forces).1 := by\n  intro forces\n  induction forces with\n  | nil =>\n      intro C M x hx\n\n      simpa [propagate] using hx\n  | cons a forces ih =>\n      rcases a with ⟨u, v⟩\n      intro C M x hx\n\n      have hx' : x ∈ v :: C := by\n        exact List.mem_cons_of_mem v hx\n\n      have hrec : x ∈ (propagate w (v :: C) (extendMoments w C M u v) forces).1 :=\n        ih (v :: C) (extendMoments w C M u v) x hx'\n\n      simpa [propagate] using hrec\n\nintro C M forces x hx\nexact h forces C M x hx"
+  },
+  "repair_feedback": {
+    "category": "submission",
+    "proof_line": null,
+    "failing_step": null,
+    "enclosing_obligation": null,
+    "goal": null,
+    "local_context": "Unsupported proof characters: '×' (U+00D7). Use the documented Lean syntax; strings and commands are not allowed.",
+    "message": "Unsupported proof characters: '×' (U+00D7). Use the documented Lean syntax; strings and commands are not allowed.",
+    "suggested_lemmas": [],
+    "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+    "evidence": "Submission validation; Lean has not run"
+  }
+}

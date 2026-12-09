@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "target_id": "q-hidden-zero-forcing-v1",
+  "benchmark_sha256": "ae4271e8264f56dc2335180e7a847f666010dea5028680e00e17b36c8b65d64d",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "2410b0d4072bf3e34655aa5a49758457eda91abbf4dadda2186af0480d1de0d7",
+      "formal_status": "inconclusive",
+      "verification_display": {
+        "stage": "missing_certificate",
+        "label": "No checkable proof submitted",
+        "explanation": "There is no accepted formal proof body to check. Prose alone is not certified by Lean."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "gap_observations_to_moments",
+      "description": "The proposal asserts that for all boundary vertices x,y ∈ B and all n with 0 ≤ n ≤ 2*T−1, the function\n  M_B(n) := boundaryMoment B (truncateData B (2*T−1) data) n\ncoincides with the true n‑th occupancy moment of the killed walk, and that it satisfies the renewal identity\n  M_B(k+1)(x,y) = ∑_{j=0}^k firstHit (kernel w q) (j+1) x y · M_B(k−j)(y,y).\nThis identification between the combinatorial/Markov interpretation and the concrete recursion in boundaryMoment is not actually proved, only described informally.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_forcing_invariant",
+      "description": "The core inductive claim about propagate and extendMoments is only sketched. The proposal relies on an invariant:\n- Start with (C,M) where C = B and M is the true boundary moments;\n- For each valid forcing step (u,v), extendMoments w C M u v produces M' that agrees with the true moments on the enlarged set C ∪ {v};\n- Therefore, after processing forces.take (T−1), recoveredState returns (C_T,M_T) matching the true moments on C_T.\nHowever, the proof that extendMoments w C M u v indeed enforces all the correct equalities, and only uses neighbors inside C ∪ {v}, is not carried out. The algebraic use of crossEntry and the second branch for the (v,v) diagonal is not justified against the true firstHit/occupancy recurrences.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_reconstruction_diagonal",
+      "description": "The argument that qhat x = q x for recovered vertices x requires the equality\n  M_T(1)(x,x) = P(x,x) = capacity w x − q x\nfor every x ∈ recovered.1. While the algebraic rearrangement q(x) = capacity w x − M_T(1)(x,x) is easy, the identification M_T(1)(x,x) = P(x,x) is not proved:\n- For x ∈ B, one must check that boundaryMoment B (truncateData ...) 1 x x equals the one‑step return probability P(x,x).\n- For x brought in by forcing, one must show extendMoments/propagate preserve this equality on the diagonal when enlarging C.\nThe proposal assumes this based on a heuristic interpretation (\"one‑step return probability\") but does not connect it rigorously to the recursive definitions.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_error_bound_midpoint",
+      "description": "The squared error bound relies on the ordered‑field inequality: for any a ≤ b in K and t ∈ [a,b],\n  (t − (a+b)/2)^2 ≤ ((b−a)/2)^2.\nApplied with a = 0, b = capacity w x, and t = q x, this yields\n  (qhat x − q x)^2 ≤ (capacity w x / 2)^2\nfor each unrecovered x. The proposal cites this as \"standard\" but does not prove it in the general ordered‑field (Lean.Grind.OrderedRing) setting that the theorem quantifies over.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_finite_horizon_integration",
+      "description": "The proposal proves (as a separate milestone) the pure arithmetic budget:\n  ∀ m T k, m+1 ≤ T → k < m → 3 ≤ 2*T−1−2*k,\nvia omega. However, it only sketches the connection between this inequality and the actual indices used by boundaryMoment, crossEntry, and extendMoments during propagation. In particular, it is not shown that all time indices n invoked inside extendMoments w C M u v (both in crossEntry and in the special (v,v)‑diagonal formula) satisfy 1 ≤ n ≤ 2*T−1, so that truncateData supplies the correct data and no out‑of‑range moments are (wrongly) assumed to be exact.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "gap_lean_certificate_main",
+      "description": "No Lean proof term is provided for MathAILab.HiddenQRecoveryGoal. The only Lean code in the proposal is a one‑line proof of the auxiliary milestone q‑forcing‑horizon using omega. The main theorem itself—quantifying over N, K, w, B, q, knownQ, data, T, forces and asserting the three conjuncts about qhat—is left as an informal sketch, and several of the necessary lemmas (renewal identity, forcing invariant, midpoint inequality, finite‑horizon integration) are not present in Lean at all.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_1",
+      "description": "obligation_id=observations_to_moments: The key unproved step is the claim that for all boundary vertices x,y ∈ B and all n with 0 ≤ n ≤ 2*T-1, the function\n  $$M_B(n) := \\text{boundaryMoment}\\,B\\,(\\text{truncateData}\\,B\\,(2*T-1)\\,\\text{data})\\,n$$\n  equals the true n-th occupancy moment of the killed walk from x to y, and that it satisfies the renewal identity\n  $$M_B(k+1)(x,y) = \\sum_{j=0}^k \\text{firstHit}(\\text{kernel}\\,w\\,q)(j+1,x,y)\\,M_B(k-j)(y,y).$$\n  This requires a careful derivation from the definition of firstHit and the Markov property, together with an induction on k matching the recursion inside boundaryMoment. Without this identification, we cannot rigorously treat M_B as the true boundary moment sequence, so every later step that uses M_B as the true moment (including the propagation invariant and the formula for q on recovered vertices) rests on an unproved foundation.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_2",
+      "description": "obligation_id=forcing_invariant: The central unproved induction step is: assuming that, at some stage of propagate, the current pair (C,M) satisfies that M(n)(x,y) equals the true n-th moment for all x,y ∈ C and all relevant n, and given a valid forcing edge (u,v) with u ∈ C, v ∉ C and w u v ≠ 0 and no other neighbors of u outside C, then extendMoments w C M u v returns a new family M' such that M'(n)(x,y) equals the true n-th moments for all x,y ∈ C ∪ {v}. Formally, this requires unpacking the row equations at u for the killed kernel, justifying that the only unknown term involves the new vertex v, and then showing that the crossEntry definition indeed solves this linear equation uniquely in the ordered field. This invariant is crucial, because the correctness of the recovered set C_T and moments M_T—and hence the equality qhat(x)=q(x) on recovered vertices—depends entirely on it.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_3",
+      "description": "obligation_id=reconstruction: In Part C, I used the relation\n  $$M_T(1)(x,x) = P(x,x) = \\text{capacity}\\,w\\,x - q(x)$$\n  for every recovered vertex x to deduce\n  $$q(x) = \\text{capacity}\\,w\\,x - M_T(1)(x,x)$$\n  and hence qhat(x)=q(x). The algebraic rearrangement is trivial, but the identification\n  $$M_T(1)(x,x) = P(x,x)$$\n  for all x in the recovered set C_T is not yet proved: it needs a precise argument that (i) M_B(1)(x,x) is P(x,x) when x ∈ B, and (ii) the forcing invariant shows that extendMoments propagates this equality to each newly recovered vertex v. Until this is formalized, the exact reconstruction of q on recovered vertices remains a conjectural step, not a proved consequence of the definitions.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_4",
+      "description": "obligation_id=error_bound: The error bound relies on the ordered-field fact that for any a ≤ b and any t ∈ [a,b], the midpoint (a+b)/2 minimizes the maximum squared error, concretely\n  $$\\left(t - \\frac{a+b}{2}\\right)^2 \\le \\left(\\frac{b-a}{2}\\right)^2.$$\n  I used this inequality with a=0, b=capacity w x, t=q(x) to bound (qhat(x)−q(x))^2 for unrecovered vertices. While this is standard over the reals and should transfer to any ordered field with a compatible ring structure, it has not yet been proved within the given Lean core environment and hypothesis set. A fully formal proof must expand this inequality using the ring operations and order axioms of K. Until that algebraic inequality is established in Lean, the squaredError ≤ remainingBound statement is not fully justified.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_5",
+      "description": "obligation_id=finite_horizon (global): At the global theorem level, the finite-horizon reasoning requires two parts: (i) an index budget argument showing that, with m hidden vertices and T ≥ m+1, data up to time 2*T-1 suffices to support all forcing steps; and (ii) the connection of this abstract budget to the actual indices used inside boundaryMoment, crossEntry, and extendMoments. The separate milestone q-forcing-horizon proves the pure arithmetic budget\n  $$m+1 ≤ T,\\ k < m \\Rightarrow 3 ≤ 2*T-1-2*k,$$\n  but this has not yet been integrated into a full proof that every specific time index n appearing in the implementation satisfies 1 ≤ n ≤ 2*T-1. That integration is necessary to guarantee that extendMoments never queries data outside the observed horizon.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_6",
+      "description": "obligation_id=lean_certificate: I have not supplied a Lean proof term for MathAILab.HiddenQRecoveryGoal itself. The reasoning above is at the level of informal mathematical prose and partially relies on standard Markov-chain and ordered-field facts that are not yet encoded in the restricted Lean core environment. A complete solution must:\n  - encode the renewal decomposition connecting firstHit and boundaryMoment,\n  - formalize the forcing invariant for propagate and extendMoments,\n  - prove the midpoint squared-error inequality in an arbitrary ordered field,\n  - and combine these into a Lean tactic proof satisfying the HiddenQRecoveryGoal specification.\n  Until such a formal proof is provided and checked, the main theorem remains unverified in Lean.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_7",
+      "description": "obligation_id=scope_extension: I have intentionally not addressed extensions outside the fixed scope, such as non-zero-forcing observation sets B, noisy data, or arbitrary observation kernels. Any apparent gaps related to these scenarios are not defects in the current theorem but rather out-of-scope generalizations. The current argument—and all identified gaps—are assessed solely under the exact zero-forcing, exact-data, finite-horizon framework of HiddenQRecoveryGoal.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-hidden-zero-forcing-v1",
+    "target_status": "open",
+    "supporting_targets": [
+      {
+        "id": "q-boundary-third-moment",
+        "status": "open"
+      },
+      {
+        "id": "q-forced-moment-entry",
+        "status": "open"
+      },
+      {
+        "id": "q-forcing-horizon",
+        "status": "open"
+      }
+    ],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

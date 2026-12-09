@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "target_id": "q-algorithm-main",
+  "benchmark_sha256": "b315e1e5bbdb8fd6d4c22cb9072c6c8bd7b894f4f7d062f0a5ed549cc27ef77b",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "05361f571670f63a46b70f0bcd95c34ced625c7972c0c74c9161af6c709ee5fc",
+      "formal_status": "verified",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Formal proof verified",
+        "explanation": "Lean checked the exact target and the axiom audit passed. The accompanying prose still requires mathematical review."
+      },
+      "proof_status": "formally_verified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [],
+  "best_verified_attempt": 1,
+  "dependency_graph": {
+    "target": "q-algorithm-main",
+    "target_status": "verified",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

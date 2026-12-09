@@ -5,5 +5,13 @@ __pycache__/
 .env
 .env.*
 .secrets/
-workflow/runs/
 workflow/lean/.lake/
+
+# Run records under workflow/runs/ are committed so the dashboard can show them
+# after a clone. Only machine-local state inside them is ignored:
+workflow/runs/.dashboard/
+workflow/runs/*.log
+workflow/runs/dashboard_worker.py
+workflow/runs/latest-*.txt
+workflow/runs/**/*.lock
+workflow/runs/**/*process.json

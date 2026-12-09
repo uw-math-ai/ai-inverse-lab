@@ -1,0 +1,74 @@
+{
+  "status": "completed",
+  "model_calls": 1,
+  "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T233442-multi-3ce31baf87",
+  "roles": [
+    "CA"
+  ],
+  "certificate": {
+    "target_id": "q-propagate-contains",
+    "proposal": {
+      "claim": "For any parameters N, K, w, C, M and any forcing list forces, every vertex x that is initially in C remains in the vertex list produced by propagate w C M forces; i.e. x ∈ C implies x ∈ (propagate w C M forces).1.",
+      "assumptions": [
+        "Exactly the hypotheses in MathAILab.PropagateContainsGoal."
+      ],
+      "proof": "We argue by structural induction on the forcing list `forces`. The proof is carried out for a fixed `N`, `K`, field structure on `K`, and weight matrix `w`.\n\nDefine the predicate\n\n$$P(forces) :\\equiv \\forall (C : List (Fin N)) (M : Nat → Matrix N K) (x : Fin N),\\ x ∈ C → x ∈ (propagate w C M forces).1.$$\n\nOur goal for fixed `w` is precisely `P(forces)` for arbitrary `forces`, `C`, `M`, and `x`.\n\n**Base case (`forces = []`).**\n\nBy definition,\n$$\\text{propagate } w\\ C\\ M\\ [] = (C, M),$$\nso its first component is just `C`. Thus for any `C`, `M`, and `x`, the goal\n$$x ∈ (propagate w C M []).1$$\nreduces to\n$$x ∈ C,$$\nwhich is exactly our assumption. Hence `P([])` holds.\n\n**Inductive step.**\n\nAssume `P(rest)` holds for some list `rest : List (Fin N × Fin N)`. We must prove `P((u,v) :: rest)` for an arbitrary pair `(u,v)`.\n\nTake arbitrary `C : List (Fin N)`, `M : Nat → Matrix N K`, and `x : Fin N` with `x ∈ C`. The definition of `propagate` gives\n$$\\text{propagate } w\\ C\\ M\\ ((u,v)::rest) = \\text{propagate } w\\ (v::C)\\ (extendMoments w C M u v)\\ rest.$$\nHence the target membership\n$$x ∈ (propagate w C M ((u,v)::rest)).1$$\nbecomes\n$$x ∈ (propagate w (v::C) (extendMoments w C M u v) rest).1.$$\n\nSince `x ∈ C`, we also have `x ∈ v :: C` (membership in a list is preserved when we add a new head). By the induction hypothesis `P(rest)`, applied with the updated list `v :: C`, the updated moments `extendMoments w C M u v`, and the same `x`, we obtain\n$$x ∈ (propagate w (v::C) (extendMoments w C M u v) rest).1,$$\nwhich is exactly the required conclusion for the step case.\n\nThus `P(rest)` implies `P((u,v)::rest)`, so by induction `P(forces)` holds for all forcing lists `forces`. Unfolding the definition of `P`, we obtain exactly the statement of `MathAILab.PropagateContainsGoal`.",
+      "milestone_attempts": [],
+      "repairs": [],
+      "remaining_gaps": [],
+      "certificate": {
+        "proof": "by\n  intro N K inst w\n  -- We prove a more general lemma by induction on the forcing list.\n  have h :\n      ∀ (forces : List (Fin N × Fin N))\n        (C : List (Fin N)) (M : Nat → Matrix N K)\n        (x : Fin N),\n        x ∈ C → x ∈ (propagate w C M forces).1 := by\n    intro forces\n    induction forces with\n    | nil =>\n        intro C M x hx\n        -- Base case: propagate w C M [] = (C, M)\n        simpa [propagate] using hx\n    | cons a forces ih =>\n        rcases a with ⟨u, v⟩\n        intro C M x hx\n        -- x ∈ C implies x ∈ v :: C\n        have hx' : x ∈ v :: C := by\n          exact List.mem_cons_of_mem v hx\n        -- Apply the induction hypothesis to the updated state\n        have hrec : x ∈ (propagate w (v :: C) (extendMoments w C M u v) forces).1 :=\n          ih (v :: C) (extendMoments w C M u v) x hx'\n        -- Rewrite the goal using the definition of propagate\n        simpa [propagate] using hrec\n  -- Now specialize the general lemma to the given C, M, forces, and x\n  intro C M forces x hx\n  exact h forces C M x hx",
+        "steps": null,
+        "kind": "lean4",
+        "target_id": "q-propagate-contains"
+      },
+      "simulator_requests": []
+    },
+    "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T233442-multi-3ce31baf87",
+    "campaign_iteration": 30
+  },
+  "verification": {
+    "engine": "lean4",
+    "status": "rejected",
+    "target": "formal_proof",
+    "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+    "independently_verified": false,
+    "certificate_valid": null,
+    "checks": [],
+    "gaps": [
+      "Unsupported proof characters: '×' (U+00D7). Use the documented Lean syntax; strings and commands are not allowed."
+    ],
+    "summary": "No formal proof has been verified.",
+    "benchmark_sha256": "140b3d29ab3f7fdebb64332324d89ca65c9dd93db04cd020f1a9d06610226a6c",
+    "target_id": "q-propagate-contains",
+    "formal_target": "MathAILab.PropagateContainsGoal",
+    "narrative_alignment": {
+      "claim_text_matches": false,
+      "assumptions_text_match": true,
+      "semantic_equivalence": "not_assessed",
+      "blocks_formal_check": false
+    },
+    "target_binding": "repository_owned",
+    "proof_input": {
+      "input_format": "text",
+      "changes": [
+        "comments_removed",
+        "outer_by_removed"
+      ],
+      "rendered_proof": "intro N K inst w\n\nhave h :\n    ∀ (forces : List (Fin N × Fin N))\n      (C : List (Fin N)) (M : Nat → Matrix N K)\n      (x : Fin N),\n      x ∈ C → x ∈ (propagate w C M forces).1 := by\n  intro forces\n  induction forces with\n  | nil =>\n      intro C M x hx\n\n      simpa [propagate] using hx\n  | cons a forces ih =>\n      rcases a with ⟨u, v⟩\n      intro C M x hx\n\n      have hx' : x ∈ v :: C := by\n        exact List.mem_cons_of_mem v hx\n\n      have hrec : x ∈ (propagate w (v :: C) (extendMoments w C M u v) forces).1 :=\n        ih (v :: C) (extendMoments w C M u v) x hx'\n\n      simpa [propagate] using hrec\n\nintro C M forces x hx\nexact h forces C M x hx"
+    },
+    "repair_feedback": {
+      "category": "submission",
+      "proof_line": null,
+      "failing_step": null,
+      "enclosing_obligation": null,
+      "goal": null,
+      "local_context": "Unsupported proof characters: '×' (U+00D7). Use the documented Lean syntax; strings and commands are not allowed.",
+      "message": "Unsupported proof characters: '×' (U+00D7). Use the documented Lean syntax; strings and commands are not allowed.",
+      "suggested_lemmas": [],
+      "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+      "evidence": "Submission validation; Lean has not run"
+    }
+  },
+  "summary": "No formal proof has been verified."
+}

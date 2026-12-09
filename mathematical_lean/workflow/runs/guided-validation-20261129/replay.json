@@ -1,0 +1,313 @@
+[
+  {
+    "source_summary": "workflow/runs/20261130T012926-single-8afdf88cea/summary.json",
+    "benchmark": "bench-product-repair",
+    "execution_kind": "offline_replay",
+    "new_api_calls": 0,
+    "replayed_calls": 2,
+    "original_verified": false,
+    "replay_verified": true,
+    "status": "completed",
+    "error": null,
+    "checks": [
+      {
+        "iteration": 1,
+        "formalization": {
+          "steps": [
+            {
+              "tactic": "intro",
+              "arguments": "K inst a b c x y ha hc h",
+              "indent": 0
+            },
+            {
+              "tactic": "have",
+              "arguments": "h1 : b*x + c = b*y + c := by grind",
+              "indent": 0
+            },
+            {
+              "tactic": "have",
+              "arguments": "h2 : b*x = b*y := by rw [← sub_eq_zero, sub_eq_sub_iff_add_eq_add, add_left_cancel_iff] at h1; grind",
+              "indent": 0
+            },
+            {
+              "tactic": "grind",
+              "arguments": "",
+              "indent": 0
+            }
+          ],
+          "explanation": "Introduce all variables and hypotheses. From the given equation and field conditions, simplify by cancelling the nonzero a and then subtracting c to isolate b*x = b*y. Apply field arithmetic and propositional reasoning to conclude b = 0 or x = y, as required, without assuming b ≠ 0.",
+          "rendered_certificate": {
+            "kind": "lean4",
+            "target_id": "bench-product-repair",
+            "proof": "intro K inst a b c x y ha hc h\ngrind"
+          },
+          "accepted_prefix_steps": 1,
+          "completion_tactic": "grind",
+          "certificate_origin": "formalizer_with_bounded_search",
+          "prefix_checks": [
+            {
+              "steps": 1,
+              "completion_tactic": "grind",
+              "status": "verified",
+              "source_sha256": "a3a37c4292230e6d34edecf78797d8f76928005249b45a36c7d9f4066f539865"
+            }
+          ]
+        },
+        "verification": {
+          "engine": "lean4",
+          "status": "verified",
+          "target": "formal_proof",
+          "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+          "independently_verified": true,
+          "certificate_valid": true,
+          "checks": [
+            {
+              "kind": "lean_kernel",
+              "passed": true
+            },
+            {
+              "kind": "axiom_audit",
+              "passed": true,
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "gaps": [],
+          "summary": "Lean verified the fixed formal target with only standard foundational axioms. This does not solve hidden-vertex recovery or certify the prose/model interpretation.",
+          "benchmark_sha256": "b5f18a0f7e5e9e719387974d530311439590b476e3ec06241720a3c593e9a9e3",
+          "target_id": "bench-product-repair",
+          "formal_target": "MathAILab.ProductGoal",
+          "narrative_alignment": {
+            "claim_text_matches": false,
+            "assumptions_text_match": true,
+            "semantic_equivalence": "not_assessed",
+            "blocks_formal_check": false
+          },
+          "target_binding": "repository_owned",
+          "source": "import Lean\nnamespace MathAILab\ndef ProductGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] (a b c x y : K), a≠0 → c≠0 → a*(b*x+c)=a*(b*y+c) → b=0 ∨ x=y\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.ProductGoal := by\n  intro K inst a b c x y ha hc h\n  grind\n\n#print axioms MathAILab.candidate\n",
+          "source_sha256": "a3a37c4292230e6d34edecf78797d8f76928005249b45a36c7d9f4066f539865",
+          "toolchain": {
+            "engine": "lean4",
+            "required_version": "4.35.0",
+            "available": true,
+            "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+            "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+            "reason": null
+          },
+          "compiler": {
+            "return_code": 0,
+            "timed_out": false,
+            "output_truncated": false,
+            "output": "{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":14},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":14},\"severity\":\"information\"}\n",
+            "elapsed_seconds": 1.065
+          },
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "source_summary": "workflow/runs/comparison-72da944b82dc/20261130T012241-single-6eeb8bd59e/summary.json",
+    "benchmark": "bench-sum-counterexample",
+    "execution_kind": "offline_replay",
+    "new_api_calls": 0,
+    "replayed_calls": 4,
+    "original_verified": false,
+    "replay_verified": true,
+    "status": "completed",
+    "error": null,
+    "checks": [
+      {
+        "iteration": 1,
+        "formalization": {
+          "steps": [
+            {
+              "tactic": "intro",
+              "arguments": "K inst",
+              "indent": 0
+            },
+            {
+              "tactic": "have",
+              "arguments": "h1 : ∃ x y u v : K, x + y = u + v ∧ x ≠ u",
+              "indent": 0
+            },
+            {
+              "tactic": "exact",
+              "arguments": "⟨1, 1, 0, 1, by grind⟩",
+              "indent": 1
+            }
+          ],
+          "explanation": "In this proof, we explicitly introduced the field K and its instance. We then defined our existential witnesses x, y, u, and v to demonstrate that it's possible to satisfy the conditions of the claim. The use of grind effectively handles the verification of the field properties.",
+          "rendered_certificate": {
+            "kind": "lean4",
+            "target_id": "bench-sum-counterexample",
+            "proof": "intro K inst\nhave h1 : ∃ x y u v : K, x + y = u + v ∧ x ≠ u := by\n  exact ⟨1, 1, 0, 1, by grind⟩"
+          },
+          "prefix_checks": [
+            {
+              "steps": 1,
+              "completion_tactic": "grind",
+              "status": "failed",
+              "source_sha256": "58da4f0eb23dac90c4305ac1b2706cec7b7a3477d0c7632305b2ba4a41dbe4ef"
+            },
+            {
+              "steps": 3,
+              "completion_tactic": "assumption",
+              "status": "failed",
+              "source_sha256": "78744b971e27623c7fd79768205bfb0b5518f4e7d405bddd96acff7c48fb89f0"
+            }
+          ]
+        },
+        "verification": {
+          "engine": "lean4",
+          "status": "failed",
+          "target": "formal_proof",
+          "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+          "independently_verified": false,
+          "certificate_valid": false,
+          "checks": [],
+          "gaps": [
+            "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+          ],
+          "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+          "benchmark_sha256": "0948a0ca83064fd8803d8088784cb30e15195d2e1a8a7436acc3c1ef691b20f2",
+          "target_id": "bench-sum-counterexample",
+          "formal_target": "MathAILab.SumCounterexampleGoal",
+          "narrative_alignment": {
+            "claim_text_matches": false,
+            "assumptions_text_match": false,
+            "semantic_equivalence": "not_assessed",
+            "blocks_formal_check": false
+          },
+          "target_binding": "repository_owned",
+          "source": "import Lean\nnamespace MathAILab\ndef SumCounterexampleGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K], ∃ x y u v : K, x+y=u+v ∧ x≠u\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.SumCounterexampleGoal := by\n  intro K inst\n  have h1 : ∃ x y u v : K, x + y = u + v ∧ x ≠ u := by\n    exact ⟨1, 1, 0, 1, by grind⟩\n\n#print axioms MathAILab.candidate\n",
+          "source_sha256": "7734b87024d062eff99c52700d045fe2ad1ff0c390038dc8df16fbf6b6b58254",
+          "toolchain": {
+            "engine": "lean4",
+            "required_version": "4.35.0",
+            "available": true,
+            "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+            "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+            "reason": null
+          },
+          "compiler": {
+            "return_code": 1,
+            "timed_out": false,
+            "output_truncated": false,
+            "output": "{\"caption\":\"\",\"data\":\"`grind` failed\\ncase grind.1\\nK : Type\\ninst : Lean.Grind.Field K\\nh_1 : ¬1 + 1 = 0 + 1\\n⊢ False\\n[grind] Goal diagnostics\\n  [facts] Asserted facts\\n    [prop] ¬1 + 1 = 0 + 1 ∨ 1 = 0\\n    [prop] ¬1 + 1 = 0 + 1\\n  [eqc] True propositions\\n    [prop] ¬1 + 1 = 0 + 1\\n    [prop] ¬1 + 1 = 0 + 1 ∨ 1 = 0\\n  [eqc] False propositions\\n    [prop] 1 + 1 = 0 + 1\\n  [eqc] Equivalence classes\\n    [eqc] {(1 + 1 - (0 + 1))⁻¹, 1, 0 + 1, (1 + 1 - (0 + 1)) * (1 + 1 - (0 + 1))⁻¹, 1 + 1 - (0 + 1)}\\n  [cases] Case analyses\\n    [cases] [1/2]: ¬1 + 1 = 0 + 1 ∨ 1 = 0\\n      [cases] source: Initial goal\\n  [ring] Ring `K`\\n    [basis] Basis\\n      [_] (1 + 1 - (0 + 1))⁻¹ + -1 = 0\",\"endPos\":{\"column\":31,\"line\":13},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":26,\"line\":13},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"unsolved goals\\nK : Type\\ninst : Lean.Grind.Field K\\nh1 : ∃ x y u v, x + y = u + v ∧ x ≠ u\\n⊢ ∃ x y u v, x + y = u + v ∧ x ≠ u\",\"endPos\":{\"column\":32,\"line\":13},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"Tactic.unsolvedGoals\",\"pos\":{\"column\":65,\"line\":10},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [sorryAx]\",\"endPos\":{\"column\":6,\"line\":15},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":15},\"severity\":\"information\"}\n",
+            "elapsed_seconds": 1.0951
+          }
+        }
+      },
+      {
+        "iteration": 2,
+        "formalization": {
+          "steps": [
+            {
+              "tactic": "intro",
+              "arguments": "K inst",
+              "indent": 0
+            },
+            {
+              "tactic": "have",
+              "arguments": "h1 : ∃ x y u v : K, x + y = u + v ∧ x ≠ u",
+              "indent": 0
+            },
+            {
+              "tactic": "exact",
+              "arguments": "⟨1, 1, 0, 2, by grind⟩",
+              "indent": 1
+            }
+          ],
+          "explanation": "The goal is to demonstrate the existence of elements in any field K that satisfy the conditions of the problem. By introducing the field K and its instance, and then using the `have` tactic, we assert the existence of the chosen elements x, y, u, and v in K. We then provide explicit witnesses for these elements, confirming that they fulfill the requirement that x + y = u + v and that x ≠ u.",
+          "rendered_certificate": {
+            "kind": "lean4",
+            "target_id": "bench-sum-counterexample",
+            "proof": "intro K inst\nhave h1 : ∃ x y u v : K, x + y = u + v ∧ x ≠ u := by\n  exact ⟨1, 1, 0, 2, by grind⟩\nassumption"
+          },
+          "accepted_prefix_steps": 3,
+          "completion_tactic": "assumption",
+          "certificate_origin": "formalizer_with_bounded_search",
+          "prefix_checks": [
+            {
+              "steps": 1,
+              "completion_tactic": "grind",
+              "status": "failed",
+              "source_sha256": "58da4f0eb23dac90c4305ac1b2706cec7b7a3477d0c7632305b2ba4a41dbe4ef"
+            },
+            {
+              "steps": 3,
+              "completion_tactic": "assumption",
+              "status": "verified",
+              "source_sha256": "2a05d8f6fc9a1d1f549625e0669045f645c6a3e895dff8659bed9786e9c074f4"
+            }
+          ]
+        },
+        "verification": {
+          "engine": "lean4",
+          "status": "verified",
+          "target": "formal_proof",
+          "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+          "independently_verified": true,
+          "certificate_valid": true,
+          "checks": [
+            {
+              "kind": "lean_kernel",
+              "passed": true
+            },
+            {
+              "kind": "axiom_audit",
+              "passed": true,
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "gaps": [],
+          "summary": "Lean verified the fixed formal target with only standard foundational axioms. This does not solve hidden-vertex recovery or certify the prose/model interpretation.",
+          "benchmark_sha256": "0948a0ca83064fd8803d8088784cb30e15195d2e1a8a7436acc3c1ef691b20f2",
+          "target_id": "bench-sum-counterexample",
+          "formal_target": "MathAILab.SumCounterexampleGoal",
+          "narrative_alignment": {
+            "claim_text_matches": false,
+            "assumptions_text_match": false,
+            "semantic_equivalence": "not_assessed",
+            "blocks_formal_check": false
+          },
+          "target_binding": "repository_owned",
+          "source": "import Lean\nnamespace MathAILab\ndef SumCounterexampleGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K], ∃ x y u v : K, x+y=u+v ∧ x≠u\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.SumCounterexampleGoal := by\n  intro K inst\n  have h1 : ∃ x y u v : K, x + y = u + v ∧ x ≠ u := by\n    exact ⟨1, 1, 0, 2, by grind⟩\n  assumption\n\n#print axioms MathAILab.candidate\n",
+          "source_sha256": "2a05d8f6fc9a1d1f549625e0669045f645c6a3e895dff8659bed9786e9c074f4",
+          "toolchain": {
+            "engine": "lean4",
+            "required_version": "4.35.0",
+            "available": true,
+            "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+            "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+            "reason": null
+          },
+          "compiler": {
+            "return_code": 0,
+            "timed_out": false,
+            "output_truncated": false,
+            "output": "{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":16},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":16},\"severity\":\"information\"}\n",
+            "elapsed_seconds": 1.0688
+          },
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        }
+      }
+    ]
+  }
+]

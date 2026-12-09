@@ -1,0 +1,183 @@
+{
+  "latest": {
+    "campaign_iteration": 10,
+    "proposal": {
+      "claim": "MathAILab.RecoveredMomentInvariantGoal: for any N, K, symmetric weights w, potential q, nodup base set B, valid forcing list forces, and exact first-hit data on B×B up to time 2*T-1, the recoveredState has (i) B contained in its recovered vertex list, (ii) a MomentInvariant with respect to kernel w q up to the remaining horizon 2*T-1 - 2*(forces.take (T-1)).length, and (iii) the time‑1 diagonal at every recovered vertex equal to capacity w x - q x.",
+      "assumptions": [
+        "Exactly the hypotheses in MathAILab.RecoveredMomentInvariantGoal: N, K, [Lean.Grind.Field K], w, q, B with B.Nodup, data, T, forces with validForcing w B forces, symmetry of w, 1 ≤ T, and data matching firstHit (kernel w q) on B×B for times 1,…,2*T-1."
+      ],
+      "proof": "Fix arbitrary N, K, [Lean.Grind.Field K], w, q, B, data, T, forces satisfying the hypotheses.\n\nWrite P := kernel w q and H := 2*T-1. Define\n\n- M₀ :≡ boundaryMoment B (truncateData B H data),\n- forcesTake :≡ forces.take (T-1).\n\n1. **Boundary renewal on B.**\n\nBy the data hypothesis, for every n with 1 ≤ n ≤ H and x,y ∈ B we have\n$$\\text{data } n\\,x\\,y = \\text{firstHit }P\\,n\\,x\\,y.$$\nInstantiating the supplied lemma `boundary_renewal` with N, K, P := kernel w q, B, data, and H = 2*T-1 yields\n$$\\text{MomentInvariant }P\\,B\\,M₀\\,H,$$\ni.e. M₀ agrees with the occupancy moments of P on B×B up to time H.\n\n2. **Forcing prefix and horizon budget.**\n\nFrom `validForcing w B forces` and `forcing_prefix` we obtain that\n$$\\text{forcesTake} = \\text{forces.take}(T-1)$$\nis a `ForcingPrefix w B forcesTake`.\n\nApplying `horizon_budget` to the list `forces` and T gives\n$$2\\,(\\text{forcesTake.length}) + 1 \\le 2T-1, \\qquad\n1 \\le 2T-1 - 2\\,(\\text{forcesTake.length}).$$\nUsing basic arithmetic, this implies\n$$2\\,\\text{forcesTake.length} \\le 2T-1,$$\nproviding the budget condition required by the propagation invariant, and also\n$$1 \\le H' := 2T-1 - 2\\,(\\text{forces.take}(T-1)).\\text{length}.$$\n\n3. **Propagation invariant.**\n\nFrom `single_forcing_step` and `propagation_invariant_of_step` we obtain the general propagation invariant. Instantiating it with our parameters N, K, w, q, C := B, M := M₀, horizon H, and forcing prefix forcesTake, and using the hypotheses (B.Nodup, symmetry of w, ForcingPrefix, budget inequality, and the MomentInvariant from step 1), we get\n\n- result.1.Nodup, where result := propagate w B M₀ forcesTake,\n- ∀ x ∈ B, x ∈ result.1, and\n- $$\\text{MomentInvariant }P\\,\\text{result.1}\\,\\text{result.2}\\,(H - 2\\,\\text{forcesTake.length}).$$\n\nBy the definition of `recoveredState`,\n$$\\text{recoveredState }w B \\text{ data } T \\text{ forces} =\n  \\text{propagate }w B M₀ \\text{ forcesTake},$$\nso this yields\n$$\\text{MomentInvariant }P\\,(\\text{recoveredState }w B \\text{data} T \\text{forces}).1\n  (\\text{recoveredState }w B \\text{data} T \\text{forces}).2\n  (2T-1 - 2\\,(\\text{forcesTake.length})).$$\nRewriting forcesTake as forces.take (T-1) gives precisely the desired MomentInvariant horizon.\n\n4. **Base containment.**\n\nIndependently, the lemma `recovered_contains` says that for all x ∈ B,\n$$x ∈ (\\text{recoveredState }w B \\text{data} T \\text{forces}).1.$$\nThis is exactly the first conjunct of RecoveredMomentInvariantGoal.\n\n5. **Diagonal formula at recovered vertices.**\n\nLet R := recoveredState w B data T forces and H' as above. From step 3 we have\n$$\\text{MomentInvariant }P\\,R.1\\,R.2\\,H'.$$\nSince 1 ≤ H', we may apply the MomentInvariant at n = 1. For any x with x ∈ R.1, setting y := x gives\n$$R.2\\,1\\,x\\,x = \\text{occupancyMoment }P\\,1\\,x\\,x.$$\nThe lemma `occupancy_one` identifies the one‑step occupancy moment with the kernel:\n$$\\text{occupancyMoment }P\\,1\\,x\\,x = P\\,x\\,x.$$\nBy the definition of `kernel`, its diagonal is\n$$P\\,x\\,x = \\text{capacity }w\\,x - q\\,x.$$\nCombining these equalities, for every recovered vertex x ∈ R.1 we obtain\n$$R.2\\,1\\,x\\,x = \\text{capacity }w\\,x - q\\,x,$$\nwhich is the third conjunct of RecoveredMomentInvariantGoal.\n\n6. **Conclusion.**\n\nPutting together:\n\n- base containment from `recovered_contains`,\n- the propagated MomentInvariant from the boundary renewal and propagation invariant lemmas, and\n- the diagonal identity from MomentInvariant at time 1 and the kernel definition,\n\nwe obtain exactly the three required conjuncts for\n$$\\text{result} := \\text{recoveredState }w B \\text{data} T \\text{forces}.$$",
+      "milestone_attempts": [],
+      "repairs": [
+        {
+          "gap_id": "boundary_renewal-application",
+          "change": "Correctly apply the lemma `boundary_renewal`, which has type `BoundaryRenewalGoal`, by supplying arguments in the order `(N K instK P B data H ...)` rather than starting with `P`. Similarly adjust usage of `forcing_prefix` and `propagation_invariant_of_step` to first instantiate the global Pi-typed lemma and then apply it to concrete parameters."
+        },
+        {
+          "gap_id": "forcing_prefix-application",
+          "change": "Fix the type mismatch in the use of `forcing_prefix` by passing `N K instK w B forces (T-1) hvalid` and then rewriting `forces.take (T-1)` to the local abbreviation `forcesTake` using `dsimp` and `simpa`."
+        }
+      ],
+      "remaining_gaps": [],
+      "certificate": {
+        "proof": "intro N K instK w q B data T forces hBnodup hsym hvalid hT hdata\n  -- Expand the let-binding in the goal\n  change\n    (∀ x, x ∈ B → x ∈ (recoveredState w B data T forces).1) ∧\n      MomentInvariant (kernel w q)\n        (recoveredState w B data T forces).1\n        (recoveredState w B data T forces).2\n        (2*T-1 - 2*(forces.take (T-1)).length) ∧\n      (∀ x, x ∈ (recoveredState w B data T forces).1 →\n        (recoveredState w B data T forces).2 1 x x = capacity w x - q x)\n  -- Abbreviations for the initial boundary moment table and forcing prefix\n  let M0 : Nat → Matrix N K :=\n    boundaryMoment B (truncateData B (2*T-1) data)\n  let forcesTake : List (Fin N × Fin N) := forces.take (T-1)\n  -- Step 1: boundary moments agree with occupancy moments on B up to time 2*T-1\n  have hboundary :\n      MomentInvariant (kernel w q) B M0 (2*T-1) := by\n    dsimp [M0]\n    -- use the global BoundaryRenewal lemma with P := kernel w q\n    apply MathAILab.HiddenQProof.boundary_renewal\n      N K instK (kernel w q) B data (2*T-1)\n    intro n hn1 hnH x hx y hy\n    exact hdata n hn1 hnH x hx y hy\n  -- Step 2: forcing prefix from valid forcing\n  have hprefix : ForcingPrefix w B forcesTake := by\n    dsimp [forcesTake]\n    have h' :=\n      MathAILab.HiddenQProof.forcing_prefix\n        N K instK w B forces (T-1) hvalid\n    simpa using h'\n  -- Step 3: horizon budget inequalities\n  have hbudget :=\n    MathAILab.HiddenQProof.horizon_budget (Fin N × Fin N) forces T hT\n  have hHle : 2 * forcesTake.length ≤ 2*T - 1 := by\n    -- from budget we know 2*len + 1 ≤ 2*T-1\n    have hb1 : 2 * forcesTake.length + 1 ≤ 2*T - 1 := by\n      simpa [forcesTake] using hbudget.1\n    have h0 : 2 * forcesTake.length ≤ 2 * forcesTake.length + 1 := by\n      omega\n    exact Nat.le_trans h0 hb1\n  have hHpos :\n      1 ≤ 2*T - 1 - 2 * (forces.take (T-1)).length := by\n    simpa [forcesTake] using hbudget.2\n  -- Step 4: propagation invariant starting from (B, M0) and forcing prefix\n  have hprop_goal :=\n    MathAILab.HiddenQProof.propagation_invariant_of_step\n      MathAILab.HiddenQProof.single_forcing_step\n  have hprop :=\n    hprop_goal N K instK w q B M0 (2*T-1) forcesTake\n      hBnodup hsym hprefix hHle hboundary\n  -- Extract the MomentInvariant part for propagate w B M0 forcesTake\n  have hMI_prop :\n      MomentInvariant (kernel w q)\n        (propagate w B M0 forcesTake).1\n        (propagate w B M0 forcesTake).2\n        (2*T-1 - 2 * forcesTake.length) := by\n    have htrip :\n        (propagate w B M0 forcesTake).1.Nodup ∧\n        (∀ x, x ∈ B → x ∈ (propagate w B M0 forcesTake).1) ∧\n        MomentInvariant (kernel w q)\n          (propagate w B M0 forcesTake).1\n          (propagate w B M0 forcesTake).2\n          (2*T-1 - 2 * forcesTake.length) := by\n      simpa using hprop\n    exact (And.right htrip).2\n  -- Step 5: identify propagate state with recoveredState and transport MomentInvariant\n  have hMI_rec_aux :\n      MomentInvariant (kernel w q)\n        (recoveredState w B data T forces).1\n        (recoveredState w B data T forces).2\n        (2*T-1 - 2 * forcesTake.length) := by\n    simpa [recoveredState, M0, forcesTake] using hMI_prop\n  have hMI_rec :\n      MomentInvariant (kernel w q)\n        (recoveredState w B data T forces).1\n        (recoveredState w B data T forces).2\n        (2*T-1 - 2 * (forces.take (T-1)).length) := by\n    simpa [forcesTake] using hMI_rec_aux\n  -- Step 6: base-set containment from the generic recovered_contains lemma\n  have hBase : ∀ x, x ∈ B →\n      x ∈ (recoveredState w B data T forces).1 := by\n    exact MathAILab.HiddenQProof.recovered_contains w B data T forces\n  -- Step 7: diagonal formula from moment invariance at time n = 1\n  have hDiag : ∀ x,\n      x ∈ (recoveredState w B data T forces).1 →\n      (recoveredState w B data T forces).2 1 x x =\n        capacity w x - q x := by\n    intro x hx\n    -- Apply moment invariance at n = 1 using the positive remaining horizon\n    have hMoment :\n        (recoveredState w B data T forces).2 1 x x =\n          occupancyMoment (kernel w q) 1 x x := by\n      exact hMI_rec 1 hHpos x hx x hx\n    -- occupancyMoment at time 1 coincides with the kernel\n    have hOcc :\n        occupancyMoment (kernel w q) 1 x x =\n          kernel w q x x :=\n      MathAILab.HiddenQProof.occupancy_one (kernel w q) x x\n    -- diagonal of the kernel is capacity w x - q x\n    have hKernelDiag :\n        kernel w q x x = capacity w x - q x := by\n      simp [kernel]\n    calc\n      (recoveredState w B data T forces).2 1 x x\n          = occupancyMoment (kernel w q) 1 x x := hMoment\n      _   = kernel w q x x := hOcc\n      _   = capacity w x - q x := hKernelDiag\n  -- Step 8: assemble the three required conjuncts\n  refine And.intro hBase ?hRest\n  refine And.intro hMI_rec hDiag",
+        "steps": null,
+        "kind": "lean4",
+        "target_id": "q-algorithm-moments"
+      },
+      "simulator_requests": []
+    },
+    "verification": {
+      "status": "failed",
+      "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+      "repair_feedback": {
+        "category": "proof_obligation",
+        "proof_line": 21,
+        "failing_step": "N K instK (kernel w q) B data (2*T-1)",
+        "enclosing_obligation": null,
+        "goal": null,
+        "local_context": "Application type mismatch: The argument\n  instK\nhas type\n  Lean.Grind.Field K\nbut is expected to have type\n  Matrix N K\nin the application\n  boundary_renewal N K instK",
+        "message": "Application type mismatch: The argument\n  instK\nhas type\n  Lean.Grind.Field K\nbut is expected to have type\n  Matrix N K\nin the application\n  boundary_renewal N K instK",
+        "suggested_lemmas": [],
+        "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+        "evidence": "Compiler diagnostic"
+      },
+      "gaps": [
+        "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+      ]
+    },
+    "compiler_errors": [
+      {
+        "message": "Application type mismatch: The argument\n  instK\nhas type\n  Lean.Grind.Field K\nbut is expected to have type\n  Matrix N K\nin the application\n  boundary_renewal N K instK",
+        "line": 1040
+      }
+    ],
+    "critique": {
+      "assessment": "The Lean proof attempt for `MathAILab.RecoveredMomentInvariantGoal` is close in structure but fails at key applications of supplied lemmas because of argument-order mismatches. The high-level strategy (boundary renewal → forcing prefix + horizon budget → propagation invariant → diagonal from MomentInvariant at n = 1) aligns well with the specification and uses only allowed dependencies, but the current certificate does not elaborate.\n\nThe main formal issue is incorrect partial application of globally quantified lemmas (`boundary_renewal`, `forcing_prefix`, and then `propagation_invariant_of_step`) rather than a problem with the underlying mathematical argument. The goal and its assumptions are kept intact; there is no illicit use of extra premises or a hidden correctness assumption about reconstruction.\n\nBecause I cannot see the exact Lean types of the supplied theorems beyond the signatures in the prompt, I cannot safely repair the argument-order errors without re-running Lean. I therefore do not supply a new certified Lean proof body in this critique.\n\nTarget and assumption scope are preserved; the remaining gaps concern tactic-level instantiation of existing lemmas, not missing mathematical ingredients.",
+      "target_preserved": true,
+      "assumptions_preserved": true,
+      "gaps": [
+        {
+          "gap_id": "boundary_renewal-application-order",
+          "description": "The proof tries to apply the lemma `MathAILab.HiddenQProof.boundary_renewal` to obtain `MomentInvariant (kernel w q) B M0 (2*T-1)`, but the explicit arguments are passed in an order that does not match the theorem’s Pi-binders. The compiler reports:\n\n\"Application type mismatch: The argument\n  kernel w q\nhas type\n  Matrix N K\nbut is expected to have type\n  Nat\nin the application\n  boundary_renewal (kernel w q)\".\n\nThis shows that `boundary_renewal` expects its first explicit argument to be a `Nat` (the size `N`), but the proof is currently supplying the matrix `kernel w q` as that first argument, leading to a type mismatch. Earlier revisions also tried to insert `N K instK` explicitly and ran into a similar mismatch with `instK`, confirming that the binder order has not been matched correctly.",
+          "severity": "fatal",
+          "scope": "general_proof",
+          "suggested_repair": "Adjust the application of `boundary_renewal` to respect its binder order. Since\n\n`boundary_renewal : BoundaryRenewalGoal`\n\nand\n\n`BoundaryRenewalGoal` is defined as\n`∀ (N : Nat) (K : Type) [Lean.Grind.Field K] (P : Matrix N K)\n    (B : List (Fin N)) (data : Nat → Matrix N K) (H : Nat),\n    (∀ n, 1 ≤ n → n ≤ H → ∀ x, x ∈ B → ∀ y, y ∈ B → data n x y = firstHit P n x y) →\n    MomentInvariant P B (boundaryMoment B (truncateData B H data)) H`,\n\nthe correct instantiation (up to implicit arguments) should be either:\n\n- let Lean infer `N, K, [Field K]` and call\n  `apply MathAILab.HiddenQProof.boundary_renewal (kernel w q) B data (2*T-1)`\n  so that the remaining goal is exactly the `∀ n, ...` hypothesis you discharge with `intro` and `exact hdata ...`; or\n- explicitly pass `N K instK` in the correct order at the front, e.g.\n  `apply MathAILab.HiddenQProof.boundary_renewal N K instK (kernel w q) B data (2*T-1)`\n  if (and only if) the compiled type of `boundary_renewal` actually begins with those three binders.\n\nGiven the current diagnostics, the safest pattern is to *not* pass `kernel w q` as the first argument: start with `N` (and possibly `K`, `instK`), then pass `(kernel w q)` when the binder type is `Matrix N K`. Use `?_` to leave the final `∀ n ...` premise as a subgoal and fill it from `hdata` as you already do:\n\n```lean\nhave hboundary : MomentInvariant (kernel w q) B M0 (2*T-1) := by\n  dsimp [M0]\n  apply MathAILab.HiddenQProof.boundary_renewal N K instK (kernel w q) B data (2*T-1)\n  intro n hn1 hnH x hx y hy\n  exact hdata n hn1 hnH x hx y hy\n```\n\nThen re-run Lean to confirm that the sequence of explicit arguments matches the actual binder order; if it doesn’t, adjust by removing or reordering explicit `N, K, instK` until the remaining subgoal has the `∀ n, ...` form expected from `BoundaryRenewalGoal`.",
+          "obligation_id": "reconstruction",
+          "claim_excerpt": "refine MathAILab.HiddenQProof.boundary_renewal (kernel w q) B data (2*T-1) ?_",
+          "scope_justification": "The mismatch is purely at the level of how a global lemma is instantiated in the proof; it does not question the correctness of the lemma or the overall mathematical plan. Fixing the argument order will allow the proof to proceed as intended."
+        },
+        {
+          "gap_id": "forcing_prefix-application-order",
+          "description": "The proof also misapplies the lemma `MathAILab.HiddenQProof.forcing_prefix` when deriving that the truncated forcing list is a `ForcingPrefix`. The compiler reports:\n\n\"Application type mismatch: The argument\n  w\nhas type\n  Matrix N K\nbut is expected to have type\n  Nat\nin the application\n  forcing_prefix w\".\n\nThis indicates that the first explicit argument to `forcing_prefix` should be the size `N : Nat`, not the matrix `w`. The current proof passes `w` as the first explicit argument, again violating the binder order of a Pi-typed lemma.",
+          "severity": "fatal",
+          "scope": "general_proof",
+          "suggested_repair": "Use the declared specification of `ForcingPrefixGoal` to orient the application of `forcing_prefix`. From the prompt,\n\n`ForcingPrefixGoal : Prop :=\n  ∀ (N : Nat) (K : Type) [Lean.Grind.Field K] (w : Matrix N K)\n    (C : List (Fin N)) (forces : List (Fin N × Fin N)) (k : Nat),\n    validForcing w C forces → ForcingPrefix w C (forces.take k)`.\n\nSo `MathAILab.HiddenQProof.forcing_prefix : ForcingPrefixGoal` expects arguments in the order\n\n`N K [Field K] w C forces k hvalid`.\n\nIn your proof, replace the faulty call\n\n```lean\nsimpa using\n  (MathAILab.HiddenQProof.forcing_prefix w B forces (T-1) hvalid)\n```\n\nby one that supplies `N K instK` first and then the remaining arguments in the documented order, for example:\n\n```lean\nhave hprefix : ForcingPrefix w B forcesTake := by\n  dsimp [forcesTake]\n  have h' :=\n    MathAILab.HiddenQProof.forcing_prefix\n      N K instK w B forces (T-1) hvalid\n  simpa using h'\n```\n\nAgain, if Lean still complains about an application type mismatch, remove or reorder explicit arguments until the remaining subgoal has type `ForcingPrefix w B (forces.take (T-1))`, which is exactly what you need.\n\nOnce `hprefix` is established with the correct type, the subsequent use of `propagation_invariant_of_step` should elaborate cleanly, assuming its arguments are supplied in the same documented order as `PropagationInvariantGoal`.",
+          "obligation_id": "reconstruction",
+          "claim_excerpt": "simpa using\n      (MathAILab.HiddenQProof.forcing_prefix w B forces (T-1) hvalid)",
+          "scope_justification": "This is another lemma-instantiation issue: the statement of `ForcingPrefixGoal` is appropriate, but the proof passes arguments in the wrong order. Correcting the order should resolve the type error without changing the high-level argument."
+        }
+      ],
+      "simulator_requests": [],
+      "repair_certificate": null
+    },
+    "scope_review": [
+      {
+        "gap_id": "boundary_renewal-application-order",
+        "obligation_id": "reconstruction",
+        "disposition": "in_scope_unconfirmed",
+        "reason": "Within the branch; mathematical validity still requires checking."
+      },
+      {
+        "gap_id": "forcing_prefix-application-order",
+        "obligation_id": "reconstruction",
+        "disposition": "in_scope_unconfirmed",
+        "reason": "Within the branch; mathematical validity still requires checking."
+      }
+    ],
+    "verification_advice": {
+      "assessment": "The submitted Lean proof for `MathAILab.RecoveredMomentInvariantGoal` does not currently verify. Lean reports an application type mismatch when `boundary_renewal` is applied with explicit arguments `N K instK (kernel w q) B data (2*T-1)`: the binder order of `boundary_renewal` expects a `Matrix N K` where `instK` (a field instance) is being supplied. This indicates the lemma is instantiated with the wrong argument order. Since this error occurs early in the construction of the boundary MomentInvariant, the whole proof fails to elaborate, even though the high-level mathematical strategy is sound and uses only allowed lemmas.",
+      "predicted_status": "not_verified",
+      "diagnostic": "Lean’s compiler output shows:\n\n\"Application type mismatch: The argument\n  instK\nhas type\n  Lean.Grind.Field K\nbut is expected to have type\n  Matrix N K\nin the application\n  boundary_renewal N K instK\".\n\nThis arises in the line:\n\n```lean\napply MathAILab.HiddenQProof.boundary_renewal\n  N K instK (kernel w q) B data (2*T-1)\n```\n\nSo the explicit arguments do not match the Pi-binders of `boundary_renewal : BoundaryRenewalGoal`. An analogous issue previously occurred with `forcing_prefix`, though the current error log only flags `boundary_renewal`. Because this misapplication blocks the derivation of `hboundary : MomentInvariant (kernel w q) B M0 (2*T-1)`, all downstream uses of the propagation invariant and the final diagonal argument depend on a lemma that was never correctly instantiated. The remainder of the proof structure (boundary renewal → forcing prefix + horizon budget → propagation invariant → diagonal via occupancy at time 1) is mathematically consistent with the specification, but the Lean term as written fails to typecheck.",
+      "suggested_next_step": "Repair the lemma instantiations to match their declared binder order and then re-run Lean.\n\nConcretely:\n\n1. Fix `boundary_renewal` application.\n   From its Goal definition,\n   ```lean\n   BoundaryRenewalGoal : Prop :=\n     ∀ (N : Nat) (K : Type) [Lean.Grind.Field K] (P : Matrix N K)\n       (B : List (Fin N)) (data : Nat → Matrix N K) (H : Nat),\n       (∀ n, 1 ≤ n → n ≤ H → ∀ x, x ∈ B → ∀ y, y ∈ B → data n x y = firstHit P n x y) →\n       MomentInvariant P B (boundaryMoment B (truncateData B H data)) H\n   ```\n   the safe pattern is to *only* supply arguments up through `H`, leaving the last `∀ n, ...` premise as a subgoal:\n   ```lean\n   have hboundary :\n       MomentInvariant (kernel w q) B M0 (2*T-1) := by\n     dsimp [M0]\n     -- let Lean infer N, K, and the Field instance\n     apply MathAILab.HiddenQProof.boundary_renewal (P := kernel w q)\n       (B := B) (data := data) (H := 2*T-1)\n     intro n hn1 hnH x hx y hy\n     exact hdata n hn1 hnH x hx y hy\n   ```\n   or, if you insist on positional arguments, adjust their order so that the first explicit non-implicit after `N K [Field K]` is a `Matrix N K` (here `kernel w q`), not `instK`.\n\n2. Ensure `forcing_prefix` is applied with matching binders (if not already corrected):\n   ```lean\n   have hprefix : ForcingPrefix w B forcesTake := by\n     dsimp [forcesTake]\n     have h' :=\n       MathAILab.HiddenQProof.forcing_prefix\n         N K instK w B forces (T-1) hvalid\n     simpa using h'\n   ```\n   which aligns with\n   ```lean\n   ForcingPrefixGoal := ∀ N K [Field K] (w) (C) (forces) (k),\n     validForcing w C forces → ForcingPrefix w C (forces.take k).\n   ```\n\n3. Keep the rest of the proof as is: once `hboundary` and `hprefix` typecheck, the calls to `horizon_budget`, `propagation_invariant_of_step single_forcing_step`, `recovered_contains`, and `occupancy_one` should elaborate correctly, since their uses match their specifications.\n\nAfter making these adjustments, re-run Lean on the same target `MathAILab.RecoveredMomentInvariantGoal`. If new type errors appear, they will likely be further small argument-order or `simpa`-coercion issues, not conceptual gaps; address them iteratively until the proof checks."
+    },
+    "review_evidence": {
+      "items": [
+        {
+          "gap_id": "boundary_renewal-application-order",
+          "excerpt_located": false
+        },
+        {
+          "gap_id": "forcing_prefix-application-order",
+          "excerpt_located": false
+        }
+      ],
+      "note": "An exact excerpt locates the objection; it does not prove the reviewer is correct. Unlocated excerpts need clarification. Lean remains the authority on formal correctness."
+    },
+    "review_repair_check": null,
+    "proof_sha256": "15c30b310032b87501a195b6e8d11820412aa0aac3a90285e33a34a8ffcb9ae6"
+  },
+  "best_compiling_attempt": null,
+  "history": [
+    {
+      "iteration": 2,
+      "proof_sha256": "e1d5200c42160c37e4057c0a3c8a40463a59d1c5ce6792c0eaa8f1bcdff6f2b9",
+      "status": "failed",
+      "errors": [
+        {
+          "message": "Unknown identifier `MathAILab.CheckedRecoveredMomentInvariant`",
+          "line": 1021
+        }
+      ],
+      "review_gap_ids": []
+    },
+    {
+      "iteration": 5,
+      "proof_sha256": "c99d4ea42ad87a8f413be7647507c0ab0547593673e308ce4514ac3e65255d4f",
+      "status": "failed",
+      "errors": [
+        {
+          "message": "expected term",
+          "line": 1047
+        }
+      ],
+      "review_gap_ids": []
+    },
+    {
+      "iteration": 6,
+      "proof_sha256": "ffa45fd6af4cc95f872e349bbbb396dd77743efa9336b4985ac894fa40af9cca",
+      "status": "failed",
+      "errors": [
+        {
+          "message": "Application type mismatch: The argument\n  kernel w q\nhas type\n  Matrix N K\nbut is expected to have type\n  Nat\nin the application\n  boundary_renewal (kernel w q)",
+          "line": 1038
+        },
+        {
+          "message": "No goals to be solved",
+          "line": 1039
+        },
+        {
+          "message": "Application type mismatch: The argument\n  w\nhas type\n  Matrix N K\nbut is expected to have type\n  Nat\nin the application\n  forcing_prefix w",
+          "line": 1045
+        }
+      ],
+      "review_gap_ids": []
+    },
+    {
+      "iteration": 10,
+      "proof_sha256": "15c30b310032b87501a195b6e8d11820412aa0aac3a90285e33a34a8ffcb9ae6",
+      "status": "failed",
+      "errors": [
+        {
+          "message": "Application type mismatch: The argument\n  instK\nhas type\n  Lean.Grind.Field K\nbut is expected to have type\n  Matrix N K\nin the application\n  boundary_renewal N K instK",
+          "line": 1040
+        }
+      ],
+      "review_gap_ids": [
+        "boundary_renewal-application-order",
+        "forcing_prefix-application-order"
+      ]
+    }
+  ],
+  "note": "Saved reviews and status labels are memory, not certified facts. Reset means change strategy while retaining this evidence."
+}

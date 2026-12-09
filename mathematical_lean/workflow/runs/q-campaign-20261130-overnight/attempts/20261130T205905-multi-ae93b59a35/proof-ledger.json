@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "target_id": "q-data-truncation",
+  "benchmark_sha256": "75b6b5f087104ed11c00afd1f9bf5d3d57f16659c06f84f06b6067a8bdfb9f6f",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "0f5aad7b2c635079c566fcdef0394739c45ccf31e90da8266f923b3b30c58f11",
+      "formal_status": "verified",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Formal proof verified",
+        "explanation": "Lean checked the exact target and the axiom audit passed. The accompanying prose still requires mathematical review."
+      },
+      "proof_status": "formally_verified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [],
+  "best_verified_attempt": 1,
+  "dependency_graph": {
+    "target": "q-data-truncation",
+    "target_status": "verified",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

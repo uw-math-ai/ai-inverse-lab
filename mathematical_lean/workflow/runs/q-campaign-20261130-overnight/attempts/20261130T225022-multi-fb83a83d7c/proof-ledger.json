@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-linear",
+  "benchmark_sha256": "2edc2a02c7f10069f3071f027600e144d9f593208c6497c0db4e2a8b3377b169",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "915daff21b58595b23d308f73371089575359690adc5d097e43095c3cbcd56eb",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "base_case_unsolved",
+      "description": "In the `nil` branch of the induction, after `simp [HiddenQ.sum]` the three goals reduce to `0 = 0 + 0`, `0 = a * 0`, and `0 = 0 * a`, but no further tactic is invoked to solve them. Lean reports these as unsolved goals, so the base case of the induction is incomplete.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "inductive_step_grind_failure",
+      "description": "In the `cons` branch, for all three statements, the proof uses `simp [HiddenQ.sum, ih_*]; grind`. The `grind` tactic fails on the resulting equalities, as shown by diagnostics that include spurious equalities between functions and unsatisfied polynomial identities. Thus the inductive step is not completed.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-linear",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

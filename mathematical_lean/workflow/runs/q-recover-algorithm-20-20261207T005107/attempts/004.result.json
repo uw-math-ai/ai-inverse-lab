@@ -1,0 +1,18 @@
+{
+  "status": "failed",
+  "model_calls": 1,
+  "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-recover-algorithm-20-20261207T005107\\attempts\\20261207T012256-multi-58f3919ddb",
+  "roles": [
+    "Repair"
+  ],
+  "certificate": null,
+  "repair_cycle": {
+    "memory_supplied": true,
+    "revision": null,
+    "input_accepted": false,
+    "lean_executed": false,
+    "review_grounding": null
+  },
+  "verification": {},
+  "summary": "Repair exceeded its output cap; partial response was preserved."
+}

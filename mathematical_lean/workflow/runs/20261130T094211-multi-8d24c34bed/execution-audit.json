@@ -1,0 +1,525 @@
+{
+  "checked_at": "2026-11-30T09:56:39.015527+00:00",
+  "protocol_version": 4,
+  "scope": "Local replay plus a separate live integration run. Old logs and scores remain unchanged.",
+  "theorem_specification_unchanged": true,
+  "replayed_original_attempts": [
+    {
+      "iteration": 1,
+      "original_status": "rejected",
+      "current_check": {
+        "engine": "lean4",
+        "status": "failed",
+        "target": "formal_proof",
+        "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+        "independently_verified": false,
+        "certificate_valid": false,
+        "checks": [],
+        "gaps": [
+          "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+        ],
+        "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+        "benchmark_sha256": "08ad4bd3538210f9dbdbd29723e477c798dd817e4b7460cef1984e7900ec30ff",
+        "target_id": "q-midpoint-squared-error",
+        "formal_target": "MathAILab.MidpointErrorGoal",
+        "narrative_alignment": {
+          "claim_text_matches": true,
+          "assumptions_text_match": true,
+          "semantic_equivalence": "not_assessed",
+          "blocks_formal_check": false
+        },
+        "target_binding": "repository_owned",
+        "proof_input": {
+          "input_format": "text",
+          "changes": [
+            "comments_removed",
+            "intro_suffix_dedented"
+          ],
+          "rendered_proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n\n\nhave hprod : 0 ≤ (b - t) * (t - a) := by\n  have hat' : a ≤ t := hat\n  have htb' : t ≤ b := htb\n  grind\nhave hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n  have hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n    grind\n  have : 0 ≤ (b - t) * (t - a) := hprod\n  simpa [hdiff] using this\nhave hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n  have h := hnonneg\n  grind\nexact hgoal"
+        },
+        "source": "import Lean\nnamespace MathAILab\ndef MidpointErrorGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] [LE K] [LT K]\n    [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]\n    (a b t : K), a ≤ t → t ≤ b → (t-(a+b)/2)^2 ≤ ((b-a)/2)^2\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.MidpointErrorGoal := by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  \n  \n  have hprod : 0 ≤ (b - t) * (t - a) := by\n    have hat' : a ≤ t := hat\n    have htb' : t ≤ b := htb\n    grind\n  have hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    have hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n      grind\n    have : 0 ≤ (b - t) * (t - a) := hprod\n    simpa [hdiff] using this\n  have hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have h := hnonneg\n    grind\n  exact hgoal\n\n#print axioms MathAILab.candidate\n",
+        "source_sha256": "b3b3cde5b3ec4869395d60264521f32cf78f5b0ba117db320c20e915e540a5e5",
+        "toolchain": {
+          "engine": "lean4",
+          "required_version": "4.35.0",
+          "available": true,
+          "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+          "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+          "reason": null
+        },
+        "compiler": {
+          "return_code": 1,
+          "timed_out": false,
+          "output_truncated": false,
+          "output": "{\"caption\":\"\",\"data\":\"`grind` failed\\ncase grind\\nK : Type\\nfieldInstance : Lean.Grind.Field K\\nleInstance : LE K\\nltInstance : LT K\\nlinearOrder : Std.IsLinearOrder K\\nlawfulLT : Std.LawfulOrderLT K\\norderedRing : Lean.Grind.OrderedRing K\\na b t : K\\nhat : a ≤ t\\nhtb : t ≤ b\\nhat' : a ≤ t\\nhtb' : t ≤ b\\nh : ¬0 ≤ (b - t) * (t - a)\\n⊢ False\\n[grind] Goal diagnostics\\n  [facts] Asserted facts\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] Lean.Grind.OrderedRing K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] ¬0 ≤ (b - t) * (t - a)\\n  [eqc] True propositions\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.IsPreorder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] Lean.Grind.OrderedRing K\\n  [eqc] False propositions\\n    [prop] 0 ≤ (b - t) * (t - a)\\n  [ematch] E-matching patterns\\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n  [linarith] Linarith assignment for `K`\\n    [assign] a := 0\\n    [assign] b := 2\\n    [assign] t := 1\\n    [assign] 「t ^ 2」 := 0\\n[grind] Issues\\n  [issue] failed to canonicalize instance\\n        Lean.Grind.Ring.intCast\\n      failed to synthesize\\n        IntCast K\",\"endPos\":{\"column\":9,\"line\":19},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":4,\"line\":19},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":30},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":30},\"severity\":\"information\"}\n",
+          "elapsed_seconds": 1.1625
+        },
+        "repair_feedback": {
+          "category": "proof_obligation",
+          "proof_line": 7,
+          "failing_step": "grind",
+          "enclosing_obligation": "0 ≤ (b - t) * (t - a)",
+          "goal": "0 ≤ (b - t) * (t - a)",
+          "local_context": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhat' : a ≤ t\nhtb' : t ≤ b\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False",
+          "message": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhat' : a ≤ t\nhtb' : t ≤ b\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False\n[grind] Goal diagnostics\n  [facts] Asserted facts\n    [prop] Std.IsLinearOrder K\n    [prop] Std.LawfulOrderLT K\n    [prop] Lean.Grind.OrderedRing K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] ¬0 ≤ (b - t) * (t - a)\n  [eqc] True propositions\n    [prop] Std.IsLinearOrder K\n    [prop] Std.IsPreorder K\n    [prop] Std.LawfulOrderLT K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] Lean.Grind.OrderedRing K\n  [eqc] False propositions\n    [prop] 0 ≤ (b - t) * (t - a)\n  [ematch] E-matching patterns\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n  [linarith] Linarith assignment for `K`\n    [assign] a := 0\n    [assign] b := 2\n    [assign] t := 1\n    [assign] 「t ^ 2」 := 0\n[grind] Issues\n  [issue] failed to canonicalize instance\n        Lean.Grind.Ring.intCast\n      failed to synthesize\n        IntCast K",
+          "suggested_lemmas": [
+            {
+              "name": "Lean.Grind.OrderedRing.mul_nonneg",
+              "signature": "{a b : K} -> (0 <= a) -> (0 <= b) -> 0 <= a*b",
+              "requirements": "Ring K, LE K, LT K, IsPartialOrder K, LawfulOrderLT K, OrderedRing K; implied by the midpoint goal instances.",
+              "application": "Supply two existing proofs of nonnegativity, in factor order. Implicit a and b are inferred from those proofs.",
+              "source": "Lean 4.35.0 core: Init/Grind/Ordered/Ring.lean, theorem mul_nonneg"
+            }
+          ],
+          "next_action": "Apply the listed lemma to already established hypotheses; Lean must check the application.",
+          "evidence": "Compiler diagnostic"
+        }
+      }
+    },
+    {
+      "iteration": 3,
+      "original_status": "rejected",
+      "current_check": {
+        "engine": "lean4",
+        "status": "failed",
+        "target": "formal_proof",
+        "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+        "independently_verified": false,
+        "certificate_valid": false,
+        "checks": [],
+        "gaps": [
+          "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+        ],
+        "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+        "benchmark_sha256": "08ad4bd3538210f9dbdbd29723e477c798dd817e4b7460cef1984e7900ec30ff",
+        "target_id": "q-midpoint-squared-error",
+        "formal_target": "MathAILab.MidpointErrorGoal",
+        "narrative_alignment": {
+          "claim_text_matches": true,
+          "assumptions_text_match": true,
+          "semantic_equivalence": "not_assessed",
+          "blocks_formal_check": false
+        },
+        "target_binding": "repository_owned",
+        "proof_input": {
+          "input_format": "text",
+          "changes": [
+            "intro_suffix_dedented"
+          ],
+          "rendered_proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\nhave hprod : 0 ≤ (b - t) * (t - a) := by\n  have hat' : a ≤ t := hat\n  have htb' : t ≤ b := htb\n  grind\nhave hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n  have hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n    grind\n  have : 0 ≤ (b - t) * (t - a) := hprod\n  simpa [hdiff] using this\nhave hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n  have h := hnonneg\n  grind\nexact hgoal"
+        },
+        "source": "import Lean\nnamespace MathAILab\ndef MidpointErrorGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] [LE K] [LT K]\n    [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]\n    (a b t : K), a ≤ t → t ≤ b → (t-(a+b)/2)^2 ≤ ((b-a)/2)^2\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.MidpointErrorGoal := by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  have hprod : 0 ≤ (b - t) * (t - a) := by\n    have hat' : a ≤ t := hat\n    have htb' : t ≤ b := htb\n    grind\n  have hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    have hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n      grind\n    have : 0 ≤ (b - t) * (t - a) := hprod\n    simpa [hdiff] using this\n  have hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have h := hnonneg\n    grind\n  exact hgoal\n\n#print axioms MathAILab.candidate\n",
+        "source_sha256": "e05d2598ac9bf76b078fa1a0254664b002767f6357ea1c0cdfef731ba3f14fcf",
+        "toolchain": {
+          "engine": "lean4",
+          "required_version": "4.35.0",
+          "available": true,
+          "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+          "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+          "reason": null
+        },
+        "compiler": {
+          "return_code": 1,
+          "timed_out": false,
+          "output_truncated": false,
+          "output": "{\"caption\":\"\",\"data\":\"`grind` failed\\ncase grind\\nK : Type\\nfieldInstance : Lean.Grind.Field K\\nleInstance : LE K\\nltInstance : LT K\\nlinearOrder : Std.IsLinearOrder K\\nlawfulLT : Std.LawfulOrderLT K\\norderedRing : Lean.Grind.OrderedRing K\\na b t : K\\nhat : a ≤ t\\nhtb : t ≤ b\\nhat' : a ≤ t\\nhtb' : t ≤ b\\nh : ¬0 ≤ (b - t) * (t - a)\\n⊢ False\\n[grind] Goal diagnostics\\n  [facts] Asserted facts\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] Lean.Grind.OrderedRing K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] ¬0 ≤ (b - t) * (t - a)\\n  [eqc] True propositions\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.IsPreorder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] Lean.Grind.OrderedRing K\\n  [eqc] False propositions\\n    [prop] 0 ≤ (b - t) * (t - a)\\n  [ematch] E-matching patterns\\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n  [linarith] Linarith assignment for `K`\\n    [assign] a := 0\\n    [assign] b := 2\\n    [assign] t := 1\\n    [assign] 「t ^ 2」 := 0\\n[grind] Issues\\n  [issue] failed to canonicalize instance\\n        Lean.Grind.Ring.intCast\\n      failed to synthesize\\n        IntCast K\",\"endPos\":{\"column\":9,\"line\":17},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":4,\"line\":17},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":28},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":28},\"severity\":\"information\"}\n",
+          "elapsed_seconds": 1.1626
+        },
+        "repair_feedback": {
+          "category": "proof_obligation",
+          "proof_line": 5,
+          "failing_step": "grind",
+          "enclosing_obligation": "0 ≤ (b - t) * (t - a)",
+          "goal": "0 ≤ (b - t) * (t - a)",
+          "local_context": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhat' : a ≤ t\nhtb' : t ≤ b\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False",
+          "message": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhat' : a ≤ t\nhtb' : t ≤ b\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False\n[grind] Goal diagnostics\n  [facts] Asserted facts\n    [prop] Std.IsLinearOrder K\n    [prop] Std.LawfulOrderLT K\n    [prop] Lean.Grind.OrderedRing K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] ¬0 ≤ (b - t) * (t - a)\n  [eqc] True propositions\n    [prop] Std.IsLinearOrder K\n    [prop] Std.IsPreorder K\n    [prop] Std.LawfulOrderLT K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] Lean.Grind.OrderedRing K\n  [eqc] False propositions\n    [prop] 0 ≤ (b - t) * (t - a)\n  [ematch] E-matching patterns\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n  [linarith] Linarith assignment for `K`\n    [assign] a := 0\n    [assign] b := 2\n    [assign] t := 1\n    [assign] 「t ^ 2」 := 0\n[grind] Issues\n  [issue] failed to canonicalize instance\n        Lean.Grind.Ring.intCast\n      failed to synthesize\n        IntCast K",
+          "suggested_lemmas": [
+            {
+              "name": "Lean.Grind.OrderedRing.mul_nonneg",
+              "signature": "{a b : K} -> (0 <= a) -> (0 <= b) -> 0 <= a*b",
+              "requirements": "Ring K, LE K, LT K, IsPartialOrder K, LawfulOrderLT K, OrderedRing K; implied by the midpoint goal instances.",
+              "application": "Supply two existing proofs of nonnegativity, in factor order. Implicit a and b are inferred from those proofs.",
+              "source": "Lean 4.35.0 core: Init/Grind/Ordered/Ring.lean, theorem mul_nonneg"
+            }
+          ],
+          "next_action": "Apply the listed lemma to already established hypotheses; Lean must check the application.",
+          "evidence": "Compiler diagnostic"
+        }
+      }
+    },
+    {
+      "iteration": 4,
+      "original_status": "rejected",
+      "current_check": {
+        "engine": "lean4",
+        "status": "failed",
+        "target": "formal_proof",
+        "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+        "independently_verified": false,
+        "certificate_valid": false,
+        "checks": [],
+        "gaps": [
+          "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+        ],
+        "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+        "benchmark_sha256": "08ad4bd3538210f9dbdbd29723e477c798dd817e4b7460cef1984e7900ec30ff",
+        "target_id": "q-midpoint-squared-error",
+        "formal_target": "MathAILab.MidpointErrorGoal",
+        "narrative_alignment": {
+          "claim_text_matches": true,
+          "assumptions_text_match": true,
+          "semantic_equivalence": "not_assessed",
+          "blocks_formal_check": false
+        },
+        "target_binding": "repository_owned",
+        "proof_input": {
+          "input_format": "text",
+          "changes": [
+            "intro_suffix_dedented"
+          ],
+          "rendered_proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\nhave hta : 0 ≤ t - a := by\n  have h : a ≤ t := hat\n  grind\nhave hbt : 0 ≤ b - t := by\n  have h : t ≤ b := htb\n  grind\nhave hprod : 0 ≤ (b - t) * (t - a) := by\n  have h1 : 0 ≤ b - t := hbt\n  have h2 : 0 ≤ t - a := hta\n  grind\nhave hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n  grind\nhave hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n  simpa [hdiff] using hprod\nhave hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n  have h := hnonneg\n  grind\nexact hgoal"
+        },
+        "source": "import Lean\nnamespace MathAILab\ndef MidpointErrorGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] [LE K] [LT K]\n    [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]\n    (a b t : K), a ≤ t → t ≤ b → (t-(a+b)/2)^2 ≤ ((b-a)/2)^2\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.MidpointErrorGoal := by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  have hta : 0 ≤ t - a := by\n    have h : a ≤ t := hat\n    grind\n  have hbt : 0 ≤ b - t := by\n    have h : t ≤ b := htb\n    grind\n  have hprod : 0 ≤ (b - t) * (t - a) := by\n    have h1 : 0 ≤ b - t := hbt\n    have h2 : 0 ≤ t - a := hta\n    grind\n  have hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n    grind\n  have hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    simpa [hdiff] using hprod\n  have hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have h := hnonneg\n    grind\n  exact hgoal\n\n#print axioms MathAILab.candidate\n",
+        "source_sha256": "6e24e0da7ff97ed03409ebf975c0629871597335fb33f07043aee56238caa36b",
+        "toolchain": {
+          "engine": "lean4",
+          "required_version": "4.35.0",
+          "available": true,
+          "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+          "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+          "reason": null
+        },
+        "compiler": {
+          "return_code": 1,
+          "timed_out": false,
+          "output_truncated": false,
+          "output": "{\"caption\":\"\",\"data\":\"`grind` failed\\ncase grind\\nK : Type\\nfieldInstance : Lean.Grind.Field K\\nleInstance : LE K\\nltInstance : LT K\\nlinearOrder : Std.IsLinearOrder K\\nlawfulLT : Std.LawfulOrderLT K\\norderedRing : Lean.Grind.OrderedRing K\\na b t : K\\nhat : a ≤ t\\nhtb : t ≤ b\\nhta : 0 ≤ t - a\\nhbt h1 : 0 ≤ b - t\\nh2 : 0 ≤ t - a\\nh : ¬0 ≤ (b - t) * (t - a)\\n⊢ False\\n[grind] Goal diagnostics\\n  [facts] Asserted facts\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] Lean.Grind.OrderedRing K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] 0 ≤ t - a\\n    [prop] 0 ≤ b - t\\n    [prop] 0 ≤ b - t\\n    [prop] 0 ≤ t - a\\n    [prop] ¬0 ≤ (b - t) * (t - a)\\n  [eqc] True propositions\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.IsPreorder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] 0 ≤ b - t\\n    [prop] 0 ≤ t - a\\n    [prop] Lean.Grind.OrderedRing K\\n  [eqc] False propositions\\n    [prop] 0 ≤ (b - t) * (t - a)\\n  [ematch] E-matching patterns\\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n  [linarith] Linarith assignment for `K`\\n    [assign] a := 0\\n    [assign] b := 2\\n    [assign] t := 1\\n    [assign] 「t ^ 2」 := 0\\n[grind] Issues\\n  [issue] failed to canonicalize instance\\n        Lean.Grind.Ring.intCast\\n      failed to synthesize\\n        IntCast K\",\"endPos\":{\"column\":9,\"line\":23},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":4,\"line\":23},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":33},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":33},\"severity\":\"information\"}\n",
+          "elapsed_seconds": 1.147
+        },
+        "repair_feedback": {
+          "category": "proof_obligation",
+          "proof_line": 11,
+          "failing_step": "grind",
+          "enclosing_obligation": "0 ≤ (b - t) * (t - a)",
+          "goal": "0 ≤ (b - t) * (t - a)",
+          "local_context": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhta : 0 ≤ t - a\nhbt h1 : 0 ≤ b - t\nh2 : 0 ≤ t - a\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False",
+          "message": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhta : 0 ≤ t - a\nhbt h1 : 0 ≤ b - t\nh2 : 0 ≤ t - a\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False\n[grind] Goal diagnostics\n  [facts] Asserted facts\n    [prop] Std.IsLinearOrder K\n    [prop] Std.LawfulOrderLT K\n    [prop] Lean.Grind.OrderedRing K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] 0 ≤ t - a\n    [prop] 0 ≤ b - t\n    [prop] 0 ≤ b - t\n    [prop] 0 ≤ t - a\n    [prop] ¬0 ≤ (b - t) * (t - a)\n  [eqc] True propositions\n    [prop] Std.IsLinearOrder K\n    [prop] Std.IsPreorder K\n    [prop] Std.LawfulOrderLT K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] 0 ≤ b - t\n    [prop] 0 ≤ t - a\n    [prop] Lean.Grind.OrderedRing K\n  [eqc] False propositions\n    [prop] 0 ≤ (b - t) * (t - a)\n  [ematch] E-matching patterns\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n  [linarith] Linarith assignment for `K`\n    [assign] a := 0\n    [assign] b := 2\n    [assign] t := 1\n    [assign] 「t ^ 2」 := 0\n[grind] Issues\n  [issue] failed to canonicalize instance\n        Lean.Grind.Ring.intCast\n      failed to synthesize\n        IntCast K",
+          "suggested_lemmas": [
+            {
+              "name": "Lean.Grind.OrderedRing.mul_nonneg",
+              "signature": "{a b : K} -> (0 <= a) -> (0 <= b) -> 0 <= a*b",
+              "requirements": "Ring K, LE K, LT K, IsPartialOrder K, LawfulOrderLT K, OrderedRing K; implied by the midpoint goal instances.",
+              "application": "Supply two existing proofs of nonnegativity, in factor order. Implicit a and b are inferred from those proofs.",
+              "source": "Lean 4.35.0 core: Init/Grind/Ordered/Ring.lean, theorem mul_nonneg"
+            }
+          ],
+          "next_action": "Apply the listed lemma to already established hypotheses; Lean must check the application.",
+          "evidence": "Compiler diagnostic"
+        }
+      }
+    },
+    {
+      "iteration": 5,
+      "original_status": "failed",
+      "current_check": {
+        "engine": "lean4",
+        "status": "failed",
+        "target": "formal_proof",
+        "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+        "independently_verified": false,
+        "certificate_valid": false,
+        "checks": [],
+        "gaps": [
+          "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+        ],
+        "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+        "benchmark_sha256": "08ad4bd3538210f9dbdbd29723e477c798dd817e4b7460cef1984e7900ec30ff",
+        "target_id": "q-midpoint-squared-error",
+        "formal_target": "MathAILab.MidpointErrorGoal",
+        "narrative_alignment": {
+          "claim_text_matches": true,
+          "assumptions_text_match": true,
+          "semantic_equivalence": "not_assessed",
+          "blocks_formal_check": false
+        },
+        "target_binding": "repository_owned",
+        "proof_input": {
+          "input_format": "text",
+          "changes": [
+            "intro_suffix_dedented"
+          ],
+          "rendered_proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\nhave hta : 0 ≤ t - a := by\n  have h : a ≤ t := hat\n  grind\nhave hbt : 0 ≤ b - t := by\n  have h : t ≤ b := htb\n  grind\nhave hprod : 0 ≤ (b - t) * (t - a) := by\n  have h1 : 0 ≤ t - a := hta\n  have h2 : 0 ≤ b - t := hbt\n  grind\nhave hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n  grind\nhave hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n  have h := hprod\n  rw [← hdiff] at h\n  exact h\nhave hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n  have h := hnonneg\n  grind\nexact hgoal"
+        },
+        "source": "import Lean\nnamespace MathAILab\ndef MidpointErrorGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] [LE K] [LT K]\n    [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]\n    (a b t : K), a ≤ t → t ≤ b → (t-(a+b)/2)^2 ≤ ((b-a)/2)^2\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.MidpointErrorGoal := by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  have hta : 0 ≤ t - a := by\n    have h : a ≤ t := hat\n    grind\n  have hbt : 0 ≤ b - t := by\n    have h : t ≤ b := htb\n    grind\n  have hprod : 0 ≤ (b - t) * (t - a) := by\n    have h1 : 0 ≤ t - a := hta\n    have h2 : 0 ≤ b - t := hbt\n    grind\n  have hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n    grind\n  have hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    have h := hprod\n    rw [← hdiff] at h\n    exact h\n  have hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have h := hnonneg\n    grind\n  exact hgoal\n\n#print axioms MathAILab.candidate\n",
+        "source_sha256": "8c81e45728a483aaafadda0e0bc19dc3494dee78deb823af62eafe057e97157b",
+        "toolchain": {
+          "engine": "lean4",
+          "required_version": "4.35.0",
+          "available": true,
+          "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+          "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+          "reason": null
+        },
+        "compiler": {
+          "return_code": 1,
+          "timed_out": false,
+          "output_truncated": false,
+          "output": "{\"caption\":\"\",\"data\":\"`grind` failed\\ncase grind\\nK : Type\\nfieldInstance : Lean.Grind.Field K\\nleInstance : LE K\\nltInstance : LT K\\nlinearOrder : Std.IsLinearOrder K\\nlawfulLT : Std.LawfulOrderLT K\\norderedRing : Lean.Grind.OrderedRing K\\na b t : K\\nhat : a ≤ t\\nhtb : t ≤ b\\nhta : 0 ≤ t - a\\nhbt : 0 ≤ b - t\\nh1 : 0 ≤ t - a\\nh2 : 0 ≤ b - t\\nh : ¬0 ≤ (b - t) * (t - a)\\n⊢ False\\n[grind] Goal diagnostics\\n  [facts] Asserted facts\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] Lean.Grind.OrderedRing K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] 0 ≤ t - a\\n    [prop] 0 ≤ b - t\\n    [prop] 0 ≤ t - a\\n    [prop] 0 ≤ b - t\\n    [prop] ¬0 ≤ (b - t) * (t - a)\\n  [eqc] True propositions\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.IsPreorder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] 0 ≤ b - t\\n    [prop] 0 ≤ t - a\\n    [prop] Lean.Grind.OrderedRing K\\n  [eqc] False propositions\\n    [prop] 0 ≤ (b - t) * (t - a)\\n  [ematch] E-matching patterns\\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n  [linarith] Linarith assignment for `K`\\n    [assign] a := 0\\n    [assign] b := 2\\n    [assign] t := 1\\n    [assign] 「t ^ 2」 := 0\\n[grind] Issues\\n  [issue] failed to canonicalize instance\\n        Lean.Grind.Ring.intCast\\n      failed to synthesize\\n        IntCast K\",\"endPos\":{\"column\":9,\"line\":23},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":4,\"line\":23},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":35},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":35},\"severity\":\"information\"}\n",
+          "elapsed_seconds": 1.1419
+        },
+        "repair_feedback": {
+          "category": "proof_obligation",
+          "proof_line": 11,
+          "failing_step": "grind",
+          "enclosing_obligation": "0 ≤ (b - t) * (t - a)",
+          "goal": "0 ≤ (b - t) * (t - a)",
+          "local_context": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhta : 0 ≤ t - a\nhbt : 0 ≤ b - t\nh1 : 0 ≤ t - a\nh2 : 0 ≤ b - t\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False",
+          "message": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhta : 0 ≤ t - a\nhbt : 0 ≤ b - t\nh1 : 0 ≤ t - a\nh2 : 0 ≤ b - t\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False\n[grind] Goal diagnostics\n  [facts] Asserted facts\n    [prop] Std.IsLinearOrder K\n    [prop] Std.LawfulOrderLT K\n    [prop] Lean.Grind.OrderedRing K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] 0 ≤ t - a\n    [prop] 0 ≤ b - t\n    [prop] 0 ≤ t - a\n    [prop] 0 ≤ b - t\n    [prop] ¬0 ≤ (b - t) * (t - a)\n  [eqc] True propositions\n    [prop] Std.IsLinearOrder K\n    [prop] Std.IsPreorder K\n    [prop] Std.LawfulOrderLT K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] 0 ≤ b - t\n    [prop] 0 ≤ t - a\n    [prop] Lean.Grind.OrderedRing K\n  [eqc] False propositions\n    [prop] 0 ≤ (b - t) * (t - a)\n  [ematch] E-matching patterns\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n  [linarith] Linarith assignment for `K`\n    [assign] a := 0\n    [assign] b := 2\n    [assign] t := 1\n    [assign] 「t ^ 2」 := 0\n[grind] Issues\n  [issue] failed to canonicalize instance\n        Lean.Grind.Ring.intCast\n      failed to synthesize\n        IntCast K",
+          "suggested_lemmas": [
+            {
+              "name": "Lean.Grind.OrderedRing.mul_nonneg",
+              "signature": "{a b : K} -> (0 <= a) -> (0 <= b) -> 0 <= a*b",
+              "requirements": "Ring K, LE K, LT K, IsPartialOrder K, LawfulOrderLT K, OrderedRing K; implied by the midpoint goal instances.",
+              "application": "Supply two existing proofs of nonnegativity, in factor order. Implicit a and b are inferred from those proofs.",
+              "source": "Lean 4.35.0 core: Init/Grind/Ordered/Ring.lean, theorem mul_nonneg"
+            }
+          ],
+          "next_action": "Apply the listed lemma to already established hypotheses; Lean must check the application.",
+          "evidence": "Compiler diagnostic"
+        }
+      }
+    },
+    {
+      "iteration": 6,
+      "original_status": "failed",
+      "current_check": {
+        "engine": "lean4",
+        "status": "failed",
+        "target": "formal_proof",
+        "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+        "independently_verified": false,
+        "certificate_valid": false,
+        "checks": [],
+        "gaps": [
+          "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+        ],
+        "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+        "benchmark_sha256": "08ad4bd3538210f9dbdbd29723e477c798dd817e4b7460cef1984e7900ec30ff",
+        "target_id": "q-midpoint-squared-error",
+        "formal_target": "MathAILab.MidpointErrorGoal",
+        "narrative_alignment": {
+          "claim_text_matches": true,
+          "assumptions_text_match": true,
+          "semantic_equivalence": "not_assessed",
+          "blocks_formal_check": false
+        },
+        "target_binding": "repository_owned",
+        "proof_input": {
+          "input_format": "text",
+          "changes": [
+            "intro_suffix_dedented"
+          ],
+          "rendered_proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\nhave hta : 0 ≤ t - a := by\n  have h : a ≤ t := hat\n  grind\nhave hbt : 0 ≤ b - t := by\n  have h : t ≤ b := htb\n  grind\nhave hprod : 0 ≤ (b - t) * (t - a) := by\n  have h1 : 0 ≤ t - a := hta\n  have h2 : 0 ≤ b - t := hbt\n  grind\nhave hdiff : ((b - a) / 2) ^ 2 - (t - (a + b) / 2) ^ 2 = (b - t) * (t - a) := by\n  grind\nhave hnonneg : 0 ≤ ((b - a) / 2) ^ 2 - (t - (a + b) / 2) ^ 2 := by\n  have h := hprod\n  rw [← hdiff] at h\n  exact h\nhave hgoal : (t - (a + b) / 2) ^ 2 ≤ ((b - a) / 2) ^ 2 := by\n  change 0 ≤ ((b - a) / 2) ^ 2 - (t - (a + b) / 2) ^ 2\n  exact hnonneg\nexact hgoal"
+        },
+        "source": "import Lean\nnamespace MathAILab\ndef MidpointErrorGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] [LE K] [LT K]\n    [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]\n    (a b t : K), a ≤ t → t ≤ b → (t-(a+b)/2)^2 ≤ ((b-a)/2)^2\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.MidpointErrorGoal := by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  have hta : 0 ≤ t - a := by\n    have h : a ≤ t := hat\n    grind\n  have hbt : 0 ≤ b - t := by\n    have h : t ≤ b := htb\n    grind\n  have hprod : 0 ≤ (b - t) * (t - a) := by\n    have h1 : 0 ≤ t - a := hta\n    have h2 : 0 ≤ b - t := hbt\n    grind\n  have hdiff : ((b - a) / 2) ^ 2 - (t - (a + b) / 2) ^ 2 = (b - t) * (t - a) := by\n    grind\n  have hnonneg : 0 ≤ ((b - a) / 2) ^ 2 - (t - (a + b) / 2) ^ 2 := by\n    have h := hprod\n    rw [← hdiff] at h\n    exact h\n  have hgoal : (t - (a + b) / 2) ^ 2 ≤ ((b - a) / 2) ^ 2 := by\n    change 0 ≤ ((b - a) / 2) ^ 2 - (t - (a + b) / 2) ^ 2\n    exact hnonneg\n  exact hgoal\n\n#print axioms MathAILab.candidate\n",
+        "source_sha256": "cd0eb1d5fab4d5858902e60b75e7a8d28a42658379b9df6ec643b4e7427eba82",
+        "toolchain": {
+          "engine": "lean4",
+          "required_version": "4.35.0",
+          "available": true,
+          "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+          "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+          "reason": null
+        },
+        "compiler": {
+          "return_code": 1,
+          "timed_out": false,
+          "output_truncated": false,
+          "output": "{\"caption\":\"\",\"data\":\"`grind` failed\\ncase grind\\nK : Type\\nfieldInstance : Lean.Grind.Field K\\nleInstance : LE K\\nltInstance : LT K\\nlinearOrder : Std.IsLinearOrder K\\nlawfulLT : Std.LawfulOrderLT K\\norderedRing : Lean.Grind.OrderedRing K\\na b t : K\\nhat : a ≤ t\\nhtb : t ≤ b\\nhta : 0 ≤ t - a\\nhbt : 0 ≤ b - t\\nh1 : 0 ≤ t - a\\nh2 : 0 ≤ b - t\\nh : ¬0 ≤ (b - t) * (t - a)\\n⊢ False\\n[grind] Goal diagnostics\\n  [facts] Asserted facts\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] Lean.Grind.OrderedRing K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] 0 ≤ t - a\\n    [prop] 0 ≤ b - t\\n    [prop] 0 ≤ t - a\\n    [prop] 0 ≤ b - t\\n    [prop] ¬0 ≤ (b - t) * (t - a)\\n  [eqc] True propositions\\n    [prop] Std.IsLinearOrder K\\n    [prop] Std.IsPreorder K\\n    [prop] Std.LawfulOrderLT K\\n    [prop] a ≤ t\\n    [prop] t ≤ b\\n    [prop] 0 ≤ b - t\\n    [prop] 0 ≤ t - a\\n    [prop] Lean.Grind.OrderedRing K\\n  [eqc] False propositions\\n    [prop] 0 ≤ (b - t) * (t - a)\\n  [ematch] E-matching patterns\\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\\n  [linarith] Linarith assignment for `K`\\n    [assign] a := 0\\n    [assign] b := 2\\n    [assign] t := 1\\n    [assign] 「t ^ 2」 := 0\\n[grind] Issues\\n  [issue] failed to canonicalize instance\\n        Lean.Grind.Ring.intCast\\n      failed to synthesize\\n        IntCast K\",\"endPos\":{\"column\":9,\"line\":23},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":4,\"line\":23},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"'change' tactic failed, pattern\\n  0 ≤ ((b - a) / 2) ^ 2 - (t - (a + b) / 2) ^ 2\\nis not definitionally equal to target\\n  (t - (a + b) / 2) ^ 2 ≤ ((b - a) / 2) ^ 2\",\"endPos\":{\"column\":56,\"line\":31},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":4,\"line\":31},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":35},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":35},\"severity\":\"information\"}\n",
+          "elapsed_seconds": 1.1328
+        },
+        "repair_feedback": {
+          "category": "proof_obligation",
+          "proof_line": 11,
+          "failing_step": "grind",
+          "enclosing_obligation": "0 ≤ (b - t) * (t - a)",
+          "goal": "0 ≤ (b - t) * (t - a)",
+          "local_context": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhta : 0 ≤ t - a\nhbt : 0 ≤ b - t\nh1 : 0 ≤ t - a\nh2 : 0 ≤ b - t\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False",
+          "message": "`grind` failed\ncase grind\nK : Type\nfieldInstance : Lean.Grind.Field K\nleInstance : LE K\nltInstance : LT K\nlinearOrder : Std.IsLinearOrder K\nlawfulLT : Std.LawfulOrderLT K\norderedRing : Lean.Grind.OrderedRing K\na b t : K\nhat : a ≤ t\nhtb : t ≤ b\nhta : 0 ≤ t - a\nhbt : 0 ≤ b - t\nh1 : 0 ≤ t - a\nh2 : 0 ≤ b - t\nh : ¬0 ≤ (b - t) * (t - a)\n⊢ False\n[grind] Goal diagnostics\n  [facts] Asserted facts\n    [prop] Std.IsLinearOrder K\n    [prop] Std.LawfulOrderLT K\n    [prop] Lean.Grind.OrderedRing K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] 0 ≤ t - a\n    [prop] 0 ≤ b - t\n    [prop] 0 ≤ t - a\n    [prop] 0 ≤ b - t\n    [prop] ¬0 ≤ (b - t) * (t - a)\n  [eqc] True propositions\n    [prop] Std.IsLinearOrder K\n    [prop] Std.IsPreorder K\n    [prop] Std.LawfulOrderLT K\n    [prop] a ≤ t\n    [prop] t ≤ b\n    [prop] 0 ≤ b - t\n    [prop] 0 ≤ t - a\n    [prop] Lean.Grind.OrderedRing K\n  [eqc] False propositions\n    [prop] 0 ≤ (b - t) * (t - a)\n  [ematch] E-matching patterns\n    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]\n  [linarith] Linarith assignment for `K`\n    [assign] a := 0\n    [assign] b := 2\n    [assign] t := 1\n    [assign] 「t ^ 2」 := 0\n[grind] Issues\n  [issue] failed to canonicalize instance\n        Lean.Grind.Ring.intCast\n      failed to synthesize\n        IntCast K",
+          "suggested_lemmas": [
+            {
+              "name": "Lean.Grind.OrderedRing.mul_nonneg",
+              "signature": "{a b : K} -> (0 <= a) -> (0 <= b) -> 0 <= a*b",
+              "requirements": "Ring K, LE K, LT K, IsPartialOrder K, LawfulOrderLT K, OrderedRing K; implied by the midpoint goal instances.",
+              "application": "Supply two existing proofs of nonnegativity, in factor order. Implicit a and b are inferred from those proofs.",
+              "source": "Lean 4.35.0 core: Init/Grind/Ordered/Ring.lean, theorem mul_nonneg"
+            }
+          ],
+          "next_action": "Apply the listed lemma to already established hypotheses; Lean must check the application.",
+          "evidence": "Compiler diagnostic"
+        }
+      }
+    }
+  ],
+  "developer_repaired_attempt": {
+    "source_iteration": 5,
+    "change": "Replace the failing product grind with the checked core mul_nonneg application; formatting is normalized by the interface.",
+    "proposal": {
+      "claim": "For a <= t <= b in an ordered field, prove (t-(a+b)/2)^2 <= ((b-a)/2)^2. This is the pointwise bound; summation and graph reconstruction remain separate obligations.",
+      "assumptions": [
+        "Exactly the ordered-field and interval hypotheses in MidpointErrorGoal."
+      ],
+      "certificate": {
+        "kind": "lean4",
+        "target_id": "q-midpoint-squared-error",
+        "proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  have hta : 0 ≤ t - a := by\n    have h : a ≤ t := hat\n    grind\n  have hbt : 0 ≤ b - t := by\n    have h : t ≤ b := htb\n    grind\n  have hprod : 0 ≤ (b - t) * (t - a) := by\n    exact Lean.Grind.OrderedRing.mul_nonneg hbt hta\n  have hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n    grind\n  have hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    have h := hprod\n    rw [← hdiff] at h\n    exact h\n  have hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have h := hnonneg\n    grind\n  exact hgoal"
+      }
+    },
+    "verification": {
+      "engine": "lean4",
+      "status": "verified",
+      "target": "formal_proof",
+      "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+      "independently_verified": true,
+      "certificate_valid": true,
+      "checks": [
+        {
+          "kind": "lean_kernel",
+          "passed": true
+        },
+        {
+          "kind": "axiom_audit",
+          "passed": true,
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        }
+      ],
+      "gaps": [],
+      "summary": "Lean verified the fixed formal target with only standard foundational axioms. Claims beyond that target and the prose/model interpretation require separate review.",
+      "benchmark_sha256": "08ad4bd3538210f9dbdbd29723e477c798dd817e4b7460cef1984e7900ec30ff",
+      "target_id": "q-midpoint-squared-error",
+      "formal_target": "MathAILab.MidpointErrorGoal",
+      "narrative_alignment": {
+        "claim_text_matches": true,
+        "assumptions_text_match": true,
+        "semantic_equivalence": "not_assessed",
+        "blocks_formal_check": false
+      },
+      "target_binding": "repository_owned",
+      "proof_input": {
+        "input_format": "text",
+        "changes": [
+          "intro_suffix_dedented"
+        ],
+        "rendered_proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\nhave hta : 0 ≤ t - a := by\n  have h : a ≤ t := hat\n  grind\nhave hbt : 0 ≤ b - t := by\n  have h : t ≤ b := htb\n  grind\nhave hprod : 0 ≤ (b - t) * (t - a) := by\n  exact Lean.Grind.OrderedRing.mul_nonneg hbt hta\nhave hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n  grind\nhave hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n  have h := hprod\n  rw [← hdiff] at h\n  exact h\nhave hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n  have h := hnonneg\n  grind\nexact hgoal"
+      },
+      "source": "import Lean\nnamespace MathAILab\ndef MidpointErrorGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] [LE K] [LT K]\n    [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]\n    (a b t : K), a ≤ t → t ≤ b → (t-(a+b)/2)^2 ≤ ((b-a)/2)^2\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.MidpointErrorGoal := by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  have hta : 0 ≤ t - a := by\n    have h : a ≤ t := hat\n    grind\n  have hbt : 0 ≤ b - t := by\n    have h : t ≤ b := htb\n    grind\n  have hprod : 0 ≤ (b - t) * (t - a) := by\n    exact Lean.Grind.OrderedRing.mul_nonneg hbt hta\n  have hdiff : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (b - t) * (t - a) := by\n    grind\n  have hnonneg : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    have h := hprod\n    rw [← hdiff] at h\n    exact h\n  have hgoal : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have h := hnonneg\n    grind\n  exact hgoal\n\n#print axioms MathAILab.candidate\n",
+      "source_sha256": "8401a4dbbf9a196209929704cf5beb9832f02dfc6a15b774ab2e16ede85c7896",
+      "toolchain": {
+        "engine": "lean4",
+        "required_version": "4.35.0",
+        "available": true,
+        "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+        "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+        "reason": null
+      },
+      "compiler": {
+        "return_code": 0,
+        "timed_out": false,
+        "output_truncated": false,
+        "output": "{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":33},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":33},\"severity\":\"information\"}\n",
+        "elapsed_seconds": 1.1227
+      },
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "live_component_check": {
+    "proof": "by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  -- From a ≤ t, get 0 ≤ t - a\n  have h1 : 0 ≤ t - a := by\n    have : a ≤ t := hat\n    grind\n  -- From t ≤ b, get 0 ≤ b - t\n  have h2 : 0 ≤ b - t := by\n    have : t ≤ b := htb\n    grind\n  -- Product of nonnegative terms is nonnegative\n  have hnonneg : 0 ≤ (t - a) * (b - t) := by\n    apply Lean.Grind.OrderedRing.mul_nonneg\n    · exact h1\n    · exact h2\n  -- Algebraic identity relating the product to the difference of squares\n  have hidentity : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (t - a) * (b - t) := by\n    grind\n  -- Rewrite the nonnegativity of the product as nonnegativity of the difference of squares\n  have hdiff : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    simpa [hidentity] using hnonneg\n  -- From 0 ≤ c^2 - x^2, deduce x^2 ≤ c^2 in an ordered ring\n  have : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := hdiff\n    grind\n  exact this",
+    "steps": null,
+    "benchmark_id": "q-midpoint-squared-error",
+    "engine": "lean4",
+    "status": "verified",
+    "target": "formal_proof",
+    "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+    "independently_verified": true,
+    "certificate_valid": true,
+    "checks": [
+      {
+        "kind": "lean_kernel",
+        "passed": true
+      },
+      {
+        "kind": "axiom_audit",
+        "passed": true,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "gaps": [],
+    "summary": "Lean verified the fixed formal target with only standard foundational axioms. Claims beyond that target and the prose/model interpretation require separate review.",
+    "benchmark_sha256": "08ad4bd3538210f9dbdbd29723e477c798dd817e4b7460cef1984e7900ec30ff",
+    "target_id": "q-midpoint-squared-error",
+    "formal_target": "MathAILab.MidpointErrorGoal",
+    "narrative_alignment": {
+      "claim_text_matches": true,
+      "assumptions_text_match": true,
+      "semantic_equivalence": "not_assessed",
+      "blocks_formal_check": false
+    },
+    "target_binding": "repository_owned",
+    "proof_input": {
+      "input_format": "text",
+      "changes": [
+        "comments_removed",
+        "outer_by_removed"
+      ],
+      "rendered_proof": "intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n\nhave h1 : 0 ≤ t - a := by\n  have : a ≤ t := hat\n  grind\n\nhave h2 : 0 ≤ b - t := by\n  have : t ≤ b := htb\n  grind\n\nhave hnonneg : 0 ≤ (t - a) * (b - t) := by\n  apply Lean.Grind.OrderedRing.mul_nonneg\n  · exact h1\n  · exact h2\n\nhave hidentity : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (t - a) * (b - t) := by\n  grind\n\nhave hdiff : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n  simpa [hidentity] using hnonneg\n\nhave : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n  have : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := hdiff\n  grind\nexact this"
+    },
+    "source": "import Lean\nnamespace MathAILab\ndef MidpointErrorGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] [LE K] [LT K]\n    [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]\n    (a b t : K), a ≤ t → t ≤ b → (t-(a+b)/2)^2 ≤ ((b-a)/2)^2\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.MidpointErrorGoal := by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  \n  have h1 : 0 ≤ t - a := by\n    have : a ≤ t := hat\n    grind\n  \n  have h2 : 0 ≤ b - t := by\n    have : t ≤ b := htb\n    grind\n  \n  have hnonneg : 0 ≤ (t - a) * (b - t) := by\n    apply Lean.Grind.OrderedRing.mul_nonneg\n    · exact h1\n    · exact h2\n  \n  have hidentity : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (t - a) * (b - t) := by\n    grind\n  \n  have hdiff : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    simpa [hidentity] using hnonneg\n  \n  have : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := hdiff\n    grind\n  exact this\n\n#print axioms MathAILab.candidate\n",
+    "source_sha256": "386ecff2b5417024ce8cc3742e76a0b113281bdfb806088b52989cd4dc8800bf",
+    "toolchain": {
+      "engine": "lean4",
+      "required_version": "4.35.0",
+      "available": true,
+      "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+      "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+      "reason": null
+    },
+    "compiler": {
+      "return_code": 0,
+      "timed_out": false,
+      "output_truncated": false,
+      "output": "{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":39},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":39},\"severity\":\"information\"}\n",
+      "elapsed_seconds": 1.1901
+    },
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "main_graph_theorem_verified": false,
+  "tests": {
+    "focused_and_compatibility_distinct_tests": 103,
+    "result": "passed"
+  },
+  "browser_check": {
+    "role_display_order": [
+      "CA",
+      "Verification",
+      "SA",
+      "VA"
+    ],
+    "component_label": "q-midpoint-squared-error - verified"
+  }
+}

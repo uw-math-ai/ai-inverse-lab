@@ -1,0 +1,85 @@
+{
+  "successful_repairs": [
+    {
+      "from": 8,
+      "to": 9,
+      "target": "q-algorithm-error-sum",
+      "prior_error": "Type mismatch: After simplification, term\n  hmid\n has type\n  (q x - (0 + capacity w x) / 2) ^ 2 ≤ ((capacity w x - 0) / 2) ^ 2\nbut is expected to have type\n  (q x - capacity w x / 2) ^ 2 ≤ (capacity w x / 2) ^ 2",
+      "SA_feedback_received": true,
+      "proof_changed": true,
+      "evidence": "attempts\\20261207T014941-multi-602a59f5c7\\repair-memory.json"
+    },
+    {
+      "from": 10,
+      "to": 11,
+      "target": "q-algorithm-moments",
+      "prior_error": "Application type mismatch: The argument\n  instK\nhas type\n  Lean.Grind.Field K\nbut is expected to have type\n  Matrix N K\nin the application\n  boundary_renewal N K instK",
+      "SA_feedback_received": true,
+      "proof_changed": true,
+      "evidence": "attempts\\20261207T040805-multi-f574723df3\\repair-memory.json"
+    },
+    {
+      "from": 17,
+      "to": 18,
+      "target": "q-algorithm-full",
+      "prior_error": "expected end of input",
+      "SA_feedback_received": false,
+      "proof_changed": true,
+      "evidence": "attempts\\20261207T041728-multi-95963f57fb\\repair-memory.json"
+    },
+    {
+      "from": 19,
+      "to": 20,
+      "target": "q-algorithm-main",
+      "prior_error": "Application type mismatch: The argument\n  w\nhas type\n  Lean.Grind.OrderedRing K\nof sort `Prop` but is expected to have type\n  Matrix ?m.56 ?m.57\nof sort `Type` in the application\n  recoveredState w",
+      "SA_feedback_received": true,
+      "proof_changed": true,
+      "evidence": "attempts\\20261207T042031-multi-d0a95cb872\\repair-memory.json"
+    }
+  ],
+  "verified_accumulation": [
+    {
+      "iteration": 9,
+      "target": "q-algorithm-error-sum",
+      "workflow_status": "interrupted"
+    },
+    {
+      "iteration": 11,
+      "target": "q-algorithm-moments",
+      "workflow_status": "completed"
+    },
+    {
+      "iteration": 12,
+      "target": "q-algorithm-reconstruction",
+      "workflow_status": "completed"
+    },
+    {
+      "iteration": 13,
+      "target": "q-algorithm-error",
+      "workflow_status": "failed"
+    },
+    {
+      "iteration": 18,
+      "target": "q-algorithm-full",
+      "workflow_status": "completed"
+    },
+    {
+      "iteration": 20,
+      "target": "q-algorithm-main",
+      "workflow_status": "completed"
+    }
+  ],
+  "final_assembly": {
+    "iteration": 20,
+    "formal_target": "MathAILab.HiddenQRecoveryGoal",
+    "status": "verified",
+    "CA_adopted_Lean_checked_SA_repair": true,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "standalone_recheck": "final-standalone-check.json",
+    "proof": "checked-proofs/q-algorithm-main.lean"
+  }
+}

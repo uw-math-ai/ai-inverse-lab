@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "target_id": "q-algorithm-moments",
+  "benchmark_sha256": "653983e4e0b1629cfe7cee51c34caf6a6d66f1640406bb43d2a9f4be0713a2dc",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "e498d63412133db6203b8fc916a4265353b2f5122cf11f39aecfad2bad8b2d04",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Unsupported Lean identifiers: And.right, Nodup, forces.take, forcesTake.length, hRest, length. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-algorithm-moments",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

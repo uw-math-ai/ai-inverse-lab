@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "target_id": "q-finite-sum-monotone",
+  "benchmark_sha256": "93594a2fca3eaf1911c0bcdf75750eee23ffea8e24fd8e18e92c30f4d57bdbba",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "a2cdae55b4c548ae12eda13e4d78ddcd6151d0b3585ae56f18c2023b50697b29",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "q-finite-sum-monotone.tactic-no-goal",
+          "change": "Removed the extra `rfl` and `grind` calls that were executed after their subgoals had already been solved, which caused `No goals to be solved` errors. Replaced the helper equalities for sums over `x :: xs` with short subproofs using `unfold sum` and `simp [List.foldr_cons]`, and let the final inequality after rewriting be discharged directly by a single `grind` in the cons case. The base case now ends with `simp [List.foldr_nil]` after unfolding `sum`, avoiding any trailing tactics after the goal is closed."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "q-finite-sum-monotone.mem-cons-self-type-error",
+      "description": "In the cons case of the induction, the proof of membership `hxmem : x ∈ (x :: xs)` is constructed as `exact List.mem_cons_self x xs`, which Lean rejects with a type error: `List.mem_cons_self` in this environment has only implicit arguments and type `a ∈ a :: l`, so applying it to `x` and `xs` makes Lean treat it as a function, yielding the diagnostic `Function expected at List.mem_cons_self`. This prevents the inequality for the head element from being derived and blocks the rest of the proof.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-finite-sum-monotone",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

@@ -1,0 +1,12 @@
+{
+  "iteration": 2,
+  "target_id": "q-algorithm-moments",
+  "strategy": "initial",
+  "previous_attempts": [],
+  "verified_certificates": [],
+  "campaign_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-recover-algorithm-20-20261207T005107",
+  "max_model_calls": 3,
+  "deadline": "2026-12-07T03:51:07.363531+00:00",
+  "remaining_seconds": 10744.574957,
+  "remaining_model_calls": 57
+}

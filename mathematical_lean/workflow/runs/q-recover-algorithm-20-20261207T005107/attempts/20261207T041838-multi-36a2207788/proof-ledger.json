@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "target_id": "q-algorithm-main",
+  "benchmark_sha256": "b315e1e5bbdb8fd6d4c22cb9072c6c8bd7b894f4f7d062f0a5ed549cc27ef77b",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "421095a277c30b60d547abfc4f74c7019874114e79c20c7b48936f82d9657f3f",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "intro-misalignment",
+      "description": "The initial `intro` list does not match the quantified binders of `HiddenQRecoveryGoal`. The goal has six typeclass arguments after `K` (`[Lean.Grind.Field K] [LE K] [LT K] [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]`), but the proof only introduces five instance variables before `w`. As a result, `w` is bound to the `Lean.Grind.OrderedRing K` instance rather than to `Matrix N K`, and all subsequent uses of `w` as a matrix and `recoveredState w ...` as well as `estimate w ...` fail with application type mismatches.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-algorithm-main",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

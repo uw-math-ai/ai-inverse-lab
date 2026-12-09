@@ -1,0 +1,82 @@
+{
+  "iteration": 1,
+  "proposal": {
+    "claim": "Two linear measurements with determinant a*d-b*c ≠ 0 identify both unknowns: if a*x+b*y=a*u+b*v and c*x+d*y=c*u+d*v, then x=u and y=v.",
+    "assumptions": [
+      "K is an arbitrary field satisfying Lean.Grind.Field.",
+      "Use exactly the quantified hypotheses in the fixed Lean target; do not add hypotheses."
+    ],
+    "proof": "Let K be a field and consider the equations given:\n1. \\( a \\cdot x + b \\cdot y = a \\cdot u + b \\cdot v \\) (Equation 1)\n2. \\( c \\cdot x + d \\cdot y = c \\cdot u + d \\cdot v \\) (Equation 2)\n\nWe also know that the determinant \\( a \\cdot d - b \\cdot c \\neq 0 \\). This implies that the linear transformation associated with these equations is injective.\n\nLet's rearrange Equation 1:\n\\[ a \\cdot (x - u) + b \\cdot (y - v) = 0 \\]\\\nSince \\( a \\cdot d - b \\cdot c \\neq 0 \\), we can consider the transformation as represented by the matrix:\n\\[\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} \\] \nThis matrix is invertible as its determinant is non-zero.\n\nIf we denote \\( z_1 = x - u \\) and \\( z_2 = y - v \\), we have:\n\\[ a z_1 + b z_2 = 0 \\]\nThis implies that the vector \\( \\begin{pmatrix} z_1 \\\\ z_2 \\end{pmatrix} \\) lies in the kernel of the transformation, which can only be the zero vector due to the injectivity of the transformation represented by the matrix. Therefore, it must be that \\( z_1 = 0 \\) and \\( z_2 = 0 \\).\n\nThus we find that \\( x - u = 0 \\) and \\( y - v = 0 \\), hence \\( x = u \\) and \\( y = v \\). \n\nWe conclude that if both conditions hold, we have proved \\( x = u \\) and \\( y = v \\). Therefore, the statement is verified.",
+    "milestone_attempts": [
+      {
+        "benchmark_id": "bench-affine-injective",
+        "proof": "exact (affine_injective a b u v x y h1 h2)"
+      }
+    ],
+    "repairs": [],
+    "remaining_gaps": [],
+    "certificate": {
+      "kind": "lean4",
+      "target_id": "bench-two-measurements",
+      "proof": "intro K inst a b c d x y u v ha h1 h2\ngrind"
+    },
+    "simulator_requests": []
+  },
+  "verification": {
+    "engine": "lean4",
+    "status": "verified",
+    "target": "formal_proof",
+    "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+    "independently_verified": true,
+    "certificate_valid": true,
+    "checks": [
+      {
+        "kind": "lean_kernel",
+        "passed": true
+      },
+      {
+        "kind": "axiom_audit",
+        "passed": true,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "gaps": [],
+    "summary": "Lean verified the fixed formal target with only standard foundational axioms. This does not solve hidden-vertex recovery or certify the prose/model interpretation.",
+    "benchmark_sha256": "72870f6e5b9b05f11aa1f2acb9143e8aa341d4715df2653b4b6c60a5e6fd4ca5",
+    "target_id": "bench-two-measurements",
+    "formal_target": "MathAILab.MeasurementsGoal",
+    "narrative_alignment": {
+      "claim_text_matches": false,
+      "assumptions_text_match": true,
+      "semantic_equivalence": "not_assessed",
+      "blocks_formal_check": false
+    },
+    "target_binding": "repository_owned",
+    "source": "import Lean\nnamespace MathAILab\ndef AffineGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] (a b x y : K), a ≠ 0 → a*x+b=a*y+b → x=y\ndef MeasurementsGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K] (a b c d x y u v : K), a*d-b*c ≠ 0 → a*x+b*y=a*u+b*v → c*x+d*y=c*u+d*v → x=u ∧ y=v\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.MeasurementsGoal := by\n  intro K inst a b c d x y u v ha h1 h2\n  grind\n\n#print axioms MathAILab.candidate\n",
+    "source_sha256": "c2907d04dd4571fc264282618d10cce84bf7067a39058b50ea6ffbad6a0983a1",
+    "toolchain": {
+      "engine": "lean4",
+      "required_version": "4.35.0",
+      "available": true,
+      "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+      "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+      "reason": null
+    },
+    "compiler": {
+      "return_code": 0,
+      "timed_out": false,
+      "output_truncated": false,
+      "output": "{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":16},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":16},\"severity\":\"information\"}\n",
+      "elapsed_seconds": 1.0954
+    },
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

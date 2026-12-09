@@ -339,6 +339,27 @@ class DashboardStore:
         return {"run": compact, "manifest": manifest, "summary": summary, "records": records,
                 "reviews": reviews, "available_files": available, "directory": directory}
 
+    def _attempt_run_id(self, directory: Path, run_dir: object) -> str | None:
+        """Link a campaign attempt to its native run, also when copied from another machine.
+
+        Campaigns record each attempt's absolute ``run_dir``. After a git clone or a copy to
+        another folder or OS that path no longer exists, so fall back to the attempt's folder
+        name inside this campaign's own ``attempts`` directory. Both forms stay confined.
+        """
+        if not isinstance(run_dir, str) or not run_dir.strip():
+            return None
+        attempts = directory / "attempts"
+        name = re.split(r"[\\/]", run_dir.rstrip("\\/"))[-1]
+        for candidate in (Path(run_dir), attempts / name):
+            try:
+                path = self.confined(candidate)
+                path.relative_to(attempts)
+                if _valid_id(path.name) and any((path / file).is_file() for file in ("manifest.json", "summary.json", "events.jsonl")):
+                    return path.name
+            except (ValueError, APIError, OSError):
+                continue
+        return None
+
     def _campaign_data(self, directory: Path, campaign: dict) -> dict:
         """Display durable orchestration separately from individual proof scores."""
         config = _object(campaign.get("config"))
@@ -358,15 +379,7 @@ class DashboardStore:
             if not isinstance(raw, dict):
                 continue
             item = {key: deepcopy(value) for key, value in raw.items() if key != "run_dir"}
-            item["native_run_id"] = None
-            if isinstance(raw.get("run_dir"), str):
-                try:
-                    path = self.confined(Path(raw["run_dir"]))
-                    path.relative_to(directory / "attempts")
-                    if _valid_id(path.name) and any((path / name).is_file() for name in ("manifest.json", "summary.json", "events.jsonl")):
-                        item["native_run_id"] = path.name
-                except (ValueError, APIError, OSError):
-                    pass
+            item["native_run_id"] = self._attempt_run_id(directory, raw.get("run_dir"))
             records.append(item)
         counts = {"verified": len(verified), "baseline_verified": len(verified & initial),
                   "new_verified": len(verified - initial), "total": len(targets),

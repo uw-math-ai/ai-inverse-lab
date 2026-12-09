@@ -1,0 +1,850 @@
+{
+  "created_at": "2026-11-30T06:54:31.671136+00:00",
+  "retrospective": true,
+  "response_counts": {
+    "CA": 30,
+    "SA": 30
+  },
+  "iterations": [
+    {
+      "iteration": 1,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "d36673b1754e1b1b7f62b169033996ccd31a65d1de9493c8e96a803b6b2eaeef",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 2,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "2a1179608fdeab7a267bea41c6f7a423e973e91c84b9419435a0a791629b96f1",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 3,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "76c2a0b9eb3217eb20cbf23916620f5e487a762dbb9440296f8d83b4d5025d01",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 4,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "56ad6980e1669c8b0c2a4e6ff8d520e390942f977627a17dba7875ee33d6e888",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 5,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "cf6d01abfb77c9eef219302e473c5f3c13169a70eb8580156dc50704cac116c5",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 6,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "ff1b285fa7bdf8e2eb7ba0d57bc56d5f31147574935e0fafca9faccf2788175e",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 7,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "7517920c4001104edf2faa361aa6c2a7508976ae7e494be8a6c722df97b0681a",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 8,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "326985ebee868d0447bfa842cc86ac49d5563dab95d824d97ecf96125fd55438",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 9,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "720c38f6437a82fe64e40119efbb0b2d1458c8e4a024c792ccd90be6e783662a",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 10,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "693c6846dccbc6e4d32682afc760c09a8c60fa71b387399d302ef3d6b2ce6316",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 11,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "9a48a2cbb64d30484791da5f2b2ba05b43e08e27a6d788201e2473b50b564ff3",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 12,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "1fc79207b6243814ae5e72ce60980d2ebd48d055921e76a5f38021de5275751f",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 13,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "df124c9ad61f2bfd6efd025d0eb13d8f040971531ec72e380788fbc57e91f21e",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 14,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "0b35d5ccf3df80c4b152864524cf8ce2173d2deaddc1d77bee4a4293a4748691",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 15,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "78bc714d17cb0d26e568cbfc0d92c531185be0dc31eb8ff246bfb38137e66c24",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 16,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "9a5caf00c80ab4133c232e9eb76bfdec3a7fc83e7a8ef598f86c421938b0c85f",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 17,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "270ef1a557814f150276b36217325798a0e47a6f93896833cb26ec72e1ed7217",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 18,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "53babedcfe134e833a7622fb97be15ee9d865971b7e1081bfd81071762df5863",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 19,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "b8b0bf46342f8eeb4618114409374bf56729e2bd02333af45dabb06423ab7525",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 20,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "7cf7c5924464f368fb4cb6497b1c439380ac7de15084f27f3e56105fe6e1415b",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 21,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "f62910ca577db6a420caded2eb4456eeb58f036c4a5a7895613708997b7cc608",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 22,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "dd8dbe1f41ad3d7cf3ffabf0da0ec514030426b42f36b7d3009f31d90f998bcc",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 23,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "95ccc75f0a91f03a53507f0124cb0dc7e8f6eba692413a6faa37d1065a7b197b",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 24,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "ddcac541840fe59732d53d89f8e0c3190c687f5c1b03be5c03e053cd83302325",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 25,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "cae93f06756daa8361bf791f411857d6cd7877394f65c4ca017e529ed8307227",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 26,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "08d0740e5b4d29d987aa6c0c1fc2ee1536165147a6ec9bbf6e46a9d404b47fd4",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 27,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "d572b282a22b863e7c8e7dbbf04b8cfe3ec9666a8cf42d96b6479e4e451070a2",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 28,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "fca789599e7d71f732181824afce1198ff420ea5842f85762f7dc8a9cda05371",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 29,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "a3609fb3bba6e970a63b06979e147e7587a3d4096a0ab6e0eb3050b40047f061",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    },
+    {
+      "iteration": 30,
+      "rubric": "agent-iteration-v3",
+      "retrospective": true,
+      "record_sha256": "f85fbf75c77ed4b52b7ca7410b085b4eb3c95680720fb8c1944207e636520847",
+      "CA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Proof argument recorded; no independent complete-proof validation or confirmed repair."
+      },
+      "SA": {
+        "score": 1,
+        "maximum": 3,
+        "provisional": true,
+        "rationale": "Critique recorded; its mathematical findings have not been independently adjudicated."
+      },
+      "FA": {
+        "status": "not_run",
+        "reason": "Graph research did not invoke a formalizer."
+      },
+      "Lean": {
+        "status": "not_run",
+        "score": null,
+        "reason": "No executable formal graph target was supplied."
+      },
+      "limits": "A score of 1 records an attempt, not correctness. Exact graph calculations do not raise proof or critique scores. No scores 2 or 3 without the required independent evidence."
+    }
+  ]
+}

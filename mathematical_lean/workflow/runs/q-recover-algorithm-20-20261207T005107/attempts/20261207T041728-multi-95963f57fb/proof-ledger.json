@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "target_id": "q-algorithm-full",
+  "benchmark_sha256": "c132f6f7c6da4f5f29e8c84a0608a7114a454b5090d216c425821aca12933897",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "2d8ea38089a422d827336212bcdb8a105165758441c853be9ca48d0b74c954f8",
+      "formal_status": "verified",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Formal proof verified",
+        "explanation": "Lean checked the exact target and the axiom audit passed. The accompanying prose still requires mathematical review."
+      },
+      "proof_status": "formally_verified",
+      "claimed_repairs": [
+        {
+          "gap_id": "lean_syntax_line_3_previous_attempt",
+          "change": "Simplified the tactic script to avoid any potentially confusing multiline `have` syntax. I now introduce all variables, including `x`, in a single `intro` line, then obtain the reconstruction lemma and coverage lemma as simple `have` bindings without comments, and finish with `exact`. All constants are referenced with their fully qualified names where required."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [],
+  "best_verified_attempt": 1,
+  "dependency_graph": {
+    "target": "q-algorithm-full",
+    "target_status": "verified",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

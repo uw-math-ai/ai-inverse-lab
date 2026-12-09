@@ -72,6 +72,26 @@ class CampaignDashboardTests(unittest.TestCase):
         self.assertNotIn("run_dir", data["records"][0])
         self.assertEqual(self.store.run_detail("native-run")["run"]["pipeline"], "classic")
 
+    def test_attempt_links_survive_clone_to_another_machine(self):
+        for name in ("native-windows", "native-posix"):
+            native = self.directory / "attempts" / name
+            native.mkdir(parents=True)
+            atomic_json(native / "manifest.json", {"run_id": name, "mode": "multi", "backend": "openrouter"})
+        self.state["attempts"] = [
+            {"iteration": 1, "target_id": "leaf", "status": "completed",
+             "run_dir": "C:\\Users\\someone\\elsewhere\\workflow\\runs\\q-campaign-fixture\\attempts\\native-windows"},
+            {"iteration": 2, "target_id": "leaf", "status": "completed",
+             "run_dir": "/home/someone/elsewhere/workflow/runs/q-campaign-fixture/attempts/native-posix/"},
+            {"iteration": 3, "target_id": "leaf", "status": "failed",
+             "run_dir": "C:\\Users\\someone\\runs\\q-campaign-fixture\\attempts\\missing"},
+            {"iteration": 4, "target_id": "leaf", "status": "failed",
+             "run_dir": "C:\\Users\\someone\\runs\\q-campaign-fixture\\attempts\\.."},
+        ]
+        self.save()
+        records = self.store.run_detail(self.directory.name)["records"]
+        self.assertEqual([r["native_run_id"] for r in records], ["native-windows", "native-posix", None, None])
+        self.assertEqual(self.store.run_detail("native-windows")["run"]["id"], "native-windows")
+
     def test_dashboard_does_not_publish_configuration_or_raw_campaign_file(self):
         self.state["config"]["unexpected_private_value"] = "fixture-sensitive"
         self.save()

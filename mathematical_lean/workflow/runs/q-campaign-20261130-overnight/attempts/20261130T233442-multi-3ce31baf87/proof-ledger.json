@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "target_id": "q-propagate-contains",
+  "benchmark_sha256": "140b3d29ab3f7fdebb64332324d89ca65c9dd93db04cd020f1a9d06610226a6c",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "14617f4976b192c90c8703be4d8e564f8db5a08576ca34ce5cbf53daf84534cb",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Unsupported proof characters: '×' (U+00D7). Use the documented Lean syntax; strings and commands are not allowed.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-propagate-contains",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

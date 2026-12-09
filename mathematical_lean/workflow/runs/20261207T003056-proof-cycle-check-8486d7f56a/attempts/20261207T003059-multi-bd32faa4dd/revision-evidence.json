@@ -1,0 +1,8 @@
+{
+  "parent_iteration": 0,
+  "parent_proof_sha256": "3cd95cec206decb447a777995539d287034896bddc692a13b9624dc9735c30f2",
+  "proof_sha256": "d8840468e14767c8b4df1b4f743806722da89478caf63d815720f49c89a0458b",
+  "proof_changed": true,
+  "diff": "--- previous\n+++ current\n@@ -6,12 +6,12 @@\n     intro ys f\n \n     have hzero : sum ys (fun _ : D => (0 : K)) = (0 : K) := by\n+      induction ys with\n+      | nil =>\n+          simp [sum]\n+      | cons y ys ih =>\n+          simpa [sum, ih]\n \n-      have hlin := MathAILab.CheckedFiniteSumLinear (A := D) (K := K)\n-        ys (fun _ => (0 : K)) (fun _ => (0 : K)) (0 : K)\n-      have hmul := hlin.2.1\n-\n-      simpa using hmul\n \n     simp [sum, hzero]\n | cons x xs ih =>",
+  "note": "A textual change is not evidence of mathematical progress."
+}

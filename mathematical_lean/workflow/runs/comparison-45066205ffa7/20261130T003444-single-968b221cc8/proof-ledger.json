@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "target_id": "bench-sum-counterexample",
+  "benchmark_sha256": "bcf3cdbc64cad73ca2f5431d8134f53076bd696edcdee36352bc16bba37146f8",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "52c4fbb8b4d6cc34a2df3db95a8a2e4167c5b58136b009054bf336e3a21d2dff",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 2,
+      "proposal_sha256": "27e40e1a91a04d2d26c05e2771f8c1348fcf7b1d14bb7c4a33b7b9e3ef31a041",
+      "formal_status": "rejected",
+      "verification_display": {
+        "stage": "submission_check",
+        "label": "Submission blocked before Lean",
+        "explanation": "The submitted certificate did not meet the proof interface. Lean did not run. This is not a rejection of the mathematical claim by the verification agent."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 3,
+      "proposal_sha256": "df9b1a971d680e41e720b1eb0a8220748dab74916366a4fa89ffad18da81fe21",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    },
+    {
+      "iteration": 4,
+      "proposal_sha256": "c5ffe19b898f2bca7d0dd3a2e75725a32ed22c206c68162626a4129229826ce2",
+      "formal_status": "inconclusive",
+      "verification_display": {
+        "stage": "missing_certificate",
+        "label": "No checkable proof submitted",
+        "explanation": "There is no accepted formal proof body to check. Prose alone is not certified by Lean."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "author_1_1",
+          "change": "The constructed example does not generalize to all fields; the proof will need a more general construction to demonstrate the claim for arbitrary fields."
+        },
+        {
+          "gap_id": "author_2_1",
+          "change": "The constructed example as presented in the previous proof does not establish the claim for all fields; need a universal example."
+        },
+        {
+          "gap_id": "author_3_1",
+          "change": "The framework of proof does not sufficiently address the necessary variety of field types."
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "proposal_sha256": "e910590863e1745e2808d04fe6a7ee6a8d3de397b00bea764b365361c8e9b8a1",
+      "formal_status": "inconclusive",
+      "verification_display": {
+        "stage": "missing_certificate",
+        "label": "No checkable proof submitted",
+        "explanation": "There is no accepted formal proof body to check. Prose alone is not certified by Lean."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "author_1_1",
+          "change": "The proof needs a universal construction to demonstrate the claim validity for all fields."
+        },
+        {
+          "gap_id": "author_2_1",
+          "change": "The proof must use specific field examples to illustrate that x+y=u+v does not imply x=u."
+        },
+        {
+          "gap_id": "author_3_1",
+          "change": "Additional reasoning must be included to account for the infinite variety of fields."
+        }
+      ]
+    },
+    {
+      "iteration": 6,
+      "proposal_sha256": "e910590863e1745e2808d04fe6a7ee6a8d3de397b00bea764b365361c8e9b8a1",
+      "formal_status": "inconclusive",
+      "verification_display": {
+        "stage": "missing_certificate",
+        "label": "No checkable proof submitted",
+        "explanation": "There is no accepted formal proof body to check. Prose alone is not certified by Lean."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "author_1_1",
+          "change": "The proof needs a universal construction to demonstrate the claim validity for all fields."
+        },
+        {
+          "gap_id": "author_2_1",
+          "change": "The proof must use specific field examples to illustrate that x+y=u+v does not imply x=u."
+        },
+        {
+          "gap_id": "author_3_1",
+          "change": "Additional reasoning must be included to account for the infinite variety of fields."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Unsupported Lean identifiers: lt_one, lt_zero, ne_eq_iff_lt_or_gt. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_1",
+      "description": "The constructed example does not generalize to all fields; alternative constructions for arbitrary fields are necessary.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_2_1",
+      "description": "Unsupported Lean identifiers: ne_eq_iff_eq_not. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "first_iteration": 2,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_2_1",
+      "description": "The constructed example does not generalize to all fields; alternative constructions for arbitrary fields are necessary.",
+      "first_iteration": 2,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_3_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 3,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_3_1",
+      "description": "The constructed example does not generalize to all fields; alternative constructions for arbitrary fields are necessary.",
+      "first_iteration": 3,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_4_1",
+      "description": "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean.",
+      "first_iteration": 4,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_4_1",
+      "description": "Lean did not close the fixed goal.",
+      "first_iteration": 4,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_4_2",
+      "description": "A universal construction needs to be developed to demonstrate claim validity.",
+      "first_iteration": 4,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_5_1",
+      "description": "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean.",
+      "first_iteration": 5,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_5_1",
+      "description": "The original goal of the formal proof has not been met because the construction does not hold universally for all fields.",
+      "first_iteration": 5,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_5_2",
+      "description": "Lack of a specific example that reinforces the claim through valid arithmetic.",
+      "first_iteration": 5,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_6_1",
+      "description": "No Lean certificate was submitted. Natural-language reasoning alone is not checked by Lean.",
+      "first_iteration": 6,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_6_1",
+      "description": "The original goal of the formal proof has not been met because the construction does not hold universally for all fields.",
+      "first_iteration": 6,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_6_2",
+      "description": "Lack of a specific example that reinforces the claim through valid arithmetic.",
+      "first_iteration": 6,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

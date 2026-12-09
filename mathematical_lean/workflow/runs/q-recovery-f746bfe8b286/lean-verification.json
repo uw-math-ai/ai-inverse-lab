@@ -1,0 +1,74 @@
+{
+  "verified": true,
+  "scope": "Seven named component lemmas, not the full probabilistic inverse theorem.",
+  "source_sha256": "610e5fb079d0513bf058a49a0b44c95a1ca2429af6bd779440ef00bf99c574f3",
+  "compiler": {
+    "return_code": 0,
+    "timed_out": false,
+    "output_truncated": false,
+    "output": "{\"caption\":\"\",\"data\":\"'MathAILab.ZeroForcing.cross_correct' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":116},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":116},\"severity\":\"information\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.ZeroForcing.diagonal_correct' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":117},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":117},\"severity\":\"information\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.ZeroForcing.potential_recovered' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":118},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":118},\"severity\":\"information\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.ZeroForcing.moment_budget' depends on axioms: [propext, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":119},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":119},\"severity\":\"information\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.ZeroForcing.force_budget' depends on axioms: [propext, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":120},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":120},\"severity\":\"information\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.ZeroForcing.forced_row_recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":121},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":121},\"severity\":\"information\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.ZeroForcing.renewal_unique' depends on axioms: [propext, Quot.sound]\",\"endPos\":{\"column\":6,\"line\":122},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":122},\"severity\":\"information\"}\n",
+    "elapsed_seconds": 1.2735
+  },
+  "audits": [
+    {
+      "theorem": "MathAILab.ZeroForcing.cross_correct",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "passed": true
+    },
+    {
+      "theorem": "MathAILab.ZeroForcing.diagonal_correct",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "passed": true
+    },
+    {
+      "theorem": "MathAILab.ZeroForcing.potential_recovered",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "passed": true
+    },
+    {
+      "theorem": "MathAILab.ZeroForcing.moment_budget",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "passed": true
+    },
+    {
+      "theorem": "MathAILab.ZeroForcing.force_budget",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "passed": true
+    },
+    {
+      "theorem": "MathAILab.ZeroForcing.forced_row_recurrence",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "passed": true
+    },
+    {
+      "theorem": "MathAILab.ZeroForcing.renewal_unique",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "passed": true
+    }
+  ]
+}

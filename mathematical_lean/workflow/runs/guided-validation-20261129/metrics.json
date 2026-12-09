@@ -1,0 +1,325 @@
+{
+  "live_proof_runs": [
+    {
+      "run_id": "20261130T012759-single-968704c727",
+      "path": "workflow/runs/20261130T012759-single-968704c727/summary.json",
+      "benchmark": "bench-product-repair",
+      "mode": "single",
+      "role_models": {
+        "CA": "gpt-5-mini",
+        "SA": "gpt-5-mini",
+        "VA": "gpt-5-mini",
+        "FA": "gpt-5-mini"
+      },
+      "status": "failed",
+      "calls": 1,
+      "iterations": 0,
+      "verified": false,
+      "statuses": {},
+      "reached_lean": 0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "metadata_missing_calls": 1
+      }
+    },
+    {
+      "run_id": "20261130T012926-single-8afdf88cea",
+      "path": "workflow/runs/20261130T012926-single-8afdf88cea/summary.json",
+      "benchmark": "bench-product-repair",
+      "mode": "single",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4.1-mini"
+      },
+      "status": "completed",
+      "calls": 2,
+      "iterations": 1,
+      "verified": false,
+      "statuses": {
+        "rejected": 1
+      },
+      "reached_lean": 0,
+      "usage": {
+        "input_tokens": 4898,
+        "output_tokens": 729,
+        "total_tokens": 5627,
+        "metadata_missing_calls": 0
+      }
+    },
+    {
+      "run_id": "20261130T015033-single-e10d98a8bb",
+      "path": "workflow/runs/20261130T015033-single-e10d98a8bb/summary.json",
+      "benchmark": "bench-two-measurements",
+      "mode": "single",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4.1-mini"
+      },
+      "status": "completed",
+      "calls": 2,
+      "iterations": 1,
+      "verified": true,
+      "statuses": {
+        "verified": 1
+      },
+      "reached_lean": 1,
+      "usage": {
+        "input_tokens": 6045,
+        "output_tokens": 805,
+        "total_tokens": 6850,
+        "metadata_missing_calls": 0
+      }
+    },
+    {
+      "run_id": "20261130T011917-single-de1a7ea8be",
+      "path": "workflow/runs/comparison-3a4dc790bfa0/20261130T011917-single-de1a7ea8be/summary.json",
+      "benchmark": "bench-product-repair",
+      "mode": "single",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4o-mini"
+      },
+      "status": "completed",
+      "calls": 6,
+      "iterations": 3,
+      "verified": false,
+      "statuses": {
+        "rejected": 1,
+        "failed": 2
+      },
+      "reached_lean": 2,
+      "usage": {
+        "input_tokens": 19389,
+        "output_tokens": 1952,
+        "total_tokens": 21341,
+        "metadata_missing_calls": 0
+      }
+    },
+    {
+      "run_id": "20261130T011946-multi-9a760974c4",
+      "path": "workflow/runs/comparison-3a4dc790bfa0/20261130T011946-multi-9a760974c4/summary.json",
+      "benchmark": "bench-product-repair",
+      "mode": "multi",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4o-mini"
+      },
+      "status": "completed",
+      "calls": 6,
+      "iterations": 3,
+      "verified": false,
+      "statuses": {
+        "failed": 2,
+        "rejected": 1
+      },
+      "reached_lean": 2,
+      "usage": {
+        "input_tokens": 19047,
+        "output_tokens": 1873,
+        "total_tokens": 20920,
+        "metadata_missing_calls": 0
+      }
+    },
+    {
+      "run_id": "20261130T011525-single-9df2220f7f",
+      "path": "workflow/runs/comparison-4285bb4946f4/20261130T011525-single-9df2220f7f/summary.json",
+      "benchmark": "bench-product-repair",
+      "mode": "single",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4o-mini"
+      },
+      "status": "completed",
+      "calls": 6,
+      "iterations": 3,
+      "verified": false,
+      "statuses": {
+        "rejected": 3
+      },
+      "reached_lean": 0,
+      "usage": {
+        "input_tokens": 17360,
+        "output_tokens": 1636,
+        "total_tokens": 18996,
+        "metadata_missing_calls": 0
+      }
+    },
+    {
+      "run_id": "20261130T011553-multi-15ffe2ce69",
+      "path": "workflow/runs/comparison-4285bb4946f4/20261130T011553-multi-15ffe2ce69/summary.json",
+      "benchmark": "bench-product-repair",
+      "mode": "multi",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4o-mini"
+      },
+      "status": "completed",
+      "calls": 6,
+      "iterations": 3,
+      "verified": false,
+      "statuses": {
+        "rejected": 3
+      },
+      "reached_lean": 0,
+      "usage": {
+        "input_tokens": 16863,
+        "output_tokens": 2393,
+        "total_tokens": 19256,
+        "metadata_missing_calls": 0
+      }
+    },
+    {
+      "run_id": "20261130T012241-single-6eeb8bd59e",
+      "path": "workflow/runs/comparison-72da944b82dc/20261130T012241-single-6eeb8bd59e/summary.json",
+      "benchmark": "bench-sum-counterexample",
+      "mode": "single",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4o-mini"
+      },
+      "status": "completed",
+      "calls": 4,
+      "iterations": 2,
+      "verified": false,
+      "statuses": {
+        "failed": 2
+      },
+      "reached_lean": 2,
+      "usage": {
+        "input_tokens": 12952,
+        "output_tokens": 1300,
+        "total_tokens": 14252,
+        "metadata_missing_calls": 0
+      }
+    },
+    {
+      "run_id": "20261130T012303-multi-bedcbf0ec9",
+      "path": "workflow/runs/comparison-72da944b82dc/20261130T012303-multi-bedcbf0ec9/summary.json",
+      "benchmark": "bench-sum-counterexample",
+      "mode": "multi",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4o-mini"
+      },
+      "status": "failed",
+      "calls": 1,
+      "iterations": 0,
+      "verified": false,
+      "statuses": {},
+      "reached_lean": 0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "metadata_missing_calls": 1
+      }
+    },
+    {
+      "run_id": "20261130T012459-single-1625846ecd",
+      "path": "workflow/runs/comparison-825809fc8f29/20261130T012459-single-1625846ecd/summary.json",
+      "benchmark": "bench-product-repair",
+      "mode": "single",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4.1-mini"
+      },
+      "status": "completed",
+      "calls": 4,
+      "iterations": 2,
+      "verified": false,
+      "statuses": {
+        "rejected": 2
+      },
+      "reached_lean": 0,
+      "usage": {
+        "input_tokens": 11638,
+        "output_tokens": 1772,
+        "total_tokens": 13410,
+        "metadata_missing_calls": 0
+      }
+    },
+    {
+      "run_id": "20261130T012521-multi-5fc61a531c",
+      "path": "workflow/runs/comparison-825809fc8f29/20261130T012521-multi-5fc61a531c/summary.json",
+      "benchmark": "bench-product-repair",
+      "mode": "multi",
+      "role_models": {
+        "CA": "gpt-4o-mini",
+        "SA": "gpt-4o-mini",
+        "VA": "gpt-4o-mini",
+        "FA": "gpt-4.1-mini"
+      },
+      "status": "completed",
+      "calls": 4,
+      "iterations": 2,
+      "verified": false,
+      "statuses": {
+        "rejected": 2
+      },
+      "reached_lean": 0,
+      "usage": {
+        "input_tokens": 11629,
+        "output_tokens": 1906,
+        "total_tokens": 13535,
+        "metadata_missing_calls": 0
+      }
+    }
+  ],
+  "completed_proof_iterations": 20,
+  "workflow_model_requests": 42,
+  "calibration_requests": 4,
+  "statuses": {
+    "rejected": 13,
+    "verified": 1,
+    "failed": 6
+  },
+  "tokens_by_model": {
+    "gpt-5-mini": {
+      "input": 0,
+      "output": 0,
+      "missing": 1
+    },
+    "gpt-4o-mini": {
+      "input": 103047,
+      "output": 12871,
+      "missing": 1
+    },
+    "gpt-4.1-mini": {
+      "input": 17774,
+      "output": 1905,
+      "missing": 0
+    }
+  },
+  "calibration_metrics": {
+    "cases": 4,
+    "completed": 4,
+    "decided": 4,
+    "coverage": 1.0,
+    "accuracy_when_decided": 1.0,
+    "gap_precision": 1.0,
+    "gap_recall": 1.0,
+    "false_objection_rate": 0.0,
+    "note": "Binary verdict calibration on four transparent development fixtures. Reasons are not automatically validated. Not held-out performance or a human review of live critiques."
+  },
+  "cost_note": "Recorded tokens exclude failed requests without usage metadata. Offline replays make no new model requests."
+}

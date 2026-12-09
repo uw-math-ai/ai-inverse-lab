@@ -1,0 +1,142 @@
+{
+  "latest": {
+    "campaign_iteration": 19,
+    "proposal": {
+      "claim": "MathAILab.HiddenQRecoveryGoal holds, i.e. the main hidden-q recovery theorem follows from the independently checked reconstruction, error bound, and full-recovery results.",
+      "assumptions": [
+        "Exactly the hypotheses in MathAILab.HiddenQRecoveryGoal.",
+        "The previously checked dependencies: MathAILab.AgentRecoveredReconstruction : MathAILab.RecoveredReconstructionGoal, MathAILab.AgentRecoveredErrorBound : MathAILab.RecoveredErrorBoundGoal, and MathAILab.AgentFullRecovery : MathAILab.FullRecoveryGoal."
+      ],
+      "proof": "Fix arbitrary\n\n- N : Nat, K : Type,\n- field and order structure on K as in the statement,\n- w : Matrix N K,\n- B : List (Fin N),\n- q, knownQ : Fin N → K,\n- data : Nat → Matrix N K,\n- T : Nat,\n- forces : List (Fin N × Fin N),\n\nsatisfying all hypotheses of HiddenQRecoveryGoal:\n\n1. B.Nodup and B ≠ [],\n2. (∀ x, w x x = 0) and (∀ x y, w x y = w y x),\n3. (∀ x y, 0 ≤ w x y) and (∀ x, 0 ≤ capacity w x),\n4. (∀ x, 0 ≤ q x ∧ q x ≤ capacity w x),\n5. (∀ x, x ∈ B → knownQ x = q x),\n6. validForcing w B forces,\n7. 1 ≤ T,\n8. exact first-hit data on B:\n   \n   ∀ n, 1 ≤ n → n ≤ 2*T-1 → ∀ x ∈ B, ∀ y ∈ B,\n     data n x y = firstHit (kernel w q) n x y.\n\nDefine\n\n- recovered := recoveredState w B data T forces,\n- qhat := estimate w B knownQ data T forces.\n\nOur goal is to show the conjunction\n\n1. ∀ x, x ∈ recovered.1 → qhat x = q x,\n2. squaredError B qhat q ≤ remainingBound w recovered.1,\n3. forces.length < T → ∀ x, qhat x = q x.\n\nBy definitional reduction of the two `let`-bindings, this goal is equivalent to the conjunction\n\n1. ∀ x, x ∈ (recoveredState w B data T forces).1 →\n      estimate w B knownQ data T forces x = q x,\n2. squaredError B (estimate w B knownQ data T forces) q ≤\n      remainingBound w (recoveredState w B data T forces).1,\n3. forces.length < T →\n      ∀ x, estimate w B knownQ data T forces x = q x.\n\nWe now verify each conjunct using the supplied dependency theorems.\n\n(1) Reconstruction on the recovered set.\n\nThe theorem MathAILab.AgentRecoveredReconstruction has statement RecoveredReconstructionGoal:\n\n∀ N K w q knownQ B data T forces,\n  B.Nodup → (∀ x y, w x y = w y x) → validForcing w B forces → 1 ≤ T →\n  (∀ x, x ∈ B → knownQ x = q x) →\n  (∀ n, 1 ≤ n → n ≤ 2*T-1 → ∀ x ∈ B, ∀ y ∈ B,\n      data n x y = firstHit (kernel w q) n x y) →\n  ∀ x, x ∈ (recoveredState w B data T forces).1 →\n    estimate w B knownQ data T forces x = q x.\n\nAll its hypotheses are exactly included among those of HiddenQRecoveryGoal (we simply do not use the extra assumptions like B ≠ [], nonnegativity of w and capacity, etc.). Applying this theorem with our fixed parameters yields\n\n∀ x, x ∈ (recoveredState w B data T forces).1 →\n  estimate w B knownQ data T forces x = q x,\n\nwhich is precisely conjunct (1).\n\n(2) The squared-error bound.\n\nThe theorem MathAILab.AgentRecoveredErrorBound has statement RecoveredErrorBoundGoal:\n\n∀ N K w q knownQ B data T forces,\n  B.Nodup → (∀ x y, w x y = w y x) → validForcing w B forces → 1 ≤ T →\n  (∀ x, 0 ≤ q x ∧ q x ≤ capacity w x) →\n  (∀ x, x ∈ B → knownQ x = q x) →\n  (∀ n, 1 ≤ n → n ≤ 2*T-1 → ∀ x ∈ B, ∀ y ∈ B,\n      data n x y = firstHit (kernel w q) n x y) →\n  squaredError B (estimate w B knownQ data T forces) q ≤\n    remainingBound w (recoveredState w B data T forces).1.\n\nAgain, all its premises are part of our assumptions. Applying this theorem yields exactly conjunct (2).\n\n(3) Full recovery when forces.length < T.\n\nThe theorem MathAILab.AgentFullRecovery has statement FullRecoveryGoal:\n\n∀ N K w q knownQ B data T forces,\n  B.Nodup → (∀ x y, w x y = w y x) → validForcing w B forces → 1 ≤ T →\n  (∀ x, x ∈ B → knownQ x = q x) →\n  (∀ n, 1 ≤ n → n ≤ 2*T-1 → ∀ x ∈ B, ∀ y ∈ B,\n      data n x y = firstHit (kernel w q) n x y) →\n  forces.length < T →\n  ∀ x, estimate w B knownQ data T forces x = q x.\n\nAll its hypotheses are again satisfied by the assumptions of HiddenQRecoveryGoal. Thus, assuming forces.length < T, we obtain\n\n∀ x, estimate w B knownQ data T forces x = q x,\n\nwhich is exactly conjunct (3).\n\nCombining (1), (2), and (3) gives the desired triple conjunction, so HiddenQRecoveryGoal holds for the arbitrary choices of parameters. Since these were arbitrary, the theorem is proved.",
+      "milestone_attempts": [],
+      "repairs": [],
+      "remaining_gaps": [],
+      "certificate": {
+        "proof": "intro N K _LE _LT _lin _law _ord w B q knownQ data T forces\nintro hBnodup hBne hdiag hsym hw_nonneg hcap_nonneg hq_admiss hknownQ hvalid hT hdata\nchange\n  (∀ x, x ∈ (recoveredState w B data T forces).1 →\n        estimate w B knownQ data T forces x = q x) ∧\n  squaredError B (estimate w B knownQ data T forces) q ≤\n    remainingBound w (recoveredState w B data T forces).1 ∧\n  (forces.length < T → ∀ x, estimate w B knownQ data T forces x = q x)\nrefine And.intro ?h1 ?hrest\n·\n  -- Reconstruction on the recovered set\n  have h_recon :=\n    (MathAILab.AgentRecoveredReconstruction\n      (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n      (B := B) (data := data) (T := T) (forces := forces)\n      hBnodup hsym hvalid hT hknownQ hdata)\n  exact h_recon\n·\n  refine And.intro ?h2 ?h3\n  ·\n    -- Squared-error bound\n    have h_err :=\n      (MathAILab.AgentRecoveredErrorBound\n        (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n        (B := B) (data := data) (T := T) (forces := forces)\n        hBnodup hsym hvalid hT hq_admiss hknownQ hdata)\n    exact h_err\n  ·\n    -- Full recovery when forces.length < T\n    intro hlen\n    have h_full :=\n      (MathAILab.AgentFullRecovery\n        (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n        (B := B) (data := data) (T := T) (forces := forces)\n        hBnodup hsym hvalid hT hknownQ hdata hlen)\n    exact h_full",
+        "steps": null,
+        "kind": "lean4",
+        "target_id": "q-algorithm-main"
+      },
+      "simulator_requests": []
+    },
+    "verification": {
+      "status": "failed",
+      "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+      "repair_feedback": {
+        "category": "proof_obligation",
+        "proof_line": 4,
+        "failing_step": "(∀ x, x ∈ (recoveredState w B data T forces).1 →",
+        "enclosing_obligation": null,
+        "goal": null,
+        "local_context": "Application type mismatch: The argument\n  w\nhas type\n  Lean.Grind.OrderedRing K\nof sort `Prop` but is expected to have type\n  Matrix ?m.56 ?m.57\nof sort `Type` in the application\n  recoveredState w",
+        "message": "Application type mismatch: The argument\n  w\nhas type\n  Lean.Grind.OrderedRing K\nof sort `Prop` but is expected to have type\n  Matrix ?m.56 ?m.57\nof sort `Type` in the application\n  recoveredState w",
+        "suggested_lemmas": [],
+        "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+        "evidence": "Compiler diagnostic"
+      },
+      "gaps": [
+        "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+      ]
+    },
+    "compiler_errors": [
+      {
+        "message": "Application type mismatch: The argument\n  w\nhas type\n  Lean.Grind.OrderedRing K\nof sort `Prop` but is expected to have type\n  Matrix ?m.56 ?m.57\nof sort `Type` in the application\n  recoveredState w",
+        "line": 1321
+      },
+      {
+        "message": "Application type mismatch: The argument\n  w\nhas type\n  Lean.Grind.OrderedRing K\nof sort `Prop` but is expected to have type\n  Matrix ?m.64 ?m.65\nof sort `Type` in the application\n  estimate w",
+        "line": 1322
+      },
+      {
+        "message": "Function expected at\n  q\nbut this term has type\n  List (Fin N)\n\nNote: Expected a function because this term is being applied to the argument\n  x",
+        "line": 1322
+      }
+    ],
+    "critique": {
+      "assessment": "The formal proof failed because the instance binders were misaligned in the `intro` list, causing all subsequent applications of `recoveredState`, `estimate`, etc. to receive arguments of the wrong types. After fixing the binder list, the rest of the structure—applying the three agent theorems to obtain the three conjuncts—matches the target and should elaborate correctly.",
+      "target_preserved": true,
+      "assumptions_preserved": true,
+      "gaps": [
+        {
+          "gap_id": "intro-misalignment",
+          "description": "The initial `intro` list does not match the quantified binders of `HiddenQRecoveryGoal`. The goal has six typeclass arguments after `K` (`[Lean.Grind.Field K] [LE K] [LT K] [Std.IsLinearOrder K] [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K]`), but the proof only introduces five instance variables before `w`. As a result, `w` is bound to the `Lean.Grind.OrderedRing K` instance rather than to `Matrix N K`, and all subsequent uses of `w` as a matrix and `recoveredState w ...` as well as `estimate w ...` fail with application type mismatches.",
+          "severity": "fatal",
+          "scope": "general_proof",
+          "suggested_repair": "Introduce all six instance arguments explicitly before introducing `w`, for example:\n\n`intro N K _field _LE _LT _lin _law _ord w B q knownQ data T forces`\n\nAfter this correction, `w` has type `Matrix N K` as expected, and the subsequent `change` statement and applications of `MathAILab.AgentRecoveredReconstruction`, `MathAILab.AgentRecoveredErrorBound`, and `MathAILab.AgentFullRecovery` line up with their formal types.",
+          "obligation_id": "lean_certificate",
+          "claim_excerpt": "intro N K _LE _LT _lin _law _ord w B q knownQ data T forces",
+          "scope_justification": "The error arises at the very start of the tactic script and prevents Lean from even assigning the correct types to the main variables. Until the intros are fixed, none of the later reasoning can be checked, so this is a fatal gap for the formal proof."
+        }
+      ],
+      "simulator_requests": [],
+      "repair_certificate": {
+        "proof": "intro N K _field _LE _LT _lin _law _ord w B q knownQ data T forces\nintro hBnodup hBne hdiag hsym hw_nonneg hcap_nonneg hq_admiss hknownQ hvalid hT hdata\n-- Inline the `let`-bindings in the goal so we can work directly with\n-- `recoveredState` and `estimate`.\nchange\n  (∀ x, x ∈ (recoveredState w B data T forces).1 →\n        estimate w B knownQ data T forces x = q x) ∧\n  squaredError B (estimate w B knownQ data T forces) q ≤\n    remainingBound w (recoveredState w B data T forces).1 ∧\n  (forces.length < T → ∀ x, estimate w B knownQ data T forces x = q x)\n-- We now build the conjunction from the three independently proved agent results.\nrefine And.intro ?h1 ?hrest\n·\n  -- 1. Reconstruction on the recovered set\n  -- This is exactly `RecoveredReconstructionGoal` instantiated at our parameters.\n  have h_recon :=\n    (MathAILab.AgentRecoveredReconstruction\n      (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n      (B := B) (data := data) (T := T) (forces := forces)\n      hBnodup hsym hvalid hT hknownQ hdata)\n  exact h_recon\n·\n  -- 2. Error bound and 3. Full recovery\n  refine And.intro ?h2 ?h3\n  ·\n    -- 2. Squared-error bound on the complement of the recovered set\n    have h_err :=\n      (MathAILab.AgentRecoveredErrorBound\n        (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n        (B := B) (data := data) (T := T) (forces := forces)\n        hBnodup hsym hvalid hT hq_admiss hknownQ hdata)\n    exact h_err\n  ·\n    -- 3. Full recovery when the forcing list is short enough\n    intro hlen\n    have h_full :=\n      (MathAILab.AgentFullRecovery\n        (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n        (B := B) (data := data) (T := T) (forces := forces)\n        hBnodup hsym hvalid hT hknownQ hdata hlen)\n    exact h_full",
+        "steps": null,
+        "kind": "lean4",
+        "target_id": "q-algorithm-main"
+      }
+    },
+    "scope_review": [
+      {
+        "gap_id": "intro-misalignment",
+        "obligation_id": "lean_certificate",
+        "disposition": "in_scope_unconfirmed",
+        "reason": "Within the branch; mathematical validity still requires checking."
+      }
+    ],
+    "verification_advice": {
+      "assessment": "The repaired Lean proof now correctly introduces all arguments, rewrites away the `let` bindings, and uses the three previously verified agent theorems (RecoveredReconstruction, RecoveredErrorBound, FullRecovery) to obtain the three required conjuncts. Typeclass and parameter alignment issues from the earlier attempt are fixed, and the repository’s independent check reports the repair as verified.",
+      "predicted_status": "verified",
+      "diagnostic": "Earlier failures were due to misaligned `intro` binders (treating the ordered-ring instance as `w`) which caused application type mismatches for `recoveredState`, `estimate`, and related functions. The revised script:\n\n1. Introduces binders in the exact order of `HiddenQRecoveryGoal`: `N K _field _LE _LT _lin _law _ord w B q knownQ data T forces`, ensuring `w : Matrix N K`.\n2. Uses `change` to inline the `let recovered` and `let qhat` definitions, restating the goal directly in terms of `recoveredState` and `estimate`.\n3. Splits the conjunction with `refine And.intro ?h1 ?hrest` and then `And.intro ?h2 ?h3`.\n4. Instantiates `MathAILab.AgentRecoveredReconstruction` with the current parameters and hypotheses to obtain the first conjunct `(∀ x ∈ recovered.1, qhat x = q x)`.\n5. Instantiates `MathAILab.AgentRecoveredErrorBound` to obtain the second conjunct `squaredError B qhat q ≤ remainingBound w recovered.1`.\n6. Introduces the assumption `forces.length < T` and instantiates `MathAILab.AgentFullRecovery` to obtain the third conjunct `∀ x, qhat x = q x`.\n\nAll calls match the required hypotheses exactly; extra assumptions (like nonnegativity) are harmlessly unused. The independent Lean check of the reviewer’s repair reports status `verified`, with no remaining gaps.",
+      "suggested_next_step": "No further repair is needed for this goal. If you are extending the development, you can now safely treat `MathAILab.HiddenQRecoveryGoal` as established and proceed to any downstream theorems that depend on the assembled hidden-q recovery result."
+    },
+    "review_evidence": {
+      "items": [
+        {
+          "gap_id": "intro-misalignment",
+          "excerpt_located": true
+        }
+      ],
+      "note": "An exact excerpt locates the objection; it does not prove the reviewer is correct. Unlocated excerpts need clarification. Lean remains the authority on formal correctness."
+    },
+    "review_repair_check": {
+      "certificate": {
+        "proof": "intro N K _field _LE _LT _lin _law _ord w B q knownQ data T forces\nintro hBnodup hBne hdiag hsym hw_nonneg hcap_nonneg hq_admiss hknownQ hvalid hT hdata\n-- Inline the `let`-bindings in the goal so we can work directly with\n-- `recoveredState` and `estimate`.\nchange\n  (∀ x, x ∈ (recoveredState w B data T forces).1 →\n        estimate w B knownQ data T forces x = q x) ∧\n  squaredError B (estimate w B knownQ data T forces) q ≤\n    remainingBound w (recoveredState w B data T forces).1 ∧\n  (forces.length < T → ∀ x, estimate w B knownQ data T forces x = q x)\n-- We now build the conjunction from the three independently proved agent results.\nrefine And.intro ?h1 ?hrest\n·\n  -- 1. Reconstruction on the recovered set\n  -- This is exactly `RecoveredReconstructionGoal` instantiated at our parameters.\n  have h_recon :=\n    (MathAILab.AgentRecoveredReconstruction\n      (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n      (B := B) (data := data) (T := T) (forces := forces)\n      hBnodup hsym hvalid hT hknownQ hdata)\n  exact h_recon\n·\n  -- 2. Error bound and 3. Full recovery\n  refine And.intro ?h2 ?h3\n  ·\n    -- 2. Squared-error bound on the complement of the recovered set\n    have h_err :=\n      (MathAILab.AgentRecoveredErrorBound\n        (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n        (B := B) (data := data) (T := T) (forces := forces)\n        hBnodup hsym hvalid hT hq_admiss hknownQ hdata)\n    exact h_err\n  ·\n    -- 3. Full recovery when the forcing list is short enough\n    intro hlen\n    have h_full :=\n      (MathAILab.AgentFullRecovery\n        (N := N) (K := K) (w := w) (q := q) (knownQ := knownQ)\n        (B := B) (data := data) (T := T) (forces := forces)\n        hBnodup hsym hvalid hT hknownQ hdata hlen)\n    exact h_full",
+        "steps": null,
+        "kind": "lean4",
+        "target_id": "q-algorithm-main"
+      },
+      "status": "verified",
+      "gaps": [],
+      "repair_feedback": null,
+      "note": "Separate check of reviewer-proposed repair. This does not change the CA proof or certify it."
+    },
+    "proof_sha256": "36c93f136c7009fa205f661b98dd310507ef0f817c825acf9d5bf5f748c97500"
+  },
+  "best_compiling_attempt": null,
+  "history": [
+    {
+      "iteration": 19,
+      "proof_sha256": "36c93f136c7009fa205f661b98dd310507ef0f817c825acf9d5bf5f748c97500",
+      "status": "failed",
+      "errors": [
+        {
+          "message": "Application type mismatch: The argument\n  w\nhas type\n  Lean.Grind.OrderedRing K\nof sort `Prop` but is expected to have type\n  Matrix ?m.56 ?m.57\nof sort `Type` in the application\n  recoveredState w",
+          "line": 1321
+        },
+        {
+          "message": "Application type mismatch: The argument\n  w\nhas type\n  Lean.Grind.OrderedRing K\nof sort `Prop` but is expected to have type\n  Matrix ?m.64 ?m.65\nof sort `Type` in the application\n  estimate w",
+          "line": 1322
+        },
+        {
+          "message": "Function expected at\n  q\nbut this term has type\n  List (Fin N)\n\nNote: Expected a function because this term is being applied to the argument\n  x",
+          "line": 1322
+        }
+      ],
+      "review_gap_ids": [
+        "intro-misalignment"
+      ]
+    }
+  ],
+  "note": "Saved reviews and status labels are memory, not certified facts. Reset means change strategy while retaining this evidence."
+}

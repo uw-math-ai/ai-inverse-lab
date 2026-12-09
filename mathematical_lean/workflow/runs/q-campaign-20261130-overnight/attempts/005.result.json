@@ -1,0 +1,71 @@
+{
+  "status": "completed",
+  "model_calls": 1,
+  "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T205851-multi-5fcd505c7d",
+  "roles": [
+    "CA"
+  ],
+  "certificate": {
+    "target_id": "q-data-truncation",
+    "proposal": {
+      "claim": "MathAILab.DataTruncationGoal",
+      "assumptions": [
+        "Exactly the hypotheses in MathAILab.DataTruncationGoal."
+      ],
+      "proof": "We must show that for any natural numbers N, H, n, any field K, any boundary list B : List (Fin N), any data : Nat → Matrix N K, and any vertices x,y : Fin N, if n ≤ H and x,y ∈ B, then\n\n  truncateData B H data n x y = data n x y.\n\nBy definition,\n\n  truncateData B H data n x y =\n    if n ≤ H ∧ x ∈ B ∧ y ∈ B then data n x y else 0.\n\nUnder the hypotheses h₁ : n ≤ H, h₂ : x ∈ B, and h₃ : y ∈ B, the conjunction\n\n  n ≤ H ∧ x ∈ B ∧ y ∈ B\n\nis true. Hence the conditional \"if _ then _ else _\" in the definition of truncateData selects its \"then\" branch. Formally, we package the three assumptions into a proof of the conjunction and rewrite using the definition of truncateData, obtaining\n\n  truncateData B H data n x y = data n x y.\n\nThis is exactly the desired conclusion.",
+      "milestone_attempts": [],
+      "repairs": [],
+      "remaining_gaps": [],
+      "certificate": {
+        "proof": "intro N K _ B H data n x y hn hx hy\nhave hcond : n ≤ H ∧ x ∈ B ∧ y ∈ B := And.intro hn (And.intro hx hy)\nsimp [truncateData, hcond]",
+        "steps": null,
+        "kind": "lean4",
+        "target_id": "q-data-truncation"
+      },
+      "simulator_requests": []
+    },
+    "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T205851-multi-5fcd505c7d",
+    "campaign_iteration": 5
+  },
+  "verification": {
+    "engine": "lean4",
+    "status": "rejected",
+    "target": "formal_proof",
+    "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+    "independently_verified": false,
+    "certificate_valid": null,
+    "checks": [],
+    "gaps": [
+      "Unsupported Lean identifiers: _, hn. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate."
+    ],
+    "summary": "No formal proof has been verified.",
+    "benchmark_sha256": "75b6b5f087104ed11c00afd1f9bf5d3d57f16659c06f84f06b6067a8bdfb9f6f",
+    "target_id": "q-data-truncation",
+    "formal_target": "MathAILab.DataTruncationGoal",
+    "narrative_alignment": {
+      "claim_text_matches": false,
+      "assumptions_text_match": true,
+      "semantic_equivalence": "not_assessed",
+      "blocks_formal_check": false
+    },
+    "target_binding": "repository_owned",
+    "proof_input": {
+      "input_format": "text",
+      "changes": [],
+      "rendered_proof": "intro N K _ B H data n x y hn hx hy\nhave hcond : n ≤ H ∧ x ∈ B ∧ y ∈ B := And.intro hn (And.intro hx hy)\nsimp [truncateData, hcond]"
+    },
+    "repair_feedback": {
+      "category": "submission",
+      "proof_line": null,
+      "failing_step": null,
+      "enclosing_obligation": null,
+      "goal": null,
+      "local_context": "Unsupported Lean identifiers: _, hn. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "message": "Unsupported Lean identifiers: _, hn. Lean has not run. Use identifiers in verification_contract.proof_language; Mathlib is not installed. Use Lean core tactics and valid Lean 4 syntax, or submit no certificate.",
+      "suggested_lemmas": [],
+      "next_action": "Repair this exact step or supply the missing hypothesis; rerun the fixed target.",
+      "evidence": "Submission validation; Lean has not run"
+    }
+  },
+  "summary": "No formal proof has been verified."
+}

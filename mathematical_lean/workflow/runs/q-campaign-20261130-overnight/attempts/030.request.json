@@ -1,0 +1,149 @@
+{
+  "iteration": 30,
+  "target_id": "q-propagate-contains",
+  "strategy": "initial",
+  "previous_attempts": [],
+  "verified_certificates": [
+    {
+      "target_id": "q-midpoint-squared-error",
+      "proposal": {
+        "claim": "For a <= t <= b in an ordered field, prove (t-(a+b)/2)^2 <= ((b-a)/2)^2. This is the pointwise bound; summation and graph reconstruction remain separate obligations.",
+        "assumptions": [
+          "Exactly the ordered-field and interval hypotheses in MidpointErrorGoal."
+        ],
+        "certificate": {
+          "kind": "lean4",
+          "target_id": "q-midpoint-squared-error",
+          "proof": "by\n  intro K fieldInstance leInstance ltInstance linearOrder lawfulLT orderedRing a b t hat htb\n  -- From a ≤ t, get 0 ≤ t - a\n  have h1 : 0 ≤ t - a := by\n    have : a ≤ t := hat\n    grind\n  -- From t ≤ b, get 0 ≤ b - t\n  have h2 : 0 ≤ b - t := by\n    have : t ≤ b := htb\n    grind\n  -- Product of nonnegative terms is nonnegative\n  have hnonneg : 0 ≤ (t - a) * (b - t) := by\n    apply Lean.Grind.OrderedRing.mul_nonneg\n    · exact h1\n    · exact h2\n  -- Algebraic identity relating the product to the difference of squares\n  have hidentity : ((b - a) / 2)^2 - (t - (a + b) / 2)^2 = (t - a) * (b - t) := by\n    grind\n  -- Rewrite the nonnegativity of the product as nonnegativity of the difference of squares\n  have hdiff : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := by\n    simpa [hidentity] using hnonneg\n  -- From 0 ≤ c^2 - x^2, deduce x^2 ≤ c^2 in an ordered ring\n  have : (t - (a + b) / 2)^2 ≤ ((b - a) / 2)^2 := by\n    have : 0 ≤ ((b - a) / 2)^2 - (t - (a + b) / 2)^2 := hdiff\n    grind\n  exact this",
+          "steps": null
+        }
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\20261130T094211-multi-8d24c34bed",
+      "imported_from": "Previously live-model verified midpoint component"
+    },
+    {
+      "target_id": "q-kernel-diagonal",
+      "proposal": {
+        "claim": "KernelDiagonalGoal: for all N, K, w, q, x, we have firstHit (kernel w q) 1 x x = capacity w x - q x.",
+        "assumptions": [
+          "Exactly the hypotheses in MathAILab.KernelDiagonalGoal: N : Nat, K : Type, [Lean.Grind.Field K], w : Matrix N K, q : Fin N → K, x : Fin N."
+        ],
+        "proof": "Fix arbitrary N, K, a field structure on K, a weight matrix w, a killing rate q, and a vertex x.\n\nLet P := kernel w q. By definition of firstHit,\n$$\nfirstHit P 0 = (fun _ _ => 0),\n$$\nand for any n,\n$$\nfirstHit P (n+1) x y =\n  \\begin{cases}\n    P x y, &\\text{if } n = 0,\\\\\n    \\sum_{z} \\mathbf{1}_{z \\ne y}\\, P x z \\cdot firstHit P n z y, &\\text{if } n \\ne 0.\n  \\end{cases}\n$$\nSpecializing to n = 0 gives\n$$\nfirstHit P 1 x y = P x y.\n$$\nIn particular,\n$$\nfirstHit (kernel w q) 1 x x = (kernel w q) x x.\n$$\n\nBy definition of the killed kernel,\n$$\n(kernel w q) x y =\n  \\begin{cases}\n    capacity w x - q x, &\\text{if } x = y,\\\\\n    w x y, &\\text{if } x \\ne y.\n  \\end{cases}\n$$\nTaking y = x and using x = x, this simplifies to\n$$\n(kernel w q) x x = capacity w x - q x.\n$$\nCombining the two equalities yields\n$$\nfirstHit (kernel w q) 1 x x = capacity w x - q x,\n$$\nwhich is exactly the desired identity.",
+        "milestone_attempts": [],
+        "repairs": [
+          {
+            "gap_id": "kernel-diagonal-namespace",
+            "change": "Use fully qualified names for the HiddenQ definitions inside the simp call, so that Lean can find and unfold them. Concretely, replace `simp [firstHit, kernel, capacity]` with `simp [MathAILab.HiddenQ.firstHit, MathAILab.HiddenQ.kernel]` in the tactic body. `capacity` need not be unfolded."
+          }
+        ],
+        "remaining_gaps": [],
+        "certificate": {
+          "proof": "intro N K instK w q x\nsimp [MathAILab.HiddenQ.firstHit, MathAILab.HiddenQ.kernel]",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-kernel-diagonal"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T205529-multi-bf6de3f0b1",
+      "campaign_iteration": 3
+    },
+    {
+      "target_id": "q-finite-sum-congr",
+      "proposal": {
+        "claim": "For any list `xs : List A` and functions `f g : A → K` into a field `K`, if `f` and `g` agree on every element of `xs`, then the foldr-based finite sums over `xs` of `f` and `g` are equal: `sum xs f = sum xs g`.",
+        "assumptions": [
+          "Exactly the hypotheses and definitions in `MathAILab.FiniteSumCongrGoal`.",
+          "In particular, `sum xs f` is defined as `xs.foldr (fun x acc => f x + acc) 0` over a type `K` with a `Lean.Grind.Field K` structure."
+        ],
+        "proof": "We prove `FiniteSumCongrGoal` by induction on the list `xs`.\n\nRecall the definition\n$$\\mathrm{sum}\\; xs\\; f = xs.\\mathrm{foldr}\\ (\\lambda x\\, acc, f(x) + acc)\\ 0.$$\nWe must show that for all types `A`, `K`, any field structure on `K`, any list `xs : List A`, and any functions `f, g : A → K`, if\n$$\\forall x,\\ x ∈ xs \\to f(x) = g(x),$$\nthen\n$$\\mathrm{sum}\\; xs\\; f = \\mathrm{sum}\\; xs\\; g.$$\n\n**Base case (`xs = []`).**\nFor all `f, g : A → K`, we have\n$$\\mathrm{sum}\\; []\\; f = [].\\mathrm{foldr}\\ (\\lambda x\\, acc, f(x)+acc)\\ 0 = 0,$$\nand similarly `\\mathrm{sum}\\; []\\; g = 0`, using the `foldr` law on the empty list. Thus `\\mathrm{sum}\\; []\\; f = \\mathrm{sum}\\; []\\; g`.\n\n**Inductive step (`xs = x :: xs'`).**\nAssume the statement holds for `xs' : List A`. Let `f, g : A → K` and suppose\n$$\\forall y,\\ y ∈ x :: xs' \\to f(y) = g(y).$$\nFirst, since `x ∈ x :: xs'`, we obtain\n$$f(x) = g(x).$$\nNext, if `y ∈ xs'` then also `y ∈ x :: xs'`, so the hypothesis yields `f(y) = g(y)` for all `y ∈ xs'`. By the induction hypothesis applied to the tail `xs'`, we get\n$$\\mathrm{sum}\\; xs'\\; f = \\mathrm{sum}\\; xs'\\; g.$$\n\nUsing the `foldr` law for a nonempty list, we expand\n\\[\n\\begin{aligned}\n\\mathrm{sum}\\; (x :: xs')\\; f\n  &= (x :: xs').\\mathrm{foldr}\\ (\\lambda t\\, acc, f(t) + acc)\\ 0 \\\\\n  &= f(x) + xs'.\\mathrm{foldr}\\ (\\lambda t\\, acc, f(t) + acc)\\ 0 \\\\\n  &= f(x) + \\mathrm{sum}\\; xs'\\; f, \\\\\n\\mathrm{sum}\\; (x :: xs')\\; g\n  &= (x :: xs').\\mathrm{foldr}\\ (\\lambda t\\, acc, g(t) + acc)\\ 0 \\\\\n  &= g(x) + xs'.\\mathrm{foldr}\\ (\\lambda t\\, acc, g(t) + acc)\\ 0 \\\\\n  &= g(x) + \\mathrm{sum}\\; xs'\\; g.\n\\end{aligned}\n\\]\nSubstituting `f(x) = g(x)` and `\\mathrm{sum}\\; xs'\\; f = \\mathrm{sum}\\; xs'\\; g`, we obtain\n$$\\mathrm{sum}\\; (x :: xs')\\; f = \\mathrm{sum}\\; (x :: xs')\\; g.$$\n\nThus, by induction on `xs`, finite foldr-based sums preserve pointwise equality on the summation list, as required by `FiniteSumCongrGoal`.",
+        "milestone_attempts": [],
+        "repairs": [],
+        "remaining_gaps": [],
+        "certificate": {
+          "proof": "by\n  intro A K inst xs\n  induction xs with\n  | nil =>\n      intro f g hfg\n      simp [sum, List.foldr_nil]\n  | cons x xs ih =>\n      intro f g hfg\n      -- head element: use membership of x in x :: xs\n      have hx : f x = g x := by\n        have hxmem : x ∈ x :: xs := by\n          simpa using (List.mem_cons_self (a := x) (l := xs))\n        exact hfg x hxmem\n      -- tail: restrict the hypothesis to xs\n      have hxs : ∀ y, y ∈ xs → f y = g y := by\n        intro y hy\n        have hmem : y ∈ x :: xs := by\n          exact List.mem_cons_of_mem x hy\n        exact hfg y hmem\n      -- apply induction hypothesis to the tail\n      have htail : sum xs f = sum xs g := ih f g hxs\n      -- expose the foldr form in htail so it can rewrite the tails\n      dsimp [sum] at htail\n      -- now unfold sum on the head list and use hx and htail\n      simp [sum, List.foldr_cons, hx, htail]\n",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-finite-sum-congr"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T210404-multi-7bf51889f9",
+      "campaign_iteration": 9
+    },
+    {
+      "target_id": "q-finite-sum-linear",
+      "proposal": {
+        "claim": "MathAILab.FiniteSumLinearGoal, i.e. linearity of the custom finite sum over lists: for any field K, list xs : List A, functions f g : A → K and scalar a : K, the custom sum distributes over addition and (left and right) scalar multiplication.",
+        "assumptions": [
+          "K is equipped with a Lean.Grind.Field structure (a field with the algebraic facts available to the `grind` tactic).",
+          "The finite sum is defined by MathAILab.HiddenQ.sum xs f = xs.foldr (fun x acc => f x + acc) 0.",
+          "All reasoning is carried out in Lean core plus the provided grind tactic; no additional axioms or libraries are used."
+        ],
+        "proof": "We prove the three identities simultaneously by induction on the list xs.\n\nRecall that the custom sum is defined by\n$$\\text{sum } xs\\ f = xs.\\mathsf{foldr}\\ (\\lambda x\\ acc, f\\ x + acc)\\ 0.$$\nIn particular, for the empty list and a cons we have\n$$\\text{sum } []\\ f = 0,$$\n$$\\text{sum } (x :: xs)\\ f = f\\ x + \\text{sum } xs\\ f.$$\n\n**Base case** \\(xs = []\\).\n\nEach sum over the empty list is \\(0\\). Thus the three required equalities become\n\\[0 = 0 + 0,\\qquad 0 = a \\cdot 0,\\qquad 0 = 0 \\cdot a,\\]\nwhich hold in any field by the usual identities \\(0 + 0 = 0\\), \\(a \\cdot 0 = 0\\), and \\(0 \\cdot a = 0\\). These are discharged in Lean by simplifying the definition of `sum` and then using `grind` to close the resulting field equalities.\n\n**Inductive step**. Suppose \\(xs = x :: xs\\) and the induction hypothesis gives:\n1. \\(\\displaystyle \\text{sum } xs\\ (\\lambda y, f y + g y) = \\text{sum } xs\\ f + \\text{sum } xs\\ g,\\)\n2. \\(\\displaystyle \\text{sum } xs\\ (\\lambda y, a \\cdot f y) = a \\cdot \\text{sum } xs\\ f,\\)\n3. \\(\\displaystyle \\text{sum } xs\\ (\\lambda y, f y \\cdot a) = \\text{sum } xs\\ f \\cdot a.\\)\n\nWe prove the three corresponding statements for \\(x :: xs\\).\n\n1. **Additivity.** Expanding the definition of `sum` in the induction hypothesis (turning all sums into `List.foldr` expressions) yields an equality of the form\n\\[\\mathsf{foldr}\\ (\\lambda y\\ acc, f y + g y + acc)\\ 0\\ xs =\n  \\mathsf{foldr}\\ (\\lambda y\\ acc, f y + acc)\\ 0\\ xs +\n  \\mathsf{foldr}\\ (\\lambda y\\ acc, g y + acc)\\ 0\\ xs.\\]\nExpanding the definition of `sum` in the goal for \\(x :: xs\\) gives\n\\[f x + g x + \\mathsf{foldr}\\ (\\lambda y\\ acc, f y + g y + acc)\\ 0\\ xs =\n  f x + \\mathsf{foldr}\\ (\\lambda y\\ acc, f y + acc)\\ 0\\ xs +\n    \\bigl(g x + \\mathsf{foldr}\\ (\\lambda y\\ acc, g y + acc)\\ 0\\ xs\\bigr).\n\\]\nUsing the rewritten induction hypothesis to replace the tail\n\\(\\mathsf{foldr}\\ (\\lambda y\\ acc, f y + g y + acc)\\ 0\\ xs\\) by the sum of the two foldrs, the goal reduces to a purely algebraic identity in \\(K\\), expressing associativity and commutativity of addition. The `grind` tactic proves this equality.\n\n2. **Left scalar multiplication.** Rewriting the second induction hypothesis using the definition of `sum` gives\n\\[\\mathsf{foldr}\\ (\\lambda y\\ acc, a \\cdot f y + acc)\\ 0\\ xs =\n  a \\cdot \\mathsf{foldr}\\ (\\lambda y\\ acc, f y + acc)\\ 0\\ xs.\n\\]\nExpanding the goal for \\(x :: xs\\) using the definition of `sum` yields\n\\[a \\cdot f x + \\mathsf{foldr}\\ (\\lambda y\\ acc, a \\cdot f y + acc)\\ 0\\ xs =\n  a \\cdot \\bigl(f x + \\mathsf{foldr}\\ (\\lambda y\\ acc, f y + acc)\\ 0\\ xs\\bigr).\n\\]\nSubstituting the foldr term on the left-hand side using the rewritten induction hypothesis turns the goal into the distributivity law\n\\[a \\cdot f x + a \\cdot s = a \\cdot (f x + s)\\]\nfor a suitable \\(s\\), which is again a straightforward field equality verified by `grind`.\n\n3. **Right scalar multiplication.** Similarly, rewriting the third induction hypothesis via the sum definition gives\n\\[\\mathsf{foldr}\\ (\\lambda y\\ acc, f y \\cdot a + acc)\\ 0\\ xs =\n  \\mathsf{foldr}\\ (\\lambda y\\ acc, f y + acc)\\ 0\\ xs \\cdot a.\n\\]\nThe goal for \\(x :: xs\\) simplifies to\n\\[f x \\cdot a + \\mathsf{foldr}\\ (\\lambda y\\ acc, f y \\cdot a + acc)\\ 0\\ xs =\n  \\bigl(f x + \\mathsf{foldr}\\ (\\lambda y\\ acc, f y + acc)\\ 0\\ xs\\bigr) \\cdot a.\n\\]\nAfter rewriting the foldr term with the induction hypothesis, this becomes the right-distributivity identity\n\\[f x \\cdot a + s \\cdot a = (f x + s) \\cdot a,\\]\nwhich `grind` again proves from the field axioms.\n\nThus, by induction on the list xs, all three identities hold for all xs, f, g, and a in any field K, establishing `MathAILab.FiniteSumLinearGoal`.",
+        "milestone_attempts": [],
+        "repairs": [],
+        "remaining_gaps": [],
+        "certificate": {
+          "proof": "intro A K instK xs f g a\ninduction xs with\n| nil =>\n    constructor\n    ·\n      simp [HiddenQ.sum]\n      grind\n    ·\n      constructor\n      ·\n        simp [HiddenQ.sum]\n        grind\n      ·\n        simp [HiddenQ.sum]\n        grind\n| cons x xs ih =>\n    rcases ih with ⟨ih_add, ih_left, ih_right⟩\n    constructor\n    ·\n      have ih_add' := ih_add\n      simp [HiddenQ.sum] at ih_add'\n      simp [HiddenQ.sum]\n      rw [ih_add']\n      grind\n    ·\n      constructor\n      ·\n        have ih_left' := ih_left\n        simp [HiddenQ.sum] at ih_left'\n        simp [HiddenQ.sum]\n        rw [ih_left']\n        grind\n      ·\n        have ih_right' := ih_right\n        simp [HiddenQ.sum] at ih_right'\n        simp [HiddenQ.sum]\n        rw [ih_right']\n        grind",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-finite-sum-linear"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T225442-multi-8c10d33db0",
+      "campaign_iteration": 15
+    },
+    {
+      "target_id": "q-data-truncation",
+      "proposal": {
+        "claim": "MathAILab.DataTruncationGoal",
+        "assumptions": [
+          "Exactly the hypotheses in MathAILab.DataTruncationGoal."
+        ],
+        "proof": "We must show that for any horizon $H$, data table $\\text{data} : \\mathbb{N} \\to \\text{Matrix}\\ N\\ K$, time $n$, and vertices $x,y$, if $n \\le H$ and $x,y \\in B$ then\n$$\\text{truncateData}\\ B\\ H\\ \\text{data}\\ n\\ x\\ y = \\text{data}\\ n\\ x\\ y.$$\n\nBy definition,\n$$\\text{truncateData}\\ B\\ H\\ \\text{data}\\ n\\ x\\ y =\n  \\begin{cases}\n    \\text{data}\\ n\\ x\\ y, &\\text{if } n \\le H \\land x \\in B \\land y \\in B, \\\\\n    0, &\\text{otherwise.}\n  \\end{cases}$$\n\nUnder the hypotheses $n \\le H$, $x \\in B$, and $y \\in B$, the condition\n$$n \\le H \\land x \\in B \\land y \\in B$$\nclearly holds. Therefore, by case distinction on the defining \"if\" expression, the first branch is taken and we obtain exactly\n$$\\text{truncateData}\\ B\\ H\\ \\text{data}\\ n\\ x\\ y = \\text{data}\\ n\\ x\\ y,$$\nas required.",
+        "milestone_attempts": [],
+        "repairs": [],
+        "remaining_gaps": [],
+        "certificate": {
+          "proof": "by\n  intro N K instK B H data n x y hn hx hy\n  unfold truncateData\n  have hcond : n ≤ H ∧ x ∈ B ∧ y ∈ B :=\n    And.intro hn (And.intro hx hy)\n  simpa [hcond]",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-data-truncation"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T205619-multi-27b384de1a",
+      "campaign_iteration": 4,
+      "recovered_from": "Completed CA response in interrupted native run; must still be rechecked by Lean."
+    },
+    {
+      "target_id": "q-finite-sum-monotone",
+      "proposal": {
+        "claim": "MathAILab.FiniteSumMonotoneGoal",
+        "assumptions": [
+          "Exactly the hypotheses in MathAILab.FiniteSumMonotoneGoal."
+        ],
+        "proof": "We prove the statement by induction on the list `xs`.\n\nLet `A, K` be types with the given field and order structure, let `xs : List A`, and let `f g : A → K` satisfy the pointwise inequality hypothesis `∀ x, x ∈ xs → f x ≤ g x`. We must show `sum xs f ≤ sum xs g`.\n\n**Base case:** `xs = []`.\n\nThen the hypothesis is vacuous. By definition,\n\\[\n  sum [] f = List.foldr (fun x acc => f x + acc) 0 [] = 0,\n\\]\nusing `List.foldr_nil`, and similarly `sum [] g = 0`. Hence `sum [] f = 0 ≤ 0 = sum [] g`, as required.\n\n**Inductive step:** Suppose the result holds for a list `xs` and consider `x :: xs`.\nAssume `∀ y, y ∈ x :: xs → f y ≤ g y`. First, we extract the inequality on the head:\n\\[\n  h_{\\text{head}} : f x ≤ g x,\n\\]\nby applying the hypothesis at `x` and using that `x ∈ x :: xs`.\n\nNext, we restrict the hypothesis to the tail `xs`: for any `y` with `y ∈ xs`, we have `y ∈ x :: xs`, hence\n\\[\n  h_{\\text{tail}}(y) : f y ≤ g y.\n\\]\nBy the induction hypothesis applied to `xs`, `f`, `g`, and `h_{\\text{tail}}`, we obtain\n\\[\n  h_{\\text{IH}} : sum xs f ≤ sum xs g.\n\\]\n\nNow we compute the sums over `x :: xs` using the definition of `sum` and `List.foldr_cons`:\n\\[\n  sum (x :: xs) f = f x + sum xs f,\n  \\qquad\n  sum (x :: xs) g = g x + sum xs g.\n\\]\nTherefore the desired inequality is\n\\[\n  f x + sum xs f ≤ g x + sum xs g.\n\\]\nIn an ordered ring, addition is monotone in each argument, so from `h_{\\text{head}} : f x ≤ g x` and `h_{\\text{IH}} : sum xs f ≤ sum xs g` we conclude\n\\[\n  f x + sum xs f ≤ g x + sum xs g.\n\\]\nThis is exactly `sum (x :: xs) f ≤ sum (x :: xs) g`.\n\nBy induction on `xs`, the inequality `sum xs f ≤ sum xs g` holds for all finite lists `xs` under the pointwise assumption `f x ≤ g x` on the entries of `xs`. This proves `MathAILab.FiniteSumMonotoneGoal`.",
+        "milestone_attempts": [],
+        "repairs": [],
+        "remaining_gaps": [],
+        "certificate": {
+          "proof": "intro A K instField instLE instLT instLin instLaw instOrd xs\ninduction xs with\n| nil =>\n    intro f g hfg\n    unfold sum\n    simp [List.foldr_nil]\n| cons x xs ih =>\n    intro f g hfg\n\n    -- inequality on the head element\n    have hxmem : x ∈ (x :: xs) := by\n      exact List.mem_cons_self\n    have h_head : f x ≤ g x := hfg x hxmem\n\n    -- pointwise inequality on the tail\n    have h_tail : ∀ y, y ∈ xs → f y ≤ g y := by\n      intro y hy\n      have hymem : y ∈ (x :: xs) := by\n        exact List.mem_cons_of_mem x hy\n      exact hfg y hymem\n\n    -- apply induction hypothesis to the tail\n    have ih_apply : sum xs f ≤ sum xs g := ih f g h_tail\n\n    -- expand sums over (x :: xs)\n    have hsumf : sum (x :: xs) f = f x + sum xs f := by\n      unfold sum\n      simp [List.foldr_cons, sum]\n    have hsumg : sum (x :: xs) g = g x + sum xs g := by\n      unfold sum\n      simp [List.foldr_cons, sum]\n\n    -- rewrite and finish with ordered-ring reasoning\n    rw [hsumf, hsumg]\n    grind",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-finite-sum-monotone"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight\\attempts\\20261130T231824-multi-e5082e13aa",
+      "campaign_iteration": 24
+    }
+  ],
+  "campaign_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-campaign-20261130-overnight",
+  "max_model_calls": 3,
+  "deadline": "2026-12-01T01:23:31.307877+00:00",
+  "remaining_seconds": 6529.076728,
+  "remaining_model_calls": 35
+}

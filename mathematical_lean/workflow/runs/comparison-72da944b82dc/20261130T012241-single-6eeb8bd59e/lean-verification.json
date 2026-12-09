@@ -1,0 +1,40 @@
+{
+  "engine": "lean4",
+  "status": "failed",
+  "target": "formal_proof",
+  "scope": "Only the repository-owned Lean statement; prose and experimental modelling require review.",
+  "independently_verified": false,
+  "certificate_valid": false,
+  "checks": [],
+  "gaps": [
+    "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof."
+  ],
+  "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+  "benchmark_sha256": "0948a0ca83064fd8803d8088784cb30e15195d2e1a8a7436acc3c1ef691b20f2",
+  "target_id": "bench-sum-counterexample",
+  "formal_target": "MathAILab.SumCounterexampleGoal",
+  "narrative_alignment": {
+    "claim_text_matches": false,
+    "assumptions_text_match": false,
+    "semantic_equivalence": "not_assessed",
+    "blocks_formal_check": false
+  },
+  "target_binding": "repository_owned",
+  "source": "import Lean\nnamespace MathAILab\ndef SumCounterexampleGoal : Prop :=\n  ∀ (K : Type) [Lean.Grind.Field K], ∃ x y u v : K, x+y=u+v ∧ x≠u\nend MathAILab\n\nopen MathAILab\nset_option maxHeartbeats 200000\nset_option maxRecDepth 512\ntheorem MathAILab.candidate : MathAILab.SumCounterexampleGoal := by\n  intro K inst\n  have h1 : ∃ x y u v : K, x + y = u + v ∧ x ≠ u\n    exact ⟨1, 1, 0, 2, by grind⟩\n\n#print axioms MathAILab.candidate\n",
+  "source_sha256": "e106bb2de6ac610e85e1c2e035d8069fcb88c9bb4b3fea61df7478e63792a6a2",
+  "toolchain": {
+    "engine": "lean4",
+    "required_version": "4.35.0",
+    "available": true,
+    "executable": "C:\\Users\\kevin\\.elan\\toolchains\\leanprover--lean4---v4.35.0\\bin\\lean.exe",
+    "version": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+    "reason": null
+  },
+  "compiler": {
+    "return_code": 1,
+    "timed_out": false,
+    "output_truncated": false,
+    "output": "{\"caption\":\"\",\"data\":\"unexpected token '#print'; expected ':=' or '|'\",\"endPos\":{\"column\":6,\"line\":15},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":true,\"kind\":\"[anonymous]\",\"pos\":{\"column\":32,\"line\":13},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"Function expected at\\n  u\\nbut this term has type\\n  K\\n\\nNote: Expected a function because this term is being applied to the argument\\n  exact\",\"endPos\":{\"column\":32,\"line\":13},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":47,\"line\":12},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"Missing cases:\\n\",\"endPos\":{\"column\":32,\"line\":13},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":7,\"line\":12},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"unsolved goals\\nK : Type\\ninst : Lean.Grind.Field K\\nh1 : ∃ x y u v, x + y = u + v ∧ x ≠ sorry\\n⊢ ∃ x y u v, x + y = u + v ∧ x ≠ u\",\"endPos\":{\"column\":32,\"line\":13},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"Tactic.unsolvedGoals\",\"pos\":{\"column\":65,\"line\":10},\"severity\":\"error\"}\n{\"caption\":\"\",\"data\":\"'MathAILab.candidate' depends on axioms: [sorryAx]\",\"endPos\":{\"column\":6,\"line\":15},\"fileName\":\"Candidate.lean\",\"isSilent\":false,\"keepFullRange\":false,\"kind\":\"[anonymous]\",\"pos\":{\"column\":0,\"line\":15},\"severity\":\"information\"}\n",
+    "elapsed_seconds": 1.0391
+  }
+}
