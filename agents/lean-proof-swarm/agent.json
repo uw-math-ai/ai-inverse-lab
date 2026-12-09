@@ -1,514 +1,73 @@
 {
   "version": 1,
   "name": "Math research swarm (conjecture, search, prove in Lean)",
-  "description": "Mathematical research in two kinds of job sharing a durable theorem ledger per study. Research runs: a director reads the ledger and sets directions, explorers propose conjectures, sandboxed searches, adversarial refuters and implementers test them, a librarian checks novelty, and a mathematician, referee and line-by-line analyst write informal proofs; results passing the promotion gate are queued in the ledger, with no Lean in the run. Verify runs (mode verify) are the Lean backend: they audit each queued statement with independent formalizations, wait for a person to approve its hash, then prove it lemma by lemma across jobs; proved lemmas go into a per-study library, stuck lemmas are decomposed, sent to a stronger model, then flagged for a person. Theorem mode proves or disproves one statement. A result counts as proved only if the Lean kernel (4.36.0-rc2 + Mathlib) accepts it with no axioms beyond propext, Classical.choice and Quot.sound. Lean and Mathlib are cached per server in lean-mathlib (about 10 GB; first run 10-30 minutes). The models input routes each role over connection/model chains with fallback. With llm=platform it incurs model charges, capped by max_children. Smoke presets make no model calls. Recommended server: doppio.",
+  "description": "Mathematical research with a durable theorem ledger per study. Research runs: a director sets directions, explorers propose conjectures, sandboxed searches and refuters test them, a librarian checks novelty, and a mathematician, referee and analyst write informal proofs; promoted results are queued in the ledger. Verify runs are the Lean backend: audit each statement, wait for a person to approve its hash, then prove it lemma by lemma across jobs, escalating stuck lemmas. Proved means the Lean kernel (4.36.0-rc2 + Mathlib) accepts it with only standard axioms. Smoke presets make no model calls. Recommended server: doppio.",
   "image": "research-agent-runtime:v1",
-  "command": [
-    "python",
-    "run.py"
-  ],
+  "command": ["python", "run.py"],
   "inputs_schema": {
     "type": "object",
     "properties": {
-      "preset": {
-        "type": "string",
-        "enum": [
-          "custom",
-          "smoke_platform",
-          "smoke_gate",
-          "smoke_swarm",
-          "smoke_formalize",
-          "smoke_research",
-          "smoke_verify"
-        ],
-        "title": "Preset",
-        "description": "custom: your problem. smoke_verify: verify mode on one target with mock subagents (needs Lean; uses a throwaway ledger). smoke_platform: mock subagents + TheoremSearch, no Lean (no dataset needed). smoke_gate: Lean + automation, no subagents. smoke_swarm: Lean + mock planner/prover/critic subagents. smoke_formalize: Lean + mock formalizers. smoke_research: research loop with mock models and real sandboxed searches, no Lean. Smoke presets make no model calls."
-      },
-      "mode": {
-        "type": "string",
-        "enum": [
-          "auto",
-          "research",
-          "verify",
-          "theorem"
-        ],
-        "title": "Mode",
-        "description": "auto (default): research with a topic, theorem with a problem or Lean statement, verify with only a study. research: discovery run that writes the ledger. verify: the Lean backend working through the study's queue. theorem: prove one theorem."
-      },
-      "study": {
-        "type": "string",
-        "maxLength": 80,
-        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$",
-        "title": "Study (ledger name)",
-        "description": "The ledger shared by the research and verify runs of one study. Research runs without it use a name derived from the topic."
-      },
-      "ledger_seed": {
-        "type": "object",
-        "title": "Ledger to merge in",
-        "description": "An exported ledger.json (for example the copy kept in git): results, lemmas and gotchas are merged into the study's ledger at the start."
-      },
-      "verification": {
-        "type": "string",
-        "enum": [
-          "queue",
-          "inline",
-          "off"
-        ],
-        "title": "Lean in research runs",
-        "description": "queue (default): no Lean in discovery; promoted results go to the ledger for verify runs. inline: prove the targets in Lean inside this run (the old behaviour). off: neither."
-      },
-      "targets": {
-        "type": "array",
-        "maxItems": 10,
-        "title": "Mandatory targets",
-        "description": "Theorems that must be worked on, as {title, statement, lean_statement}. Research runs always select them and explore beyond them; verify runs add them to the queue. A lean_statement counts as human-signed.",
-        "items": {
-          "type": "object",
-          "properties": {
-            "title": {
-              "type": "string",
-              "maxLength": 200
-            },
-            "statement": {
-              "type": "string",
-              "maxLength": 20000
-            },
-            "lean_statement": {
-              "type": "string",
-              "maxLength": 8000
-            },
-            "kind": {
-              "type": "string",
-              "enum": [
-                "universal",
-                "existence"
-              ]
-            },
-            "test_plan": {
-              "type": "string",
-              "maxLength": 4000
-            }
-          },
-          "additionalProperties": false
-        }
-      },
-      "director": {
-        "type": "boolean",
-        "title": "Research director",
-        "description": "A lead-model director reads the ledger and journal and sets each round's directions (default true)."
-      },
-      "librarian": {
-        "type": "boolean",
-        "title": "Librarian",
-        "description": "Literature and novelty check before selection (default true)."
-      },
-      "analyst": {
-        "type": "boolean",
-        "title": "Line-by-line analyst",
-        "description": "Checks referee-accepted proofs line by line; objections go back to the mathematician (default true)."
-      },
-      "refuters": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 4,
-        "title": "Refuters per accepted proof",
-        "description": "Adversarial searches against each claim whose proof was accepted (default 2)."
-      },
-      "implementers": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 1,
-        "title": "Implementers",
-        "description": "Implement each target's algorithm and run it on synthetic data (default 1)."
-      },
-      "promote_min_relevance": {
-        "type": "number",
-        "minimum": 1,
-        "maximum": 5,
-        "title": "Promotion: least relevance",
-        "description": "Least constructive score (1-5) for the verification queue (default 3; mandatory targets are exempt)."
-      },
-      "approve": {
-        "type": "array",
-        "maxItems": 20,
-        "title": "Approve statements",
-        "description": "Verify mode: [{id, sha256}] freezes the audited Lean statement with that hash (read it in the last verify report first).",
-        "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "maxLength": 20
-            },
-            "sha256": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{64}$"
-            }
-          },
-          "required": [
-            "id",
-            "sha256"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "confirm": {
-        "type": "array",
-        "maxItems": 20,
-        "items": {
-          "type": "string",
-          "maxLength": 20
-        },
-        "title": "Confirm results",
-        "description": "Verify mode: ids of kernel_verified results a person has checked (state human_confirmed)."
-      },
-      "auto_freeze": {
-        "type": "boolean",
-        "title": "Freeze without a person",
-        "description": "Verify mode: freeze audited statements whose independent formalizations agree, without approval. Marked unsigned. For tests (default false)."
-      },
-      "split_after": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 20,
-        "title": "Prover attempts before escalating",
-        "description": "Verify mode: prover calls per lemma before it is decomposed, then sent to the strong model, then to a person (default 3)."
-      },
-      "verify_slice_seconds": {
-        "type": "integer",
-        "minimum": 60,
-        "maximum": 85000,
-        "title": "Slice per result (s)",
-        "description": "Verify mode: time per result before moving to the next in priority order (default 3600)."
-      },
-      "diverse": {
-        "type": "boolean",
-        "title": "Model diversity",
-        "description": "Parallel provers, experimenters, refuters, implementers and formalizers take turns over the entries of their models chain, so attempts come from different models (default false)."
-      },
-      "llm": {
-        "type": "string",
-        "enum": [
-          "platform",
-          "mock",
-          "none"
-        ],
-        "title": "Model use",
-        "description": "platform: subagents call models (charges apply). mock: deterministic no-cost subagents (testing). none: no subagents; Lean automation only (needs lean_statement). Default platform."
-      },
-      "topic": {
-        "type": "string",
-        "maxLength": 20000,
-        "title": "Research topic",
-        "description": "Research mode: the harness proposes conjectures on this topic, tries to refute them by computer search, and tries to prove the best survivors. Leave empty to prove one theorem (problem or Lean statement)."
-      },
-      "background": {
-        "type": "string",
-        "maxLength": 30000,
-        "title": "Research background",
-        "description": "Research mode: definitions, known results, or findings from an earlier run."
-      },
-      "research_rounds": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 6,
-        "title": "Research rounds",
-        "description": "Rounds of conjecture, test and refine (default 2)."
-      },
-      "explorers": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 5,
-        "title": "Explorers per round",
-        "description": "Astra calls proposing conjectures from different angles (default 3)."
-      },
-      "conjectures_per_round": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 20,
-        "title": "Conjectures per round",
-        "description": "Default 6."
-      },
-      "research_targets": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 5,
-        "title": "Conjectures to prove",
-        "description": "Survivors that get a proof attempt besides the mandatory targets (default 2)."
-      },
-      "proof_revisions": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 6,
-        "title": "Informal proof revisions",
-        "description": "Rewrites after referee or analyst objections (default 3)."
-      },
-      "counterexample_search": {
-        "type": "boolean",
-        "title": "Counterexample search",
-        "description": "Single theorem: search for a counterexample before proving (default true)."
-      },
-      "search_seconds": {
-        "type": "integer",
-        "minimum": 5,
-        "maximum": 3600,
-        "title": "Search time (s)",
-        "description": "Per counterexample or construction search (default 300)."
-      },
-      "problem": {
-        "type": "string",
-        "maxLength": 20000,
-        "title": "Problem (informal)",
-        "description": "The statement in ordinary mathematics. Used for formalization (when no Lean statement is given), planning, the critic and literature search."
-      },
-      "lean_statement": {
-        "type": "string",
-        "maxLength": 8000,
-        "title": "Lean statement",
-        "description": "e.g. theorem foo (n : ℕ) (h : 0 < n) : ... (no proof). A statement given here counts as human-signed and is frozen as is."
-      },
-      "theorem_name": {
-        "type": "string",
-        "maxLength": 80,
-        "pattern": "^[A-Za-z_][A-Za-z0-9_']*$",
-        "title": "Theorem name",
-        "description": "Name for an auto-formalized statement (default main_theorem)."
-      },
-      "context_lean": {
-        "type": "string",
-        "maxLength": 30000,
-        "title": "Vetted Lean context",
-        "description": "Definitions and lemmas (trusted, written by you) placed after the imports in every file; no import lines."
-      },
-      "prelude": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "maxLength": 200
-        },
-        "maxItems": 40,
-        "title": "Imports",
-        "description": "Module list replacing the default imports (import Mathlib with 12 GB or more of memory, else a broad prelude). With the dataset, every module must be in the bundle."
-      },
-      "models": {
-        "type": "object",
-        "title": "Model routing",
-        "description": "Ordered fallback chains per role. Keys: default, lead, worker, or a role name (lead: planner, judge, critic, explorer, selector, mathematician, referee, director, librarian, analyst, decomposer, prover_strong; worker: formalizer, prover, experimenter, refuter, implementer). Values: lists of {connection, model, tier}. A call moves to the next entry on a usage or rate limit, unknown model or rejected account.",
-        "additionalProperties": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 8,
-          "items": {
-            "type": "object",
-            "properties": {
-              "connection": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "model": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
-              },
-              "tier": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 40
-              }
-            },
-            "additionalProperties": false
-          }
-        }
-      },
-      "lead_tier": {
-        "type": "string",
-        "enum": [
-          "astra",
-          "sol"
-        ],
-        "title": "Planner/judge/critic tier",
-        "description": "Without models: astra (default) sends lead calls to an approved astra plan (tick one under Subagents), falling back to sol. sol: every role at sol."
-      },
-      "astra_connection": {
-        "type": "string",
-        "maxLength": 100,
-        "title": "Astra account",
-        "description": "Approved account alias for lead calls (default auto)."
-      },
-      "worker_connection": {
-        "type": "string",
-        "maxLength": 100,
-        "title": "Worker account",
-        "description": "Approved account alias for formalizers and provers (default auto, tier sol)."
-      },
-      "lean": {
-        "type": "string",
-        "enum": [
-          "auto",
-          "download",
-          "dataset",
-          "system",
-          "none"
-        ],
-        "title": "Lean source",
-        "description": "auto (default): Lean + Mathlib from the server's shared cache, else download it there (without the cache: into scratch, unless the dataset is selected), else the dataset, else lean on PATH, else none. download or dataset: require that source. none: nothing is verified."
-      },
-      "lean_dataset": {
-        "type": "string",
-        "maxLength": 100,
-        "title": "Lean dataset name",
-        "description": "Default lean-prelude-4.36.0-rc2."
-      },
-      "download_toolchain": {
-        "type": "boolean",
-        "title": "Download Lean toolchain",
-        "description": "Download the Linux toolchain from GitHub when the dataset has none (default true)."
-      },
-      "literature": {
-        "type": "boolean",
-        "title": "TheoremSearch",
-        "description": "Query TheoremSearch at intake and at claim time (default true)."
-      },
-      "automation": {
-        "type": "boolean",
-        "title": "Automation ladder",
-        "description": "Try rfl, decide, norm_num, simp, omega, linarith, positivity, ring, nlinarith, aesop, simp_all and exact? before spending subagents (default true)."
-      },
-      "critic": {
-        "type": "boolean",
-        "title": "Critic",
-        "description": "Astra faithfulness critic after the gate passes (default true)."
-      },
-      "max_concurrent": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 20,
-        "title": "Concurrent subagents",
-        "description": "Default 20."
-      },
-      "max_children": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 500,
-        "title": "Subagent budget",
-        "description": "Total subagents (each is one model call). Default 120."
-      },
-      "max_attempts_per_node": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 50,
-        "title": "Prover calls per node",
-        "description": "Default 6."
-      },
-      "parallel_per_node": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 10,
-        "title": "Parallel provers per node",
-        "description": "Default 3."
-      },
-      "max_replans": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 5,
-        "title": "Replans",
-        "description": "New blueprints after every open node is parked (default 2; then parked nodes are unparked up to max_unparks times while time remains)."
-      },
-      "max_unparks": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 10,
-        "title": "Unparks",
-        "description": "After the replans, while time and subagents remain, give parked nodes fresh attempt caps this many times (default 4)."
-      },
-      "formalizer_candidates": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 8,
-        "title": "Formalizer subagents",
-        "description": "Default 3."
-      },
-      "formalizer_repairs": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 5,
-        "title": "Formalizer repair rounds",
-        "description": "When no proposed statement elaborates, send Lean's errors back to the formalizers this many times before giving up (default 2)."
-      },
-      "child_lean_rounds": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 10,
-        "title": "Lean rounds in subagents",
-        "description": "Formalizer and prover subagents compile their own output with the cached Lean + Mathlib and repair it, up to this many model calls each (default 4; 0 turns it off). The parent still re-checks everything."
-      },
-      "lean_child_memory_mb": {
-        "type": "integer",
-        "minimum": 1024,
-        "maximum": 65536,
-        "title": "Lean subagent memory (MB)",
-        "description": "Memory requested for formalizer and prover subagents that run Lean (default 16384; at most this manifest's memory_mb)."
-      },
-      "lean_child_concurrency": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 20,
-        "title": "Lean subagents at once",
-        "description": "Most formalizer and prover subagents running Lean at the same time (default 6)."
-      },
-      "time_budget_seconds": {
-        "type": "integer",
-        "minimum": 60,
-        "maximum": 85000,
-        "title": "Time budget (s)",
-        "description": "Default 10800."
-      },
-      "call_timeout": {
-        "type": "integer",
-        "minimum": 60,
-        "maximum": 3600,
-        "title": "Model call timeout (s)",
-        "description": "Default 900."
-      },
-      "lean_timeout": {
-        "type": "integer",
-        "minimum": 60,
-        "maximum": 3600,
-        "title": "Lean batch timeout (s)",
-        "description": "Default 1800 when importing all of Mathlib, else 900."
-      },
-      "max_heartbeats": {
-        "type": "integer",
-        "minimum": 10000,
-        "maximum": 4000000,
-        "title": "maxHeartbeats per candidate",
-        "description": "Default 200000."
-      },
-      "batch_size": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 200,
-        "title": "Candidates per Lean batch",
-        "description": "Default 40."
-      },
-      "mock": {
-        "type": "object",
-        "title": "Mock replies (llm=mock)",
-        "description": "statements, plan, proofs {node: [...]}, disproofs {node: proof} for no-cost tests."
-      },
-      "expect": {
-        "type": "string",
-        "enum": [
-          "proved",
-          "disproved",
-          "unproved",
-          "unchecked",
-          "completed"
-        ],
-        "title": "Expected outcome",
-        "description": "For smoke tests: exit 1 if the run ends differently."
-      }
+      "preset": {"type": "string", "enum": ["custom", "smoke_platform", "smoke_gate", "smoke_swarm", "smoke_formalize", "smoke_research", "smoke_verify"], "title": "Preset", "description": "custom: your problem. smoke_* presets use mock subagents: verify (Lean), platform (no Lean), gate, swarm, formalize, research (no Lean)."},
+      "mode": {"type": "string", "enum": ["auto", "research", "verify", "theorem"], "title": "Mode", "description": "auto (default): research with a topic, theorem with a problem, verify with only a study."},
+      "study": {"type": "string", "maxLength": 80, "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$", "title": "Study (ledger name)", "description": "Ledger name shared by the research and verify runs of one study."},
+      "ledger_seed": {"type": "object", "title": "Ledger to merge in", "description": "An exported ledger.json to merge into the study's ledger."},
+      "verification": {"type": "string", "enum": ["queue", "inline", "off"], "title": "Lean in research runs", "description": "queue (default): promoted results go to the ledger for verify runs. inline: prove in Lean in this run. off: neither."},
+      "targets": {"type": "array", "maxItems": 10, "title": "Mandatory targets", "description": "Theorems that must be worked on ({title, statement, lean_statement}). A lean_statement counts as human-signed.", "items": {"type": "object", "properties": {"title": {"type": "string", "maxLength": 200}, "statement": {"type": "string", "maxLength": 20000}, "lean_statement": {"type": "string", "maxLength": 8000}, "kind": {"type": "string", "enum": ["universal", "existence"]}, "test_plan": {"type": "string", "maxLength": 4000}}, "additionalProperties": false}},
+      "director": {"type": "boolean", "title": "Research director", "description": "Director sets each round's directions from the ledger (default true)."},
+      "librarian": {"type": "boolean", "title": "Librarian", "description": "Novelty check before selection (default true)."},
+      "analyst": {"type": "boolean", "title": "Line-by-line analyst", "description": "Line-by-line check of accepted proofs (default true)."},
+      "refuters": {"type": "integer", "minimum": 0, "maximum": 4, "title": "Refuters per accepted proof", "description": "Adversarial searches per accepted proof (default 2)."},
+      "implementers": {"type": "integer", "minimum": 0, "maximum": 1, "title": "Implementers", "description": "Implement and run each target's algorithm (default 1)."},
+      "promote_min_relevance": {"type": "number", "minimum": 1, "maximum": 5, "title": "Promotion: least relevance", "description": "Least relevance (1-5) for the verification queue (default 3)."},
+      "approve": {"type": "array", "maxItems": 20, "title": "Approve statements", "description": "Verify mode: [{id, sha256}] freezes an audited statement with that hash.", "items": {"type": "object", "properties": {"id": {"type": "string", "maxLength": 20}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}, "required": ["id", "sha256"], "additionalProperties": false}},
+      "confirm": {"type": "array", "maxItems": 20, "items": {"type": "string", "maxLength": 20}, "title": "Confirm results", "description": "Verify mode: kernel_verified result ids a person has checked."},
+      "auto_freeze": {"type": "boolean", "title": "Freeze without a person", "description": "Verify mode: freeze statements whose formalizations agree without approval (tests only)."},
+      "split_after": {"type": "integer", "minimum": 1, "maximum": 20, "title": "Prover attempts before escalating", "description": "Verify mode: prover calls per lemma before escalating (default 3)."},
+      "verify_slice_seconds": {"type": "integer", "minimum": 60, "maximum": 85000, "title": "Slice per result (s)", "description": "Verify mode: seconds per result per slice (default 3600)."},
+      "diverse": {"type": "boolean", "title": "Model diversity", "description": "Parallel workers rotate over their models chain (default false)."},
+      "llm": {"type": "string", "enum": ["platform", "mock", "none"], "title": "Model use", "description": "platform (default): subagents call models (charges apply). mock: no-cost subagents. none: Lean automation only."},
+      "topic": {"type": "string", "maxLength": 20000, "title": "Research topic", "description": "Research mode: conjectures on this topic are proposed, searched for counterexamples and proved. Leave empty to prove one theorem."},
+      "background": {"type": "string", "maxLength": 30000, "title": "Research background", "description": "Research mode: definitions, known results, or findings from an earlier run."},
+      "research_rounds": {"type": "integer", "minimum": 1, "maximum": 6, "title": "Research rounds", "description": "Rounds of conjecture, test and refine (default 2)."},
+      "explorers": {"type": "integer", "minimum": 1, "maximum": 5, "title": "Explorers per round", "description": "Astra calls proposing conjectures from different angles (default 3)."},
+      "conjectures_per_round": {"type": "integer", "minimum": 1, "maximum": 20, "title": "Conjectures per round", "description": "Default 6."},
+      "research_targets": {"type": "integer", "minimum": 0, "maximum": 5, "title": "Conjectures to prove", "description": "Survivors that get a proof attempt besides the mandatory targets (default 2)."},
+      "proof_revisions": {"type": "integer", "minimum": 0, "maximum": 6, "title": "Informal proof revisions", "description": "Rewrites after referee or analyst objections (default 3)."},
+      "counterexample_search": {"type": "boolean", "title": "Counterexample search", "description": "Single theorem: search for a counterexample before proving (default true)."},
+      "search_seconds": {"type": "integer", "minimum": 5, "maximum": 3600, "title": "Search time (s)", "description": "Per counterexample or construction search (default 300)."},
+      "problem": {"type": "string", "maxLength": 20000, "title": "Problem (informal)", "description": "The statement in ordinary mathematics."},
+      "lean_statement": {"type": "string", "maxLength": 8000, "title": "Lean statement", "description": "theorem foo (n : ℕ) : ... (no proof). Counts as human-signed."},
+      "theorem_name": {"type": "string", "maxLength": 80, "pattern": "^[A-Za-z_][A-Za-z0-9_']*$", "title": "Theorem name", "description": "Name for an auto-formalized statement (default main_theorem)."},
+      "context_lean": {"type": "string", "maxLength": 30000, "title": "Vetted Lean context", "description": "Trusted definitions placed after the imports; no import lines."},
+      "prelude": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 40, "title": "Imports", "description": "Imports replacing the default (Mathlib with 12 GB or more of memory, else a broad prelude)."},
+      "models": {"type": "object", "title": "Model routing", "description": "Fallback chains per role (default, lead, worker or a role): lists of {connection, model, tier}.", "additionalProperties": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "object", "properties": {"connection": {"type": "string", "minLength": 1, "maxLength": 100}, "model": {"type": "string", "minLength": 1, "maxLength": 200}, "tier": {"type": "string", "minLength": 1, "maxLength": 40}}, "additionalProperties": false}}},
+      "lead_tier": {"type": "string", "enum": ["astra", "sol"], "title": "Planner/judge/critic tier", "description": "Without models: astra (default) for lead calls, falling back to sol; or sol for every role."},
+      "astra_connection": {"type": "string", "maxLength": 100, "title": "Astra account", "description": "Approved account alias for lead calls (default auto)."},
+      "worker_connection": {"type": "string", "maxLength": 100, "title": "Worker account", "description": "Approved account alias for formalizers and provers (default auto, tier sol)."},
+      "lean": {"type": "string", "enum": ["auto", "download", "dataset", "system", "none"], "title": "Lean source", "description": "auto (default): cached Lean, else download, else dataset, else PATH. none: no verification."},
+      "lean_dataset": {"type": "string", "maxLength": 100, "title": "Lean dataset name", "description": "Default lean-prelude-4.36.0-rc2."},
+      "download_toolchain": {"type": "boolean", "title": "Download Lean toolchain", "description": "Download the Linux toolchain from GitHub when the dataset has none (default true)."},
+      "literature": {"type": "boolean", "title": "TheoremSearch", "description": "Query TheoremSearch at intake and at claim time (default true)."},
+      "automation": {"type": "boolean", "title": "Automation ladder", "description": "Try standard tactics and exact? before subagents (default true)."},
+      "critic": {"type": "boolean", "title": "Critic", "description": "Astra faithfulness critic after the gate passes (default true)."},
+      "max_concurrent": {"type": "integer", "minimum": 1, "maximum": 20, "title": "Concurrent subagents", "description": "Default 20."},
+      "max_children": {"type": "integer", "minimum": 1, "maximum": 500, "title": "Subagent budget", "description": "Total subagents (each is one model call). Default 120."},
+      "max_attempts_per_node": {"type": "integer", "minimum": 1, "maximum": 50, "title": "Prover calls per node", "description": "Default 6."},
+      "parallel_per_node": {"type": "integer", "minimum": 1, "maximum": 10, "title": "Parallel provers per node", "description": "Default 3."},
+      "max_replans": {"type": "integer", "minimum": 0, "maximum": 5, "title": "Replans", "description": "New blueprints after every node is parked (default 2)."},
+      "max_unparks": {"type": "integer", "minimum": 0, "maximum": 10, "title": "Unparks", "description": "Fresh attempt caps for parked nodes (default 4)."},
+      "formalizer_candidates": {"type": "integer", "minimum": 1, "maximum": 8, "title": "Formalizer subagents", "description": "Default 3."},
+      "formalizer_repairs": {"type": "integer", "minimum": 0, "maximum": 5, "title": "Formalizer repair rounds", "description": "Times Lean errors go back to the formalizers (default 2)."},
+      "child_lean_rounds": {"type": "integer", "minimum": 0, "maximum": 10, "title": "Lean rounds in subagents", "description": "Subagents compile and repair their own Lean, up to this many calls each (default 4; 0 off)."},
+      "lean_child_memory_mb": {"type": "integer", "minimum": 1024, "maximum": 65536, "title": "Lean subagent memory (MB)", "description": "Memory for subagents that run Lean (default 16384)."},
+      "lean_child_concurrency": {"type": "integer", "minimum": 1, "maximum": 20, "title": "Lean subagents at once", "description": "Lean subagents at once (default 2)."},
+      "time_budget_seconds": {"type": "integer", "minimum": 60, "maximum": 85000, "title": "Time budget (s)", "description": "Default 10800."},
+      "call_timeout": {"type": "integer", "minimum": 60, "maximum": 3600, "title": "Model call timeout (s)", "description": "Default 900."},
+      "lean_timeout": {"type": "integer", "minimum": 60, "maximum": 3600, "title": "Lean batch timeout (s)", "description": "Default 1800 when importing all of Mathlib, else 900."},
+      "max_heartbeats": {"type": "integer", "minimum": 10000, "maximum": 4000000, "title": "maxHeartbeats per candidate", "description": "Default 200000."},
+      "batch_size": {"type": "integer", "minimum": 1, "maximum": 200, "title": "Candidates per Lean batch", "description": "Default 40."},
+      "mock": {"type": "object", "title": "Mock replies (llm=mock)", "description": "statements, plan, proofs {node: [...]}, disproofs {node: proof} for no-cost tests."},
+      "expect": {"type": "string", "enum": ["proved", "disproved", "unproved", "unchecked", "completed"], "title": "Expected outcome", "description": "For smoke tests: exit 1 if the run ends differently."}
     },
     "additionalProperties": false
   },
@@ -517,11 +76,6 @@
   "tier": "sol",
   "timeout_seconds": 86400,
   "memory_mb": 16384,
-  "caches": [
-    "lean-mathlib"
-  ],
-  "swarm": {
-    "max_children": 20,
-    "max_total": 500
-  }
+  "caches": ["lean-mathlib"],
+  "swarm": {"max_children": 20, "max_total": 500}
 }
