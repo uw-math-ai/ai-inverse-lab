@@ -22,6 +22,28 @@ AUTOMATION = ["by rfl", "by decide", "by norm_num", "by simp", "by omega", "by l
               "by ring", "by nlinarith", "by aesop", "by simp_all", "by exact?"]
 VACUITY = ["by simp_all", "by omega", "by linarith", "by contradiction"]
 TRY_THIS = re.compile(r"Try this:\s*(?:\[apply\]\s*)?(.+)", re.S)
+SEARCH_TACTIC = re.compile(r"(?<![A-Za-z0-9_'])(exact|apply|rw|simp_all|aesop|hint)\?")
+# Lean errors that point at Lean engineering (names, instances, coercions, syntax) rather than at the mathematics
+ENGINEERING = re.compile(r"unknown (identifier|constant|namespace|tactic)|unknown declaration|failed to synthesize|"
+                         r"invalid field|type mismatch|function expected|unexpected token|ambiguous|deprecated|"
+                         r"application type mismatch|cannot find synthesization|invalid argument|elaboration function|"
+                         r"expected type|does not have|not a structure|universe level|motive is not type correct", re.I)
+MATHS = re.compile(r"unsolved goals|linarith failed|omega could not|nlinarith failed|positivity failed|"
+                   r"decide failed|evaluates to false|norm_num failed|failed to prove|simp made no progress|"
+                   r"aesop: failed|polyrith failed|is false|contradiction", re.I)
+
+
+def classify_failure(error: str) -> str:
+    """'engineering' (Lean API names, coercions, instances, syntax), 'maths' (the goal may be false or the step
+    is wrong), or 'other' (timeouts, crashes, pre-scan rejections)."""
+    e = error or ""
+    if e.startswith("pre-scan") or "timed out" in e or "lean exited" in e:
+        return "other"
+    if ENGINEERING.search(e):
+        return "engineering"
+    if MATHS.search(e):
+        return "maths"
+    return "other"
 
 
 class FatalError(RuntimeError):
@@ -44,11 +66,17 @@ class Node:
     inflight: int = 0
     failures: list[dict] = field(default_factory=list)
     plan: int = 0
+    level: int = 0                      # escalation level (verify mode): 0 prover, 1 decomposed, 2 strong model
+    depth: int = 0                      # decomposition depth (sub-lemmas of a decomposed lemma have depth + 1)
+    total_attempts: int = 0             # over all runs and levels (verify mode keeps it in the ledger)
 
     def summary(self) -> dict:
         return {"name": self.name, "kind": self.kind, "statement": self.stmt.header(self.name), "deps": self.deps,
                 "status": self.status, "closed_by": self.closed_by, "uses": self.uses, "attempts": self.attempts,
-                "failures": len(self.failures), "plan": self.plan, "proof": self.proof, "disproof": self.disproof}
+                "failures": len(self.failures), "plan": self.plan, "proof": self.proof, "disproof": self.disproof,
+                "failure_classes": {k: sum(1 for f in self.failures if f.get("class") == k)
+                                    for k in ("engineering", "maths", "other")},
+                "level": self.level, "depth": self.depth}
 
 
 @dataclass
@@ -143,7 +171,7 @@ class Pipeline:
         imports = self.lean.prelude if self.lean else (self.cfg.get("prelude") or [])
         req = {"system": prompts.system(role, self.lean.version if self.lean else "", imports), "prompt": prompt,
                "timeout": int(self.cfg.get("call_timeout", 900)), "brief": brief or {}, "mock": self.cfg.get("mock")}
-        if role in ("formalizer", "prover") and self.child_lean:
+        if role in ("formalizer", "prover", "prover_strong") and self.child_lean:
             req["lean"] = self.child_lean
         return req
 
@@ -266,7 +294,7 @@ class Pipeline:
             return {"skipped": "no Lean"}
         good = Node("canary_true", Statement("canary_true", "", "(2 : ℕ) + 2 = 4"))
         false = Node("canary_false", Statement("canary_false", "", "(1 : ℕ) = 2"))
-        cands = [Cand(good, "prove", "by norm_num", "canary")] + \
+        cands = [Cand(good, "prove", "by decide", "canary")] + \
                 [Cand(false, "prove", p, "canary") for p in AUTOMATION if p != "by exact?"]
         self.check(cands, with_lemmas=False)
         # trust-base canaries compiled directly (they would be stopped by the pre-scan otherwise)
@@ -523,7 +551,9 @@ class Pipeline:
                 self.vacuous = True
                 self.result["notes"].append(f"the hypotheses of {n.name} are contradictory ({c.proof} proves False)")
             return
+        closed = False
         if c.verdict == "accepted" and n.status == "open":
+            closed = True
             if c.kind == "prove":
                 n.status, n.proof, n.closed_by = "proved", c.proof, c.source
                 n.uses = [m.name for m in self.lemma_nodes() if m.name != n.name and gate.mentions(c.proof, m.name)]
@@ -535,14 +565,31 @@ class Pipeline:
                     self.main.status, self.main.proof = "open", None
                     self.log(f"  main proof relied on {n.name}; main reopened")
         elif c.verdict in ("rejected",) and c.source != "automation":
-            n.failures.append({"proof": c.proof, "error": c.error})
+            n.failures.append({"proof": c.proof, "error": c.error, "class": classify_failure(c.error)})
             n.failures = n.failures[-6:]
+        if closed:
+            self.on_closed(n, c)
+
+    def on_closed(self, n: Node, c: Cand) -> None:
+        """Hook: a node was just proved or disproved by candidate c (verify mode records it in the ledger)."""
+
+    def _used(self, names: list[str]) -> list[str]:
+        """The lemmas a proof really rests on: follow each proved lemma's ``uses`` (not its allowed ``deps``)."""
+        seen, stack = [], list(names)
+        while stack:
+            n = stack.pop()
+            if n in seen or n not in self.nodes:
+                continue
+            seen.append(n)
+            if self.nodes[n].status == "proved":
+                stack.extend(self.nodes[n].uses)
+        return [n for n in self.order if n in seen]
 
     def needed(self) -> list[Node]:
         if self.main.status in ("disproved",):
             return []
         if self.main.status == "proved":
-            return [self.nodes[x] for x in self._closure(self.main.uses) if self.nodes[x].status == "open"]
+            return [self.nodes[x] for x in self._used(self.main.uses) if self.nodes[x].status == "open"]
         return ([self.main] if self.main.status == "open" else []) + \
             [n for n in self.lemma_nodes() if n.status == "open"]
 
@@ -550,7 +597,7 @@ class Pipeline:
         """Lemmas a 'proved' main theorem rests on that are not proved (empty when the proof is unconditional)."""
         if self.main.status != "proved":
             return []
-        return [x for x in self._closure(self.main.uses) if self.nodes[x].status != "proved"]
+        return [x for x in self._used(self.main.uses) if self.nodes[x].status != "proved"]
 
     def pick(self) -> Node | None:
         cap, per = int(self.cfg.get("max_attempts_per_node", 6)), int(self.cfg.get("parallel_per_node", 3))
@@ -567,6 +614,8 @@ class Pipeline:
             strategy = f"the claim looks false; prove its negation as `disproof`. {self.evidence}"
         target = n.stmt.header(n.name)
         prompt = prompts.prover(target, avail, self.informal, n.hint, n.failures[-3:], self.context, strategy)
+        prompt += self.extra_prompt(n)
+        role = self.prover_role(n)
         brief = {"node": n.name, "attempt": n.attempts + n.inflight}
         if self.child_lean:
             allowed = set(self.available_lemmas(n))
@@ -574,13 +623,21 @@ class Pipeline:
             brief["target"] = {"binders": n.stmt.binders, "conclusion": n.stmt.conclusion,
                                "context_decls": [m.stmt.header(m.name) for m in lemmas],
                                "forbidden": [m.name for m in lemmas if m.name not in allowed]}
-        cid = self.d.submit("prover", self._req("prover", prompt, brief), n.name[-20:])
+        cid = self.d.submit(role, self._req(role, prompt, brief), n.name[-20:])
         if cid is None:
             return False
         self._child_node[cid] = n.name
         n.inflight += 1
         n.attempts += 1
+        n.total_attempts += 1
         return True
+
+    def extra_prompt(self, n: Node) -> str:
+        """Hook: more text for a prover prompt (verify mode adds gotchas, Mathlib names and failure analysis)."""
+        return ""
+
+    def prover_role(self, n: Node) -> str:
+        return "prover"
 
     def on_result(self, f) -> None:
         name = self._child_node.pop(f.child_id, None) or self._child_node.pop(f.meta.get("retry_of") or "", None)
@@ -591,15 +648,20 @@ class Pipeline:
         data = extract_json((f.response or {}).get("text") or "") if f.ok else None
         if not f.ok and (f.meta.get("status") == "not_started" or "account failed at once" in (f.error or "")):
             n.attempts = max(0, n.attempts - 1)     # no model ever saw it: an account problem, not a failed attempt
+            n.total_attempts = max(0, n.total_attempts - 1)
         if not isinstance(data, dict) or not data:
             n.failures.append({"proof": "(no proof)", "error": f.error or "unparseable reply"})
             return
         for p in (data.get("proofs") or [])[:4]:
             if isinstance(p, str) and p.strip():
                 self.pending.append(Cand(n, "prove", p, f.child_id, self.available_lemmas(n)))
+        self.on_reply(n, f, data)
         dp = data.get("disproof")
         if isinstance(dp, str) and dp.strip():
             self.pending.append(Cand(n, "disprove", dp, f.child_id))
+
+    def on_reply(self, n: Node, f, data: dict) -> None:
+        """Hook: a prover's parsed reply (verify mode collects the gotchas provers report)."""
 
     def prove_loop(self) -> None:
         self._child_node: dict[str, str] = {}
@@ -640,44 +702,52 @@ class Pipeline:
             if not self.d.inflight and not self.pending and self.pick() is None:
                 if self.main.status == "disproved" or (not open_needed and not self._conditional_main()):
                     break
-                for n in open_needed:
-                    n.status = "parked"
-                if replans > 0 and not self.d.exhausted():
-                    replans -= 1
-                    digest = "\n".join(f"- {n.name}: parked after {n.attempts} attempts; last error: "
-                                       f"{(n.failures[-1]['error'] if n.failures else '')[:300]}" for n in open_needed)
-                    digest += "".join(f"\n- {n.name} is FALSE (disproved)" for n in self.lemma_nodes()
-                                      if n.status == "disproved")
-                    stuck = self._conditional_main()
-                    if stuck:           # a proof resting on parked lemmas is only conditional: let the replan replace it
-                        digest += (f"\n- the previous main proof relied on {stuck}, which could not be proved; "
-                                   f"give a new main proof (it may cite proved lemmas)")
-                        m = self.main
-                        m.status, m.proof, m.uses, m.closed_by, m.attempts = "open", None, [], None, 0
-                        self.log(f"main proof relied on unproved {stuck}; main reopened for the replan")
-                    if self.main.status == "parked":
-                        self.main.status, self.main.attempts = "open", 0
-                    self.log("all open nodes parked; replanning")
-                    self.plan(digest)
-                    self.automation([n for n in self.lemma_nodes() if n.status == "open"])
-                    self.try_finalize()
-                    if self.result.get("final_ok") or self.pending or self.pick() is not None:
-                        continue
-                    self.log("replan produced no work")
-                    self.result["notes"].append(f"replan {self.plans} produced no work")
-                if unparks > 0 and not self.d.exhausted() and not self.out_of_time():
-                    unparks -= 1
-                    parked = [n for n in self.nodes.values() if n.status == "parked"]
-                    for n in parked:
-                        n.status, n.attempts = "open", 0
-                    if self.pick() is not None:
-                        self.log(f"time left: unparked {len(parked)} nodes with fresh attempt caps")
-                        continue
+                go, replans, unparks = self.when_stuck(open_needed, replans, unparks)
+                if go:
+                    continue
                 break
             if self.d.exhausted() and not self.d.inflight and not self.pending:
                 self.result["notes"].append("subagent budget exhausted")
                 break
         self.d.cancel_all()
+
+    def when_stuck(self, open_needed: list[Node], replans: int, unparks: int) -> tuple[bool, int, int]:
+        """Every needed node is out of attempts and nothing is in flight: park them, then replan, then unpark.
+        Returns (keep going, replans left, unparks left). Verify mode escalates per node instead."""
+        for n in open_needed:
+            n.status = "parked"
+        if replans > 0 and not self.d.exhausted():
+            replans -= 1
+            digest = "\n".join(f"- {n.name}: parked after {n.attempts} attempts; last error: "
+                               f"{(n.failures[-1]['error'] if n.failures else '')[:300]}" for n in open_needed)
+            digest += "".join(f"\n- {n.name} is FALSE (disproved)" for n in self.lemma_nodes()
+                              if n.status == "disproved")
+            stuck = self._conditional_main()
+            if stuck:           # a proof resting on parked lemmas is only conditional: let the replan replace it
+                digest += (f"\n- the previous main proof relied on {stuck}, which could not be proved; "
+                           f"give a new main proof (it may cite proved lemmas)")
+                m = self.main
+                m.status, m.proof, m.uses, m.closed_by, m.attempts = "open", None, [], None, 0
+                self.log(f"main proof relied on unproved {stuck}; main reopened for the replan")
+            if self.main.status == "parked":
+                self.main.status, self.main.attempts = "open", 0
+            self.log("all open nodes parked; replanning")
+            self.plan(digest)
+            self.automation([n for n in self.lemma_nodes() if n.status == "open"])
+            self.try_finalize()
+            if self.result.get("final_ok") or self.pending or self.pick() is not None:
+                return True, replans, unparks
+            self.log("replan produced no work")
+            self.result["notes"].append(f"replan {self.plans} produced no work")
+        if unparks > 0 and not self.d.exhausted() and not self.out_of_time():
+            unparks -= 1
+            parked = [n for n in self.nodes.values() if n.status == "parked"]
+            for n in parked:
+                n.status, n.attempts = "open", 0
+            if self.pick() is not None:
+                self.log(f"time left: unparked {len(parked)} nodes with fresh attempt caps")
+                return True, replans, unparks
+        return False, replans, unparks
 
     # ------------------------------------------------------------------------------------------ gating
     def try_finalize(self) -> None:
@@ -690,7 +760,7 @@ class Pipeline:
             return
         if m.status != "proved":
             return
-        need = self._closure(m.uses)
+        need = self._used(m.uses)
         if any(self.nodes[x].status != "proved" for x in need):
             return
         body = "".join(f"{self.nodes[x].stmt.header(x)} := {gate.normalize_proof(self.nodes[x].proof)}\n\n" for x in need)
@@ -710,9 +780,11 @@ class Pipeline:
             if p and p[0].endswith(decl):
                 axioms = p[1]
         bad = gate.disallowed_axioms(axioms or []) if axioms is not None else ["(no #print axioms output)"]
-        ok = not res.crashed and not errors and not sorry and not bad
+        extra = self.gate_checks(body, verdict)
+        ok = not res.crashed and not errors and not sorry and not bad and not extra
         g = {"verdict": verdict, "ok": ok, "axioms": axioms, "disallowed_axioms": bad, "lemmas": lemmas,
-             "errors": [m.short(400) for m in errors[:5]], "sorry_warnings": len(sorry), "seconds": round(res.seconds, 1)}
+             "errors": [m.short(400) for m in errors[:5]] + extra, "sorry_warnings": len(sorry),
+             "seconds": round(res.seconds, 1)}
         self.result.setdefault("gate_attempts", []).append(g)
         if ok:
             self.final_file = src
@@ -725,6 +797,12 @@ class Pipeline:
             node = self.main
             node.failures.append({"proof": node.proof or node.disproof or "", "error": f"final gate: {g['errors'][:1] or bad}"})
             node.status, node.proof, node.disproof = "open", None, None
+
+    def gate_checks(self, body: str, verdict: str) -> list[str]:
+        """Checks beyond the kernel's: no proof search left in the file (a search is not a proof, and a cut-off
+        `Try this` suggestion is how the exact? bug got through). Verify mode adds the approved-hash check."""
+        left = sorted({m.group(0) for m in SEARCH_TACTIC.finditer(gate.strip_comments(body))})
+        return [f"proof search left in the final file: {', '.join(left)}"] if left else []
 
     # ---------------------------------------------------------------------------------------- critique
     def critique(self) -> None:

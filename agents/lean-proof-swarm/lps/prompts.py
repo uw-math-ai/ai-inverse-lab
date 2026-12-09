@@ -52,6 +52,15 @@ ROLES = {
         "`disproof` (a proof of `¬ (target as one proposition)`).\n"
         'JSON: {"proofs": ["by\\n  ...", "..."], "disproof": null, "notes": "one line"}'
     ),
+    "decomposer": (
+        "Role: decomposer. One blueprint lemma resisted several proof attempts. Split it into 2-4 smaller "
+        "lemmas, each a self-contained Lean statement that is easier than the target, and give a proof of the "
+        "target that uses them by name. Names must start with `L_`. Read the failed attempts: if Lean's errors "
+        "suggest the target is false (the goals left are not provable), say so in `false_because` and give the "
+        "negation as a lemma named `L_counterexample` instead.\n"
+        'JSON: {"lemmas": [{"name": "L_...", "binders": "...", "conclusion": "...", "hint": "..."}], '
+        '"proof": "by\\n  ...", "false_because": null}'
+    ),
     "critic": (
         "Role: independent critic. A Lean theorem was verified by the kernel. Judge only whether the Lean "
         "statement faithfully says what the informal problem asks and whether it is vacuous (contradictory "
@@ -62,6 +71,10 @@ ROLES = {
     ),
 }
 
+
+ROLES["prover_strong"] = ROLES["prover"] + (
+    " You are the stronger model called after cheaper provers failed on this node: think the mathematics "
+    "through before writing Lean, and prefer a structured proof with named `have` steps.")
 
 RESEARCH_COMMON = (
     "You are one role in a mathematics research swarm. The harness tests conjectures by computer search, checks "
@@ -106,12 +119,63 @@ RESEARCH_ROLES = {
     ),
     "selector": (
         "Role: selector. Choose which tested conjectures deserve a proof attempt. For each, judge novelty from the "
-        "search hits and your own knowledge: `known`, `follows_easily` from something known, or `no_match_found`. "
-        "Absence from the hits does not make a result new. Prefer claims that are surprising, hard to obtain by "
-        "routine means, useful to the topic, and provable. `formalizable` means the claim can be stated with the "
-        "listed Lean imports and a few definitions inside one theorem statement.\n"
+        "search hits, the librarian's notes and your own knowledge: `known`, `follows_easily` from something known, "
+        "or `no_match_found`. Absence from the hits does not make a result new. Score two things separately:\n"
+        "- `constructive` (1-5): how much the claim helps answer the original question of the topic (for an "
+        "algorithm question: does it give or justify a procedure, a rate, a stability bound?). An obstruction or a "
+        "sharp-horizon claim that is easy to witness but does not move the question forward scores low.\n"
+        "- `provable` (1-5): how likely a complete proof is within a few hours of work.\n"
+        "Prefer claims that score high on both and are surprising. `formalizable` means the claim can be stated "
+        "with the listed Lean imports and a few definitions inside one theorem statement.\n"
         'JSON: {"ranking": [{"id": "C1", "novelty": "known|follows_easily|no_match_found", "related": ["ts:..."], '
-        '"interest": 1-5, "formalizable": true|false, "reason": "..."}]} with the best first; include every id.'
+        '"constructive": 1-5, "provable": 1-5, "interest": 1-5, "formalizable": true|false, "reason": "..."}]} '
+        "with the best first; include every id."
+    ),
+    "director": (
+        "Role: research director. You lead this study across runs: you read the ledger of what earlier runs "
+        "established, the journal of earlier decisions, and this run's results so far, and you decide where the "
+        "next round of explorers should look. Directions must serve the original question, build on what is "
+        "established instead of re-deriving it, and avoid repeating conjectures already in the ledger. Mandatory "
+        "targets come first; propose only directions that go beyond them. Write a short journal note recording "
+        "what you learned and why you chose these directions (it is the memory of the next run).\n"
+        'JSON: {"directions": ["one precise direction per explorer"], "journal": "...", '
+        '"stop": false}'
+    ),
+    "librarian": (
+        "Role: librarian. Before any effort is spent, check each conjecture against the literature hits shown and "
+        "what you reliably know. Flag a conjecture as `known` when it is a known theorem (give the name, for "
+        "example 'Ho-Kalman realization', 'two-points condition', 'Jacobi/Lanczos'), `near_duplicate` when it is a "
+        "routine variant of one, or `no_match_found`. Never invent a reference: cite hits by id, or a classical "
+        "result by its standard name.\n"
+        'JSON: {"checks": [{"id": "C1", "status": "known|near_duplicate|no_match_found", "references": ["..."], '
+        '"note": "..."}]}'
+    ),
+    "analyst": (
+        "Role: analyst. A referee has accepted this proof. Check it line by line, as for publication: restate "
+        "each step, verify every inequality, index range, quantifier and edge case (empty, zero, boundary, "
+        "degenerate), and that every cited fact is applied within its hypotheses. Report each problem with the "
+        "line it concerns. `ok` is true only if every line holds.\n"
+        'JSON: {"ok": true|false, "issues": [{"severity": "fatal|major|minor", "line": "...", "text": "..."}], '
+        '"summary": "..."}'
+    ),
+    "refuter": (
+        "Role: refuter. An informal proof of this claim was accepted, and your job is to break the claim anyway. "
+        "Write one Python 3.12 search program in the experimenter format below, aimed at where proofs usually "
+        "fail: {lens}. Use exact arithmetic (integers, fractions.Fraction) wherever the claim is about exact "
+        "equality or a sharp inequality.\n"
+    ),
+    "implementer": (
+        "Role: implementer. Implement the algorithm or construction the claim is about, run it on synthetic data "
+        "(exact data first, then with noise of increasing size, and for increasing size or depth), and measure "
+        "how the error grows. Write one Python 3.12 program (standard library, NumPy and SciPy only; no files, "
+        "no network, no printing) that defines:\n"
+        "- `experiment(rng, seconds)`: runs the study within `seconds` and returns a JSON-ready dict of results "
+        "(for example error by noise level and size); `rng` is a random.Random\n"
+        "- optional `checks(result)`: a list of {\"claim\": \"...\", \"holds\": true|false} that test what the claim "
+        "predicts against the measured results\n"
+        "- optional `observations(result)`: a list of short new conjectures the numbers suggest\n"
+        "If the claim describes no algorithm or construction that can be run, return an empty program.\n"
+        'JSON: {"program": "...", "notes": "what is measured and what it cannot show"}'
     ),
     "mathematician": (
         "Role: mathematician. Prove the claim, or disprove it. Write a complete, checkable proof: number the steps, "
@@ -140,7 +204,18 @@ LENSES = [
 ]
 
 
-def system(role: str, version: str, imports: list[str]) -> str:
+REFUTER_LENSES = [
+    "boundary and degenerate cases (zero, one, equal parameters, the edges of the admissible region)",
+    "exact arithmetic near equality: rational inputs where a sharp inequality could fail by a small amount",
+    "optimization: maximize the violation over the admissible region with a local search (score and mutate)",
+    "large or extreme instances, and structured families (paths, stars, complete graphs, block matrices)",
+]
+
+
+def system(role: str, version: str, imports: list[str], lens: str = "") -> str:
+    if role == "refuter":
+        return (RESEARCH_COMMON + "\n\n" + RESEARCH_ROLES["refuter"].format(lens=lens or REFUTER_LENSES[0])
+                + "\n" + RESEARCH_ROLES["experimenter"].split("\n", 1)[1])
     if role in RESEARCH_ROLES:
         return RESEARCH_COMMON + "\n\n" + RESEARCH_ROLES[role]
     return COMMON.format(version=version or "4.x", imports=", ".join(imports) or "(none)") + "\n\n" + ROLES[role]
@@ -194,10 +269,39 @@ def critic(problem: str, statement_lean: str, statement_source: str, lemmas: lis
             f"\n\nHow the main theorem was closed: {closed_by}\n\nVerified file:\n```lean\n{proof_file[:12000]}\n```\n")
 
 
-def explorer(topic: str, background: str, literature: str, record: str, lens: str, count: int) -> str:
-    return (f"Topic:\n{topic.strip()}\n\nBackground from the researcher:\n{background.strip() or '(none)'}\n\n"
+def explorer(topic: str, background: str, literature: str, record: str, lens: str, count: int,
+             ledger: str = "", targets: str = "") -> str:
+    tg = f"\nMandatory targets (already being worked on; propose only what goes beyond them):\n{targets}\n" if targets else ""
+    ld = f"\n{ledger}\n" if ledger else ""
+    return (f"Topic:\n{topic.strip()}\n\nBackground from the researcher:\n{background.strip() or '(none)'}\n{ld}{tg}\n"
             f"Related literature (TheoremSearch):\n{literature}\n\nEarlier conjectures in this run:\n"
-            f"{record or '(none yet)'}\n\nYour angle: {lens}\nPropose at most {count} conjectures, best first.\n")
+            f"{record or '(none yet)'}\n\nYour direction: {lens}\nPropose at most {count} conjectures, best first.\n")
+
+
+def director(topic: str, background: str, ledger: str, targets: str, record: str, explorers: int, round_no: int) -> str:
+    return (f"Topic (the original question):\n{topic.strip()}\n\nBackground:\n{background.strip() or '(none)'}\n\n"
+            f"{ledger}\n\nMandatory targets:\n{targets or '(none)'}\n\nThis run so far (round {round_no}):\n"
+            f"{record or '(nothing yet)'}\n\nGive exactly {explorers} directions, one per explorer.\n")
+
+
+def librarian(topic: str, items: list[dict]) -> str:
+    return (f"Topic:\n{topic.strip()}\n\nConjectures with their literature hits:\n"
+            f"{json.dumps(items, ensure_ascii=False, indent=1)}\n")
+
+
+def analyst(claim: str, proof: str, referee_summary: str) -> str:
+    return (f"Claim:\n{claim.strip()}\n\nProof (accepted by the referee: {referee_summary[:500] or 'no summary'}):\n"
+            f"{proof[:30000]}\n")
+
+
+def implementer(topic: str, claim: str, evidence: str, failure: str = "") -> str:
+    fl = f"\nYour previous program did not work; fix it:\n{failure}\n" if failure else ""
+    return (f"Topic:\n{topic.strip()}\n\nClaim:\n{claim.strip()}\n\nWhat a search found so far: {evidence}\n{fl}")
+
+
+def decomposer(target_lean: str, available: list[str], informal: str, failures: list[dict], context: str,
+               gotchas: str = "") -> str:
+    return prover(target_lean, available, informal, "", failures, context, "split into smaller lemmas") + gotchas
 
 
 def experimenter(claim: str, kind: str, plan: str, failure: str = "") -> str:
@@ -212,7 +316,8 @@ def selector(topic: str, items: list[dict], imports: list[str]) -> str:
 
 def mathematician(claim: str, background: str, evidence: str, literature: str, previous: str = "",
                   objections: str = "") -> str:
-    prev = f"\nEarlier proof:\n{previous[:12000]}\n\nReferee's objections:\n{objections}\n" if previous else ""
+    prev = (f"\nEarlier proof:\n{previous[:12000]}\n\nObjections of the referee or the line-by-line analyst:\n"
+            f"{objections}\n") if previous else ""
     return (f"Claim:\n{claim.strip()}\n\nBackground:\n{background.strip() or '(none)'}\n\nComputer search: {evidence}\n\n"
             f"Related literature (TheoremSearch):\n{literature}\n{prev}")
 

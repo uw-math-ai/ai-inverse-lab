@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 from lps.llm import LLMError, MockLLM, make_platform_llm  # noqa: E402
 from lps.routing import USAGE, classify  # noqa: E402
 
-LEAN_ROLES = ("formalizer", "prover")
+LEAN_ROLES = ("formalizer", "prover", "prover_strong")
 
 
 def _atomic(path: Path, data: dict) -> None:
@@ -81,7 +81,8 @@ def run_call(req: dict, log=print) -> dict:
             from lps.repair import repair_loop
             rounds = int(req["lean"].get("rounds") or 4)
             deadline = t0 + float(req["lean"].get("budget_seconds") or 1e9)
-            out = repair_loop(llm, req, checker, rounds, deadline, log=log)
+            base = {**req, "role": "prover"} if req.get("role") == "prover_strong" else req
+            out = repair_loop(llm, base, checker, rounds, deadline, log=log)
             resp, u = out["response"], out["usage"]
             record.update(text=out["text"], model=getattr(resp, "model", None), provider=getattr(resp, "provider", None),
                           cost_usd=round(u["cost_usd"], 6), tokens=u["tokens"], input_tokens=u["input_tokens"],

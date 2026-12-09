@@ -1,0 +1,32 @@
+{
+  "topic": "Which vertex-to-boundary random-walk data determine a weighted graph? Look for new uniqueness results, reconstruction algorithms and their stability, on small graphs.",
+  "background": "Finite connected weighted graphs with a marked boundary. Data: the distribution of the first-passage time from each interior vertex to the boundary.",
+  "study": "fpt-graphs",
+  "targets": [
+    {
+      "title": "Theorem A",
+      "statement": "(state Theorem A here exactly as in the paper draft)"
+    }
+  ],
+  "research_rounds": 2,
+  "conjectures_per_round": 4,
+  "research_targets": 2,
+  "refuters": 2,
+  "implementers": 1,
+  "max_children": 80,
+  "max_concurrent": 8,
+  "models": {
+    "lead": [
+      {
+        "connection": "auto",
+        "tier": "astra"
+      }
+    ],
+    "worker": [
+      {
+        "connection": "auto",
+        "tier": "sol"
+      }
+    ]
+  }
+}

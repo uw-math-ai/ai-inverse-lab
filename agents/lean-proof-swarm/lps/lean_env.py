@@ -131,6 +131,8 @@ class LeanEnv:
     _n: int = 0
     install: dict = field(default_factory=dict)       # download mode: marker contents and install root
     shared: bool = False                              # subagents on this server can use the same install
+    repl: object = None                               # lps.repl.LeanRepl when a persistent REPL is running
+    repl_stats: dict = field(default_factory=lambda: {"commands": 0, "fallbacks": 0})
 
     def header(self, context: str = "", imports: list[str] | None = None) -> str:
         lines = [f"import {m}" for m in (imports or self.prelude)]
@@ -139,7 +141,50 @@ class LeanEnv:
             lines += [context.rstrip(), ""]
         return "\n".join(lines) + "\n"
 
+    def start_repl(self, required: bool = False, context: str = "") -> str:
+        """Start a persistent REPL for files that begin with ``header(context)``. Returns a note for the log."""
+        from .repl import LeanRepl, ReplError, find_binary
+        exe = find_binary((self.install or {}).get("root"))
+        if exe is None:
+            if required:
+                raise LeanUnavailable("lean_repl is on but no repl binary was found (LPS_REPL_BIN or repl/ in the install)")
+            return ""
+        repl = LeanRepl(exe, self.lean_path, self.workdir / "repl", self.header(context))
+        try:
+            repl.start()
+        except (ReplError, OSError, TimeoutError) as exc:
+            if required:
+                raise LeanUnavailable(f"the Lean REPL did not start: {exc}") from None
+            return f"Lean REPL not used: {exc}"
+        self.repl = repl
+        return f"Lean REPL started ({exe}); the imports are loaded once"
+
+    def stop_repl(self) -> None:
+        if self.repl is not None:
+            self.repl.close()
+            self.repl = None
+
     def compile(self, source: str, timeout: float = 600) -> CompileResult:
+        if self.repl is not None and self.repl.handles(source):
+            from .repl import ReplError
+            t0 = time.time()
+            try:
+                msgs, timed_out = self.repl.compile(source, timeout)
+            except (ReplError, OSError) as exc:
+                self.repl_stats["fallbacks"] += 1
+                self.notes.append(f"REPL failed ({str(exc)[:200]}); compiling files instead")
+                self.stop_repl()
+            else:
+                self.repl_stats["commands"] += 1
+                res = CompileResult(returncode=1 if any(m["severity"] == "error" for m in msgs) else 0,
+                                    seconds=time.time() - t0, timed_out=timed_out)
+                for m in msgs:
+                    pos, endp = m["pos"], m["endPos"]
+                    res.messages.append(Message(m["severity"], int(pos["line"]), int(pos.get("column") or 0),
+                                                int(endp["line"]), int(endp.get("column") or 0), str(m["data"])))
+                if res.returncode == 1 and not res.messages:
+                    res.returncode = 0
+                return res
         self._n += 1
         self.workdir.mkdir(parents=True, exist_ok=True)
         path = self.workdir / f"check_{self._n:05d}.lean"
@@ -181,7 +226,7 @@ class LeanEnv:
     def describe(self) -> dict:
         out = {"mode": self.mode, "lean_bin": str(self.lean_bin), "version": self.version,
                "prelude": self.prelude, "lean_path_entries": len(self.lean_path), "notes": self.notes,
-               "shared_with_subagents": self.shared}
+               "shared_with_subagents": self.shared, "repl": dict(self.repl_stats, running=self.repl is not None)}
         if self.install:
             out["mathlib"] = {k: self.install.get(k) for k in ("mathlib_tag", "mathlib_rev", "mathlib_url",
                                                                "lean_version", "installed_at", "root")}

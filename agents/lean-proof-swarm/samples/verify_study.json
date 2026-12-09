@@ -1,0 +1,39 @@
+{
+  "mode": "verify",
+  "study": "fpt-graphs",
+  "targets": [
+    {
+      "title": "L3 C5: moment inverse",
+      "statement": "(informal statement of L_moment_inverse)",
+      "lean_statement": "theorem L_moment_inverse ... (paste the human-checked Lean statement)"
+    },
+    {
+      "title": "L3 C5: excursion comparison",
+      "statement": "(informal statement of L_excursion_comparison)"
+    }
+  ],
+  "approve": [],
+  "time_budget_seconds": 80000,
+  "verify_slice_seconds": 3600,
+  "split_after": 3,
+  "max_children": 300,
+  "max_concurrent": 6,
+  "diverse": true,
+  "models": {
+    "lead": [
+      {
+        "connection": "auto",
+        "tier": "astra"
+      }
+    ],
+    "worker": [
+      {
+        "connection": "lab-codex"
+      },
+      {
+        "connection": "lab-openrouter",
+        "model": "deepseek/deepseek-prover-v2"
+      }
+    ]
+  }
+}

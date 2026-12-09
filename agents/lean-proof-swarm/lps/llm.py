@@ -204,8 +204,9 @@ class MockLLM:
             plan = m.get("plan") or {}
             out = {"informal_proof": plan.get("informal_proof", "(mock plan)"), "lemmas": plan.get("lemmas", []),
                    "main_proof": plan.get("main_proof")}
-        elif role == "prover":
-            table = m.get("proofs") or {}
+        elif role in ("prover", "prover_strong"):
+            table = (m.get("strong_proofs") if role == "prover_strong" and m.get("strong_proofs") else
+                     m.get("proofs")) or {}
             node = b.get("node", "")
             proofs = list(table.get(node) or table.get("*") or ["by simp"])
             k = int(b.get("attempt", 0))
@@ -223,6 +224,23 @@ class MockLLM:
         elif role == "selector":
             out = {"ranking": [{"id": i, "novelty": "no_match_found", "interest": 3, "formalizable": True,
                                 "reason": "(mock selector)"} for i in b.get("ids") or []]}
+        elif role == "director":                # mock "directions": one list per round
+            rounds = m.get("directions") or []
+            k = int(b.get("round", 0))
+            out = {"directions": rounds[k] if k < len(rounds) else [], "journal": f"(mock director) round {k + 1}"}
+        elif role == "librarian":               # mock "known": {conjecture title: known|near_duplicate}
+            known = m.get("known") or {}
+            out = {"checks": [{"id": i, "status": known.get(t, "no_match_found"), "references": [], "note": "(mock)"}
+                              for i, t in zip(b.get("ids") or [], b.get("titles") or [])]}
+        elif role == "analyst":                 # mock "analysis_fails": [conjecture title, ...] (first attempt only)
+            bad = b.get("title") in (m.get("analysis_fails") or []) and not int(b.get("attempt", 0))
+            out = {"ok": not bad, "issues": [{"severity": "major", "line": "step 2", "text": "(mock) gap"}] if bad else [],
+                   "summary": "(mock analyst)"}
+        elif role in ("refuter", "implementer"):  # mock "refuter_programs" / "implementer_programs": {title or "*": src}
+            table = m.get(f"{role}_programs") or {}
+            out = {"program": table.get(b.get("title")) or table.get("*") or "", "notes": f"mock {role}"}
+        elif role == "decomposer":              # mock "decompose": {node: {lemmas, proof}}
+            out = (m.get("decompose") or {}).get(b.get("node", "")) or {"lemmas": [], "proof": None}
         elif role == "mathematician":
             out = {"status": "proof", "proved_statement": "", "proof": "(mock proof)"}
         elif role == "referee":
