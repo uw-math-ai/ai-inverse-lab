@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-09T02:42:02.298057+00:00",
+  "updated_at": "2026-12-09T02:53:21.514869+00:00",
+  "deadline": "2026-12-09T07:42:02.298067+00:00",
+  "status": "stopped",
+  "stop_reason": "stopped_by_user",
+  "max_iterations": 20,
+  "max_model_calls": 60,
+  "iterations_reserved": 3,
+  "model_calls_reported": 2,
+  "model_calls_charged": 5,
+  "config": {
+    "auto_close_subgoals": true,
+    "progress_aware_reset": true,
+    "previous_run": "q-hardstep-ablation-20-20261209T020718",
+    "backend": "openrouter",
+    "model": "openai/gpt-5.1",
+    "max_output_tokens": 16000,
+    "reasoning_effort": "medium",
+    "keep_awake": true,
+    "target_ids": [
+      "q-hardstep-first-hit-renewal",
+      "q-hardstep-boundary-renewal",
+      "q-hardstep-cross-recovery",
+      "q-hardstep-forcing-step",
+      "q-hardstep-propagation",
+      "q-hardstep-moments"
+    ],
+    "target_contracts": {
+      "q-hardstep-first-hit-renewal": {
+        "target": "MathAILab.FirstHitRenewalGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": []
+      },
+      "q-hardstep-boundary-renewal": {
+        "target": "MathAILab.BoundaryRenewalGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": [
+          "q-hardstep-first-hit-renewal"
+        ]
+      },
+      "q-hardstep-cross-recovery": {
+        "target": "MathAILab.CrossRecoveryGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": []
+      },
+      "q-hardstep-forcing-step": {
+        "target": "MathAILab.SingleForcingStepGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": [
+          "q-hardstep-cross-recovery"
+        ]
+      },
+      "q-hardstep-propagation": {
+        "target": "MathAILab.PropagationInvariantGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": [
+          "q-hardstep-forcing-step"
+        ]
+      },
+      "q-hardstep-moments": {
+        "target": "MathAILab.RecoveredMomentInvariantGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": [
+          "q-hardstep-boundary-renewal",
+          "q-hardstep-propagation"
+        ]
+      }
+    },
+    "research_question": "Prove the hard steps of the zero-forcing hidden-q recovery yourself: the first-hit renewal identity, correctness of the observed boundary-moment table, the single forcing step, its induction along a forcing list, and finally that the implemented reconstruction has correct moments from exact observations.",
+    "supplied_theorems": [
+      "sum_nil",
+      "sum_cons",
+      "sum_congr",
+      "sum_zero",
+      "sum_add",
+      "sum_mul_left",
+      "sum_mul_right",
+      "sum_swap",
+      "sum_delta_or_zero",
+      "sum_delta",
+      "finRange_nodup",
+      "sum_support_split",
+      "occupancy_one",
+      "occupancy_zero_one",
+      "occupancy_right",
+      "occupancy_right_recurrence",
+      "occupancy_symmetry",
+      "propagate_contains",
+      "forcing_prefix",
+      "horizon_budget",
+      "forcing_coverage",
+      "recovered_contains",
+      "recovered_coverage",
+      "midpoint_error",
+      "finite_sum_monotone"
+    ],
+    "withheld_theorems": [
+      "renewal_sum_map",
+      "renewal_sum_fin_succ",
+      "renewal_sum_split",
+      "renewal_occupancy_one",
+      "first_hit_renewal",
+      "boundary_renewal",
+      "isolate_nonzero",
+      "knownRow_eq",
+      "crossRecovery_of_prerequisites",
+      "forcing_row_equation",
+      "singleForcingStep_of_prerequisites",
+      "finite_sum_support",
+      "finite_sum_congr",
+      "cross_recovery",
+      "single_forcing_step",
+      "propagation_invariant_of_step",
+      "propagation_invariant",
+      "recovered_moment_invariant_of",
+      "recovered_moment_invariant",
+      "recovered_reconstruction_of",
+      "summed_midpoint_bound_of",
+      "summed_midpoint_bound",
+      "recovered_error_bound_of",
+      "full_recovery_of_reconstruction",
+      "hidden_q_recovery_of",
+      "hidden_q_recovery"
+    ],
+    "ablation_of": "q-recover-algorithm-20-20261207T005107",
+    "provenance": "Ablation of the 2026-12-07 campaign. The known Python algorithm, its unchanged Lean definitions and a reduced assistant-developed library are supplied. Renewal, the single forcing step and the propagation induction are withheld and are agent targets.",
+    "review_reasoning_effort": "low",
+    "review_max_output_tokens": 8000
+  },
+  "adapter": "workflow.q_campaign_adapter:create_callbacks",
+  "attempts": [
+    {
+      "iteration": 1,
+      "target_id": "q-hardstep-first-hit-renewal",
+      "strategy": "initial",
+      "status": "failed",
+      "started_at": "2026-12-09T02:42:03.099155+00:00",
+      "model_calls": 1,
+      "model_calls_charged": 1,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:47:14.414610+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-improved-20-20261209T024152\\attempts\\20261209T024203-multi-d6bb3e3caf",
+      "roles": [
+        "CA"
+      ],
+      "summary": "CA exceeded its output cap; partial response was preserved.",
+      "verification_status": null,
+      "lean_open_goals_only": null
+    },
+    {
+      "iteration": 2,
+      "target_id": "q-hardstep-first-hit-renewal",
+      "strategy": "repair",
+      "status": "failed",
+      "started_at": "2026-12-09T02:47:14.788634+00:00",
+      "model_calls": 1,
+      "model_calls_charged": 1,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:52:29.946450+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-improved-20-20261209T024152\\attempts\\20261209T024714-multi-f6079545fa",
+      "roles": [
+        "CA"
+      ],
+      "summary": "CA did not return a valid structured answer; see model_response event.",
+      "verification_status": null,
+      "lean_open_goals_only": null
+    },
+    {
+      "iteration": 3,
+      "target_id": "q-hardstep-first-hit-renewal",
+      "strategy": "repair",
+      "status": "interrupted",
+      "started_at": "2026-12-09T02:52:30.323103+00:00",
+      "model_calls": null,
+      "model_calls_charged": 3,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:53:21.514851+00:00",
+      "summary": "Stopped at the user's request while a model request was in flight; one call may have been billed."
+    }
+  ],
+  "certificate_records": [],
+  "imported_record_digests": [],
+  "initial_verified_targets": [],
+  "verified_targets": [],
+  "targets": [
+    {
+      "id": "q-hardstep-first-hit-renewal",
+      "title": "First positive hits determine ordinary moments",
+      "dependencies": [],
+      "is_main": false,
+      "status": "ready"
+    },
+    {
+      "id": "q-hardstep-boundary-renewal",
+      "title": "Observed renewal table equals true ordinary moments",
+      "dependencies": [
+        "q-hardstep-first-hit-renewal"
+      ],
+      "is_main": false,
+      "status": "waiting"
+    },
+    {
+      "id": "q-hardstep-cross-recovery",
+      "title": "A forcing row determines the new cross moments",
+      "dependencies": [],
+      "is_main": false,
+      "status": "ready"
+    },
+    {
+      "id": "q-hardstep-forcing-step",
+      "title": "One forcing step preserves correctness through H minus two",
+      "dependencies": [
+        "q-hardstep-cross-recovery"
+      ],
+      "is_main": false,
+      "status": "waiting"
+    },
+    {
+      "id": "q-hardstep-propagation",
+      "title": "Inductively propagate the moment invariant",
+      "dependencies": [
+        "q-hardstep-forcing-step"
+      ],
+      "is_main": false,
+      "status": "waiting"
+    },
+    {
+      "id": "q-hardstep-moments",
+      "title": "Actual observed-data reconstruction has correct moments",
+      "dependencies": [
+        "q-hardstep-boundary-renewal",
+        "q-hardstep-propagation"
+      ],
+      "is_main": true,
+      "status": "waiting"
+    }
+  ],
+  "verification_checked_at": "2026-12-09T02:52:30.323052+00:00",
+  "blocked_targets": {},
+  "power_request": {
+    "requested": true,
+    "request_succeeded": true,
+    "scope": "runner thread only; released when runner exits",
+    "display_required": false
+  },
+  "verification_receipts": {},
+  "verified_proposal_digests": {},
+  "maintenance_events": [
+    {
+      "at": "2026-12-09T02:53:21.514862+00:00",
+      "reason": "Stopped at the user's request after two renewal attempts produced no Lean proof (output cap, then prose only). Resumable with the original caps."
+    }
+  ]
+}

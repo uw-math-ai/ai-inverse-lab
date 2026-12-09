@@ -1,0 +1,18 @@
+{
+  "status": "failed",
+  "model_calls": 1,
+  "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-improved-20-20261209T024152\\attempts\\20261209T024714-multi-f6079545fa",
+  "roles": [
+    "CA"
+  ],
+  "certificate": null,
+  "repair_cycle": {
+    "memory_supplied": false,
+    "revision": null,
+    "input_accepted": false,
+    "lean_executed": false,
+    "review_grounding": null
+  },
+  "verification": {},
+  "summary": "CA did not return a valid structured answer; see model_response event."
+}

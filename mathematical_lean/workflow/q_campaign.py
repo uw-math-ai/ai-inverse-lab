@@ -20,6 +20,7 @@ import re
 from typing import Callable
 
 from .verification import is_verified_receipt
+from .auto_close import open_goals_only
 
 MAX_ITERATIONS = 30
 MAX_CALLS_PER_ATTEMPT = 3
@@ -190,6 +191,7 @@ def _apply_result(state: dict, attempt: dict, result: dict) -> None:
         "run_dir": result.get("run_dir"), "roles": result.get("roles", []),
         "summary": str(result.get("summary", "No summary supplied.")),
         "verification_status": (result.get("verification") or {}).get("status"),
+        "lean_open_goals_only": open_goals_only(result.get("verification") or {}),
     })
     if type(calls) is int and calls > MAX_CALLS_PER_ATTEMPT:
         attempt["status"] = "adapter_budget_violation"
@@ -300,7 +302,11 @@ def run_campaign(directory: Path, attempt_callback: Callable[[dict], dict],
                     key = target["id"]
                     floor = state['config'].get('repair_windows', {}).get(key, 0)
                     attempts = [item for item in state["attempts"] if item["target_id"] == key and item['iteration'] > floor]
-                    if key not in verified and len(attempts) >= 5:
+                    limit = 5
+                    if (state['config'].get('progress_aware_reset') and attempts
+                            and attempts[-1].get('lean_open_goals_only')):
+                        limit = 7  # Opt-in: a structurally sound proof with only open goals gets two more tries.
+                    if key not in verified and len(attempts) >= limit:
                         state["blocked_targets"][key] = "No checked proof after three attempts and two attempts with a reset strategy."
                         target["status"] = "blocked"
                     elif floor and key not in verified:
@@ -335,6 +341,12 @@ def run_campaign(directory: Path, attempt_callback: Callable[[dict], dict],
                 floor = state['config'].get('repair_windows', {}).get(target['id'], 0)
                 recent_target = [item for item in history if item['iteration'] > floor]
                 strategy = "initial" if not history else "reset" if len(recent_target) == 3 or (floor and not recent_target) else "repair"
+                if state['config'].get('progress_aware_reset') and history:
+                    # Opt-in: reset once, and only when the latest proof is not structurally sound.
+                    # A proof whose only Lean errors are open goals keeps being repaired instead.
+                    reset_done = any(item.get('strategy') == 'reset' for item in recent_target)
+                    strategy = ('reset' if len(recent_target) >= 3 and not reset_done
+                                and not history[-1].get('lean_open_goals_only') else 'repair')
                 iteration = state["iterations_reserved"] + 1
                 request = {"iteration": iteration, "target_id": target["id"], "strategy": strategy,
                            "previous_attempts": deepcopy(history),

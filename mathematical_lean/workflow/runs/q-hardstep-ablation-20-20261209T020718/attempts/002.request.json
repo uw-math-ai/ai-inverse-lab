@@ -1,0 +1,30 @@
+{
+  "iteration": 2,
+  "target_id": "q-hardstep-first-hit-renewal",
+  "strategy": "repair",
+  "previous_attempts": [
+    {
+      "iteration": 1,
+      "target_id": "q-hardstep-first-hit-renewal",
+      "strategy": "initial",
+      "status": "failed",
+      "started_at": "2026-12-09T02:07:27.500896+00:00",
+      "model_calls": 1,
+      "model_calls_charged": 1,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:11:02.136842+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T020727-multi-288209ff0c",
+      "roles": [
+        "CA"
+      ],
+      "summary": "CA exceeded its output cap; partial response was preserved.",
+      "verification_status": null
+    }
+  ],
+  "verified_certificates": [],
+  "campaign_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718",
+  "max_model_calls": 3,
+  "deadline": "2026-12-09T07:07:26.756103+00:00",
+  "remaining_seconds": 17784.228499,
+  "remaining_model_calls": 59
+}

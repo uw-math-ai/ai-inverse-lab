@@ -1,0 +1,446 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-09T02:07:26.756092+00:00",
+  "updated_at": "2026-12-09T02:34:31.823255+00:00",
+  "deadline": "2026-12-09T07:07:26.756103+00:00",
+  "status": "stopped",
+  "stop_reason": "stopped_by_user",
+  "max_iterations": 20,
+  "max_model_calls": 60,
+  "iterations_reserved": 6,
+  "model_calls_reported": 13,
+  "model_calls_charged": 16,
+  "config": {
+    "backend": "openrouter",
+    "model": "openai/gpt-5.1",
+    "max_output_tokens": 16000,
+    "reasoning_effort": "medium",
+    "keep_awake": true,
+    "target_ids": [
+      "q-hardstep-first-hit-renewal",
+      "q-hardstep-boundary-renewal",
+      "q-hardstep-cross-recovery",
+      "q-hardstep-forcing-step",
+      "q-hardstep-propagation",
+      "q-hardstep-moments"
+    ],
+    "target_contracts": {
+      "q-hardstep-first-hit-renewal": {
+        "target": "MathAILab.FirstHitRenewalGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": []
+      },
+      "q-hardstep-boundary-renewal": {
+        "target": "MathAILab.BoundaryRenewalGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": [
+          "q-hardstep-first-hit-renewal"
+        ]
+      },
+      "q-hardstep-cross-recovery": {
+        "target": "MathAILab.CrossRecoveryGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": []
+      },
+      "q-hardstep-forcing-step": {
+        "target": "MathAILab.SingleForcingStepGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": [
+          "q-hardstep-cross-recovery"
+        ]
+      },
+      "q-hardstep-propagation": {
+        "target": "MathAILab.PropagationInvariantGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": [
+          "q-hardstep-forcing-step"
+        ]
+      },
+      "q-hardstep-moments": {
+        "target": "MathAILab.RecoveredMomentInvariantGoal",
+        "specification_sha256": "59cfd1520582f744a2f581c6da9f429697cb2b64617e234633cf922ce7c8631b",
+        "dependencies": [
+          "q-hardstep-boundary-renewal",
+          "q-hardstep-propagation"
+        ]
+      }
+    },
+    "research_question": "Prove the hard steps of the zero-forcing hidden-q recovery yourself: the first-hit renewal identity, correctness of the observed boundary-moment table, the single forcing step, its induction along a forcing list, and finally that the implemented reconstruction has correct moments from exact observations.",
+    "supplied_theorems": [
+      "sum_nil",
+      "sum_cons",
+      "sum_congr",
+      "sum_zero",
+      "sum_add",
+      "sum_mul_left",
+      "sum_mul_right",
+      "sum_swap",
+      "sum_delta_or_zero",
+      "sum_delta",
+      "finRange_nodup",
+      "sum_support_split",
+      "occupancy_one",
+      "occupancy_zero_one",
+      "occupancy_right",
+      "occupancy_right_recurrence",
+      "occupancy_symmetry",
+      "propagate_contains",
+      "forcing_prefix",
+      "horizon_budget",
+      "forcing_coverage",
+      "recovered_contains",
+      "recovered_coverage",
+      "midpoint_error",
+      "finite_sum_monotone"
+    ],
+    "withheld_theorems": [
+      "renewal_sum_map",
+      "renewal_sum_fin_succ",
+      "renewal_sum_split",
+      "renewal_occupancy_one",
+      "first_hit_renewal",
+      "boundary_renewal",
+      "isolate_nonzero",
+      "knownRow_eq",
+      "crossRecovery_of_prerequisites",
+      "forcing_row_equation",
+      "singleForcingStep_of_prerequisites",
+      "finite_sum_support",
+      "finite_sum_congr",
+      "cross_recovery",
+      "single_forcing_step",
+      "propagation_invariant_of_step",
+      "propagation_invariant",
+      "recovered_moment_invariant_of",
+      "recovered_moment_invariant",
+      "recovered_reconstruction_of",
+      "summed_midpoint_bound_of",
+      "summed_midpoint_bound",
+      "recovered_error_bound_of",
+      "full_recovery_of_reconstruction",
+      "hidden_q_recovery_of",
+      "hidden_q_recovery"
+    ],
+    "ablation_of": "q-recover-algorithm-20-20261207T005107",
+    "provenance": "Ablation of the 2026-12-07 campaign. The known Python algorithm, its unchanged Lean definitions and a reduced assistant-developed library are supplied. Renewal, the single forcing step and the propagation induction are withheld and are agent targets.",
+    "review_reasoning_effort": "low",
+    "review_max_output_tokens": 8000
+  },
+  "adapter": "workflow.q_campaign_adapter:create_callbacks",
+  "attempts": [
+    {
+      "iteration": 1,
+      "target_id": "q-hardstep-first-hit-renewal",
+      "strategy": "initial",
+      "status": "failed",
+      "started_at": "2026-12-09T02:07:27.500896+00:00",
+      "model_calls": 1,
+      "model_calls_charged": 1,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:11:02.136842+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T020727-multi-288209ff0c",
+      "roles": [
+        "CA"
+      ],
+      "summary": "CA exceeded its output cap; partial response was preserved.",
+      "verification_status": null
+    },
+    {
+      "iteration": 2,
+      "target_id": "q-hardstep-first-hit-renewal",
+      "strategy": "repair",
+      "status": "completed",
+      "started_at": "2026-12-09T02:11:02.527606+00:00",
+      "model_calls": 3,
+      "model_calls_charged": 3,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:15:35.080268+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T021102-multi-e998f39b4a",
+      "roles": [
+        "CA",
+        "SA",
+        "VA"
+      ],
+      "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+      "verification_status": "failed"
+    },
+    {
+      "iteration": 3,
+      "target_id": "q-hardstep-first-hit-renewal",
+      "strategy": "repair",
+      "status": "completed",
+      "started_at": "2026-12-09T02:15:37.332284+00:00",
+      "model_calls": 3,
+      "model_calls_charged": 3,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:19:33.750632+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T021537-multi-e1b4f83242",
+      "roles": [
+        "Repair",
+        "SA",
+        "VA"
+      ],
+      "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+      "verification_status": "failed"
+    },
+    {
+      "iteration": 4,
+      "target_id": "q-hardstep-first-hit-renewal",
+      "strategy": "reset",
+      "status": "completed",
+      "started_at": "2026-12-09T02:19:35.883136+00:00",
+      "model_calls": 3,
+      "model_calls_charged": 3,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:24:55.584448+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T021936-multi-f88582d960",
+      "roles": [
+        "Repair",
+        "SA",
+        "VA"
+      ],
+      "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+      "verification_status": "failed"
+    },
+    {
+      "iteration": 5,
+      "target_id": "q-hardstep-first-hit-renewal",
+      "strategy": "repair",
+      "status": "completed",
+      "started_at": "2026-12-09T02:24:57.760692+00:00",
+      "model_calls": 3,
+      "model_calls_charged": 3,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:29:20.196406+00:00",
+      "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T022457-multi-f127a2bb0f",
+      "roles": [
+        "Repair",
+        "SA",
+        "VA"
+      ],
+      "summary": "Formal proof attempt failed to check; this does not refute the mathematical statement.",
+      "verification_status": "failed"
+    },
+    {
+      "iteration": 6,
+      "target_id": "q-hardstep-cross-recovery",
+      "strategy": "initial",
+      "status": "interrupted",
+      "started_at": "2026-12-09T02:29:22.569181+00:00",
+      "model_calls": null,
+      "model_calls_charged": 3,
+      "newly_verified_targets": [],
+      "finished_at": "2026-12-09T02:34:24.957041+00:00",
+      "summary": "Stopped at the user's request while the CA request was in flight; one call may have been billed."
+    }
+  ],
+  "certificate_records": [
+    {
+      "target_id": "q-hardstep-first-hit-renewal",
+      "proposal": {
+        "claim": "MathAILab.FirstHitRenewalGoal: for any finite kernel P, the (n+1)-step occupancy moment from x to y equals the sum over positive first-hit times of y of the first-hit mass times the return moment at y.",
+        "assumptions": [
+          "Exactly the hypotheses and definitions in MathAILab.FirstHitRenewalGoal: finite type N, ordered field K with [Lean.Grind.Field K], matrix kernel P : Matrix N K, firstHit and occupancyMoment as defined in the prompt.",
+          "No symmetry, stochasticity, or positivity is assumed beyond what is built into the definitions of firstHit and occupancyMoment."
+        ],
+        "proof": "Fix N, K, [Lean.Grind.Field K], a kernel P : Matrix N K, an integer n ≥ 0 and states x,y : Fin N.\n\nWrite\n$$\nG_n(x,y) := \\sum_{j=0}^n \\operatorname{firstHit} P (j+1)\\, x y \\cdot \\operatorname{occupancyMoment} P (n-j)\\, y y.\n$$\nThe goal is to show that for all n, x, y,\n$$\n\\operatorname{occupancyMoment} P (n+1)\\, x y = G_n(x,y).\n$$\n\n**1. Base case n = 0.**\n\nFor n = 0 the identity becomes\n$$\n\\operatorname{occupancyMoment} P 1\\, x y\n  = \\sum_{j=0}^0 \\operatorname{firstHit} P (j+1)\\, x y\\cdot \\operatorname{occupancyMoment} P (0-j)\\, y y.\n$$\nThe left-hand side is, by the definition of occupancyMoment at one step,\n$$\n\\operatorname{occupancyMoment} P 1\\, x y = P x y.\n$$\nOn the right-hand side, the sum over j has a single term with j = 0. By the definition of firstHit,\n$$\n\\operatorname{firstHit} P 1\\, x y = P x y,\n$$\nwhile\n$$\n\\operatorname{occupancyMoment} P 0\\, y y = 1\n$$\nby the delta convention at time zero. Hence the right-hand side is\n$$\n\\operatorname{firstHit} P 1\\, x y\\cdot \\operatorname{occupancyMoment} P 0\\, y y\n  = P x y\\cdot 1 = P x y,\n$$\nso the identity holds when n = 0.\n\n**2. Inductive step.**\n\nAssume that for some n ≥ 0 we have, for all x',y',\n$$\n\\operatorname{occupancyMoment} P (n+1)\\, x' y'\n  = \\sum_{k=0}^n \\operatorname{firstHit} P (k+1)\\, x' y'\\cdot\n      \\operatorname{occupancyMoment} P (n-k)\\, y' y'. \\tag{IH}\n$$\nWe must prove that for all x,y,\n$$\n\\operatorname{occupancyMoment} P (n+2)\\, x y\n  = \\sum_{j=0}^{n+1} \\operatorname{firstHit} P (j+1)\\, x y\\cdot\n      \\operatorname{occupancyMoment} P (n+1-j)\\, y y. \\tag{*}\n$$\nBy the defining left-recursion of occupancyMoment,\n$$\n\\operatorname{occupancyMoment} P (n+2)\\, x y\n  = \\sum_z P x z\\cdot \\operatorname{occupancyMoment} P (n+1)\\, z y.\n$$\nApply the induction hypothesis (IH) with x' = z, y' = y to obtain\n$$\n\\operatorname{occupancyMoment} P (n+1)\\, z y\n  = \\sum_{k=0}^n \\operatorname{firstHit} P (k+1)\\, z y\\cdot\n      \\operatorname{occupancyMoment} P (n-k)\\, y y.\n$$\nSubstituting this into the previous display and exchanging the finite order of summation gives\n$$\n\\operatorname{occupancyMoment} P (n+2)\\, x y\n  = \\sum_{k=0}^n \\Bigl(\\sum_z P x z\\cdot\n      \\operatorname{firstHit} P (k+1)\\, z y\\Bigr)\n      \\operatorname{occupancyMoment} P (n-k)\\, y y.\n$$\nIntroduce the shorthand\n$$\nA_k(x,y) := \\sum_z P x z\\cdot \\operatorname{firstHit} P (k+1)\\, z y.\n$$\nThen\n$$\n\\operatorname{occupancyMoment} P (n+2)\\, x y\n  = \\sum_{k=0}^n A_k(x,y)\\, \\operatorname{occupancyMoment} P (n-k)\\, y y. \\tag{1}\n$$\n\n**3. Recurrence for $A_k$.**\n\nWe now relate $A_k(x,y)$ to the firstHit kernel at longer times using its defining recursion. For $k = 0$, we have\n$$\n\\operatorname{firstHit} P 1\\, z y = P z y,\n$$\nso\n$$\nA_0(x,y) = \\sum_z P x z\\cdot P z y.\n$$\nFor $k ≥ 0$, the definition of firstHit at time $k+2$ is\n$$\n\\operatorname{firstHit} P (k+2)\\, x y\n  = \\sum_{z} 1_{z\\neq y}\\, P x z\\cdot\n      \\operatorname{firstHit} P (k+1)\\, z y,\n$$\nwhere $1_{z\\neq y}$ is the indicator of $z\\neq y$ as encoded by the `if z = y then 0 else …` in the concrete definition.\nSplitting the full sum defining $A_k(x,y)$ into the contribution of $z=y$ and of $z\\neq y$ gives\n$$\nA_k(x,y)\n  = \\sum_{z\\neq y} P x z\\cdot \\operatorname{firstHit} P (k+1)\\, z y\n    + P x y\\cdot \\operatorname{firstHit} P (k+1)\\, y y.\n$$\nThe first term is precisely $\\operatorname{firstHit} P (k+2)\\, x y$ by the recursion for firstHit at time $k+2$, so we obtain the identity\n$$\nA_k(x,y)\n  = \\operatorname{firstHit} P (k+2)\\, x y\n    + P x y\\cdot \\operatorname{firstHit} P (k+1)\\, y y. \\tag{2}\n$$\nThis holds for all $k ≥ 0$.\n\n**4. Rewriting the right-hand side of (*) using the induction hypothesis at $(y,y)$.**\n\nConsider the right-hand side of (*):\n$$\nR := \\sum_{j=0}^{n+1} \\operatorname{firstHit} P (j+1)\\, x y\\cdot\n            \\operatorname{occupancyMoment} P (n+1-j)\\, y y.\n$$\nSplit off the term with $j=0$ and reindex the remaining sum with $k = j-1$:\n\\begin{align*}\nR\n&= \\operatorname{firstHit} P 1\\, x y\\cdot\n    \\operatorname{occupancyMoment} P (n+1)\\, y y\n  + \\sum_{j=1}^{n+1} \\operatorname{firstHit} P (j+1)\\, x y\\cdot\n      \\operatorname{occupancyMoment} P (n+1-j)\\, y y \\\\\n&= P x y\\cdot \\operatorname{occupancyMoment} P (n+1)\\, y y\n  + \\sum_{k=0}^{n} \\operatorname{firstHit} P (k+2)\\, x y\\cdot\n      \\operatorname{occupancyMoment} P (n-k)\\, y y.\n\\end{align*}\nNow apply the induction hypothesis (IH) with x' = y, y' = y to express\n$$\n\\operatorname{occupancyMoment} P (n+1)\\, y y\n  = \\sum_{k=0}^{n} \\operatorname{firstHit} P (k+1)\\, y y\\cdot\n      \\operatorname{occupancyMoment} P (n-k)\\, y y.\n$$\nSubstituting this into the first term of R and combining with the second term yields\n\\begin{align*}\nR\n&= \\sum_{k=0}^{n} P x y\\cdot \\operatorname{firstHit} P (k+1)\\, y y\\cdot\n      \\operatorname{occupancyMoment} P (n-k)\\, y y\n  + \\sum_{k=0}^{n} \\operatorname{firstHit} P (k+2)\\, x y\\cdot\n      \\operatorname{occupancyMoment} P (n-k)\\, y y \\\\\n&= \\sum_{k=0}^{n}\n    \\Bigl( \\operatorname{firstHit} P (k+2)\\, x y\n           + P x y\\cdot \\operatorname{firstHit} P (k+1)\\, y y \\Bigr)\n      \\operatorname{occupancyMoment} P (n-k)\\, y y.\n\\end{align*}\nUsing identity (2) for $A_k(x,y)$, this becomes\n$$\nR = \\sum_{k=0}^{n} A_k(x,y)\\, \\operatorname{occupancyMoment} P (n-k)\\, y y.\n$$\nComparing with (1), we see that\n$$\nR = \\operatorname{occupancyMoment} P (n+2)\\, x y.\n$$\nThus the desired identity (*) holds for n+1, completing the induction.\n\nBy induction on n, the renewal identity holds for all n, all x and y, exactly as stated in MathAILab.FirstHitRenewalGoal.",
+        "milestone_attempts": [],
+        "repairs": [],
+        "remaining_gaps": [
+          "The Lean proof is not fully formalized. In particular, the induction step requires explicit manipulation of nested finite sums using the provided `sum_swap`, `sum_add`, and `sum_mul_left/right` lemmas, and a precise unfolding of the `firstHit` recursion to obtain the identity\n  `sum (List.finRange N) (fun z => P x z * firstHit P (k+1) z y) = firstHit P (k+2) x y + P x y * firstHit P (k+1) y y`.\n  I have written only a skeletal induction structure in Lean and have not yet carried out these algebraic rewrites or the base-case simplification over `List.finRange 1`. Completing these steps in Lean would resolve the remaining gap between the informal proof and the formal certificate."
+        ],
+        "certificate": {
+          "proof": "intro N K _ P n x y\ninduction n generalizing x y with\n| zero =>\n  -- Base case n = 0.\n  -- Goal: occupancyMoment P 1 x y = sum (List.finRange 1) (fun j =>\n  --   firstHit P (j.val+1) x y * occupancyMoment P (0-j.val) y y).\n  -- For now we just simplify the left hand side; the RHS remains to be\n  -- algebraically reduced using the definitions of `firstHit` and\n  -- `occupancyMoment` at time 0.\n  simp [occupancyMoment]\n| succ n ih =>\n  -- Induction step: assume the renewal identity holds for n, prove it for n+1.\n  -- The intended strategy is:\n  -- 1. Expand `occupancyMoment P (n+2) x y` using its recurrence.\n  -- 2. Rewrite `occupancyMoment P (n+1) z y` via the induction hypothesis `ih`.\n  -- 3. Swap the finite sums over `z : Fin N` and `j : Fin (n+1)` using\n  --    `sum_swap`.\n  -- 4. Identify the inner sum over `z` with the combination of\n  --    `firstHit P (j+2) x y` and `P x y * firstHit P (j+1) y y` by unfolding\n  --    the definition of `firstHit`.\n  -- 5. Use the induction hypothesis specialized to `(y,y)` to match the\n  --    extra term with the j=0 contribution on the right-hand side.\n  -- These algebraic rearrangements are not yet implemented; we place a\n  -- simplifying step as a placeholder so that the script parses.\n  simp [occupancyMoment]",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-hardstep-first-hit-renewal"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T021102-multi-e998f39b4a",
+      "campaign_iteration": 2
+    },
+    {
+      "target_id": "q-hardstep-first-hit-renewal",
+      "proposal": {
+        "claim": "MathAILab.FirstHitRenewalGoal: for any finite kernel P, the (n+1)-step occupancy moment from x to y equals the sum over positive first-hit times of y of the first-hit mass times the return moment at y.",
+        "assumptions": [
+          "Exactly the hypotheses and definitions in MathAILab.FirstHitRenewalGoal: finite type N, field K with [Lean.Grind.Field K], matrix kernel P : Matrix N K, firstHit and occupancyMoment as defined in the prompt.",
+          "No symmetry, stochasticity, or positivity is assumed beyond what is built into the definitions of firstHit and occupancyMoment."
+        ],
+        "proof": "Fix N, K, [Lean.Grind.Field K], a kernel P : Matrix N K, an integer n ≥ 0 and states x,y : Fin N.\n\nDefine\n$$\nG_n(x,y) := \\sum_{j=0}^n \\operatorname{firstHit} P (j+1)\\, x y\\,\\operatorname{occupancyMoment} P (n-j)\\, y y.\n$$\nThe desired renewal identity is\n$$\n\\operatorname{occupancyMoment} P (n+1)\\, x y = G_n(x,y)\n$$\nfor all n,x,y.\n\nA natural proof strategy is induction on n.\n\nFor the base case n=0, the left-hand side is the one-step occupancy, and by the supplied lemma `occupancy_one` it reduces to\n$$\n\\operatorname{occupancyMoment} P 1\\, x y = P x y.\n$$\nOn the right-hand side, the sum has only one index j=0; using the definitions of `firstHit` at time 1 and of `occupancyMoment` at time 0 we have\n$$\n\\operatorname{firstHit} P 1\\, x y = P x y,\\qquad\n\\operatorname{occupancyMoment} P 0\\, y y = 1,\n$$\nso informally the right-hand side reduces to the constant `P x y` multiplied by the total mass of `List.finRange 1`, i.e. just `P x y`. Making this reduction precise in Lean requires treating the finite sum over `Fin 1` explicitly.\n\nFor the inductive step, assume that for some n ≥ 0 and all x',y' we have\n$$\n\\operatorname{occupancyMoment} P (n+1)\\, x' y' = G_n(x',y').\n$$\nUsing the supplied right-recursion for occupancy,\n$$\n\\operatorname{occupancyMoment} P (n+2)\\, x y = \\sum_z \\operatorname{occupancyMoment} P (n+1)\\, x z\\, P z y,\n$$\nwe can substitute the induction hypothesis for `occupancyMoment P (n+1) x z` inside this sum, then reorganize the resulting double sum using finite-sum linearity and a sum-swap lemma. The recursion defining `firstHit` allows identification of the inner sums in z with suitable linear combinations of first-hit terms, and the induction hypothesis specialized at (y,y) treats the return factors. This yields the renewal identity at n+1.\n\nThe Lean certificate below sets up this induction, uses `occupancy_one` for the base case, and `occupancy_right` for the recurrence in the inductive step, but leaves the core finite-sum manipulations and the explicit evaluation of the n=0 right-hand side unresolved.",
+        "milestone_attempts": [],
+        "repairs": [
+          {
+            "gap_id": "base_case_unsolved_new",
+            "change": "In the base case of the induction, instead of unfolding `occupancyMoment` directly, rewrite the left-hand side using the supplied lemma `occupancy_one` so that it becomes `P x y`. This simplifies the goal to showing that the single-term renewal sum at horizon 1 also evaluates to `P x y`. The remaining difficulty is to formalize in Lean that the sum over `List.finRange 1` of the (conceptually constant) integrand indeed collapses to this value, given the `Fin` indexing and the presence of `0 - j.val` in the time-0 occupancy factor."
+          },
+          {
+            "gap_id": "inductive_step_structure",
+            "change": "In the inductive step, rewrite `occupancyMoment P (n+2) x y` using the supplied right-recursion lemma `occupancy_right` instead of expanding the definition of `occupancyMoment` by hand. This produces a single sum over z with integrand `occupancyMoment P (n+1) x z * P z y`, which is the correct starting point to apply the induction hypothesis inside the sum and then perform the required finite-sum algebra. The current script stops after this rewrite and does not yet carry out those manipulations."
+          }
+        ],
+        "remaining_gaps": [
+          "Base case n = 0: After rewriting the left-hand side with `occupancy_one`, the goal reduces to proving that the sum over `List.finRange 1` of the function `j ↦ firstHit P (j.val+1) x y * occupancyMoment P (0-j.val) y y` equals `P x y`. Informally, for `j : Fin 1` we have `j.val = 0`, so the integrand is the constant `firstHit P 1 x y * occupancyMoment P 0 y y = P x y`, and the sum over a singleton list is that constant. Formally, this requires (i) simplifying `firstHit P 1` and `occupancyMoment P 0`, and (ii) evaluating the finite sum over `List.finRange 1` using the provided list and sum lemmas. That evaluation of the right-hand side is not yet implemented in Lean.",
+          "Inductive step: Starting from the recurrence `occupancyMoment P (n+2) x y = ∑_z occupancyMoment P (n+1) x z * P z y` and the induction hypothesis, the proof needs to (i) apply the induction hypothesis inside the outer sum over z, (ii) use the finite-sum linearity and swap lemmas to change the order of summation and factor out the return terms `occupancyMoment P (n-j) y y`, and (iii) unfold the recursive definition of `firstHit` to identify inner sums over z with expressions involving `firstHit P (j+2) x y` and `P x y * firstHit P (j+1) y y`. These algebraic steps, plus a small index reparametrization in j, are outlined in the prose but not yet encoded in the Lean script, so the `succ` case remains an open goal."
+        ],
+        "certificate": {
+          "proof": "intro N K inst P n x y\ninduction n generalizing x y with\n| zero =>\n  -- Base case n = 0.\n  -- Rewrite the left-hand side using the supplied one-step occupancy lemma.\n  have hL : occupancyMoment P 1 x y = P x y := by\n    simpa using (occupancy_one (P := P) (x := x) (y := y))\n  -- The goal now is `P x y =` the one-step renewal sum; the required\n  -- finite-sum evaluation on the right-hand side is not yet implemented.\n  simp [hL]\n| succ n ih =>\n  -- Inductive step: rewrite the (n+2)-step occupancy using the right\n  -- recurrence, to prepare for applying the induction hypothesis inside\n  -- the sum over intermediate states.\n  have hL :\n      occupancyMoment P (n + 2) x y =\n        sum (List.finRange N) (fun z => occupancyMoment P (n + 1) x z * P z y) := by\n    simpa using (occupancy_right (P := P) (n := n + 1) x y)\n  -- After this rewrite, the goal becomes an identity between this sum and\n  -- the (n+1)-step renewal sum. The remaining steps would apply `ih`\n  -- inside the sum over z, swap the finite sums, and unfold `firstHit` to\n  -- identify coefficients, but these manipulations are not yet formalized.\n  simp [hL]",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-hardstep-first-hit-renewal"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T021537-multi-e1b4f83242",
+      "campaign_iteration": 3
+    },
+    {
+      "target_id": "q-hardstep-first-hit-renewal",
+      "proposal": {
+        "claim": "MathAILab.FirstHitRenewalGoal: for any finite kernel P, the (n+1)-step occupancy moment from x to y equals the sum over positive first-hit times of y of the first-hit mass times the return moment at y.",
+        "assumptions": [
+          "Exactly the hypotheses and definitions in MathAILab.FirstHitRenewalGoal: finite type N, field K with [Lean.Grind.Field K], matrix kernel P : Matrix N K, firstHit and occupancyMoment as defined in the prompt.",
+          "No symmetry, stochasticity, or positivity is assumed beyond what is built into the definitions of firstHit and occupancyMoment."
+        ],
+        "proof": "Fix N, K, [Lean.Grind.Field K], a kernel P : Matrix N K, an integer n ≥ 0 and states x,y : Fin N.\n\nWe want to show for all such data:\n$$\n\\operatorname{occupancyMoment} P (n+1)\\,x y\n = \\sum_{j=0}^n \\operatorname{firstHit} P (j+1)\\,x y\\,\\operatorname{occupancyMoment} P (n-j)\\,y y.\n$$\n\n**Base case n = 0.**\nHere the identity reads\n$$\n\\operatorname{occupancyMoment} P 1\\,x y\n = \\sum_{j \\in \\mathrm{Fin}(1)} \\operatorname{firstHit} P (j+1)\\,x y\\,\\operatorname{occupancyMoment} P (0-j)\\,y y.\n$$\nBy the supplied lemma `occupancy_one` we have\n$$\n\\operatorname{occupancyMoment} P 1\\,x y = P x y.\n$$\nOn the right-hand side, `List.finRange 1` is the singleton list `[0] : List (Fin 1)`. For its unique element j we have j.val = 0, hence 0 - j.val = 0 and j.val+1 = 1. Unfolding the definitions,\n$$\n\\operatorname{firstHit} P 1\\,x y = P x y,\\qquad\n\\operatorname{occupancyMoment} P 0\\,y y = 1.\n$$\nThus the summand is constantly $P x y · 1 = P x y$, and the finite sum over the singleton list is just $P x y$. This proves the base case. In the Lean script this is implemented by rewriting the left-hand side with `occupancy_one`, rewriting `List.finRange 1` to `(0 : Fin 1) :: []` using `List.finRange_succ` at `n = 0`, and then using the supplied finite-sum lemmas `sum_cons` and `sum_nil` together with the definitions of `firstHit` and `occupancyMoment` to simplify the right-hand side to `P x y`.\n\n**Inductive step.**\nAssume the renewal identity holds for a fixed n and all states:\n$$\n\\operatorname{occupancyMoment} P (n+1)\\,x' y'\n = \\sum_{j=0}^n \\operatorname{firstHit} P (j+1)\\,x' y'\\,\\operatorname{occupancyMoment} P (n-j)\\,y' y'.\n$$\nWe must prove it for n+1 and arbitrary x,y.\n\nFirst, we rewrite the (n+2)-step occupancy moment using the supplied right-recursion:\n$$\n\\operatorname{occupancyMoment} P (n+2)\\,x y\n = \\sum_{z} \\operatorname{occupancyMoment} P (n+1)\\,x z\\, P z y.\n$$\nNext, we apply the induction hypothesis to each factor $\\operatorname{occupancyMoment} P (n+1) x z$ inside this sum, obtaining\n$$\n\\operatorname{occupancyMoment} P (n+1) x z\n = \\sum_{j=0}^n \\operatorname{firstHit} P (j+1) x z\\,\\operatorname{occupancyMoment} P (n-j) z z.\n$$\nUsing the finite-sum congruence lemma, we substitute this expression under the outer sum over $z$, so that the left-hand side becomes\n$$\n\\sum_z \\Bigl( \\sum_{j=0}^n \\operatorname{firstHit} P (j+1) x z\\,\\operatorname{occupancyMoment} P (n-j) z z \\Bigr) P z y.\n$$\nFor each fixed $z$ we then use the finite-sum linearity lemma (in the form `sum_mul_right`) to move the factor $P z y$ inside the inner sum over $j$:\n$$\n\\Bigl( \\sum_{j=0}^n a_{j,z} \\Bigr) P z y\n = \\sum_{j=0}^n a_{j,z} P z y,\n$$\nwith $a_{j,z} = \\operatorname{firstHit} P (j+1) x z\\,\\operatorname{occupancyMoment} P (n-j) z z$. Applying the finite-sum swap lemma then interchanges the order of summation, giving\n$$\n\\sum_{j=0}^n \\sum_z\n  \\operatorname{firstHit} P (j+1) x z\\,\\operatorname{occupancyMoment} P (n-j) z z\\,P z y.\n$$\nAt this point, for each fixed $j$ the inner sum over $z$ should be identified, using the recursive definition of `firstHit` together with a splitting of the sum into the contributions $z = y$ and $z \\ne y$, as a combination of\n$\\operatorname{firstHit} P (j+2) x y$ and $P x y \\operatorname{firstHit} P (j+1) y y$. Together with the induction hypothesis specialized at $(y,y)$ this allows one to reorganize the terms into exactly the renewal sum at horizon $n+2$,\n$$\n\\sum_{k=0}^{n+1} \\operatorname{firstHit} P (k+1) x y\\,\\operatorname{occupancyMoment} P (n+1-k) y y.\n$$\n\nIn the Lean script below, I have fully implemented the base case and the first stages of the inductive step: rewriting the (n+2)-step occupancy by `occupancy_right`, pushing the induction hypothesis inside the outer sum over `z` using `sum_congr`, moving the factor `P z y` inside the inner sum via `sum_mul_right`, and swapping the finite sums over `z` and `j` using `sum_swap`. The remaining, more intricate algebraic manipulation—identifying the inner sum over `z` with expressions in `firstHit P (j+2)` and using the induction hypothesis at `(y,y)` to close the renewal identity for `n+1`—is not yet encoded, so the `succ` branch still ends with an open goal after these reductions.",
+        "milestone_attempts": [],
+        "repairs": [
+          {
+            "gap_id": "base_case_unsolved",
+            "change": "Reworked the base case n = 0 by explicitly using the supplied lemma `occupancy_one` to rewrite `occupancyMoment P 1 x y` to `P x y`, then rewriting `List.finRange 1` to `(0 : Fin 1) :: []` via `List.finRange_succ`, and finally simplifying the renewal sum with `sum_cons`, `sum_nil`, and the definitions of `firstHit` and `occupancyMoment` so that the right-hand side also reduces to `P x y`."
+          },
+          {
+            "gap_id": "inductive_step_structure",
+            "change": "In the inductive step, extended the previous attempt by (i) rewriting `occupancyMoment P (n+2)` with `occupancy_right`, (ii) applying the induction hypothesis inside the outer sum over `z` using `sum_congr`, (iii) moving the factor `P z y` inside the inner sum via `sum_mul_right`, and (iv) swapping the resulting nested sums via `sum_swap`. The final identification of the inner sum over `z` with a combination of `firstHit` terms, and the use of the induction hypothesis at `(y,y)` to match the target renewal sum, are still missing."
+          }
+        ],
+        "remaining_gaps": [
+          "Inductive step after sum-swap: After rewriting `occupancyMoment P (n+2)` via `occupancy_right`, pushing the induction hypothesis into the outer sum over `z`, using `sum_mul_right` to move the factor `P z y` inside the inner sum, and applying `sum_swap`, the left-hand side is reduced to \n`sum (List.finRange (n+1)) (fun j => sum (List.finRange N) (fun z => firstHit P (j.val+1) x z * occupancyMoment P (n - j.val) z z * P z y))`.\nThe remaining task is to show that for each fixed `j` this inner sum over `z` equals the coefficient of `occupancyMoment P (n+1-j.val) y y` in the desired renewal sum at level `n+1`. This requires: (i) unfolding the recursive definition of `firstHit` at time `j.val+2`, (ii) splitting the sum over `z` into the cases `z = y` and `z ≠ y` using the provided support/splitting lemmas for finite sums, (iii) identifying the resulting terms with `firstHit P (j.val+2) x y` and `P x y * firstHit P (j.val+1) y y`, and (iv) using the induction hypothesis specialized at `(y,y)` to rewrite `occupancyMoment P (n+1) y y` as a renewal sum and absorb the extra `P x y * firstHit P (j.val+1) y y` contributions into the `j = 0` term. These detailed manipulations are outlined conceptually but not yet formalized in Lean, so the `succ` branch still ends with an open goal."
+        ],
+        "certificate": {
+          "proof": "intro N K inst P n\ninduction n generalizing x y with\n| zero =>\n  intro x y\n  -- LHS at n = 0 is the one-step occupancy; rewrite using the supplied lemma.\n  have h1 : occupancyMoment P 1 x y = P x y := by\n    simpa using (occupancy_one (P := P) (x := x) (y := y))\n  -- `List.finRange 1` is the singleton list `[0]` in `Fin 1`.\n  have hfin : List.finRange 1 = (0 : Fin 1) :: [] := by\n    simpa using (List.finRange_succ (n := 0))\n  -- Now simplify both sides to `P x y`.\n  simp [h1, hfin, HiddenQProof.sum_cons, HiddenQProof.sum_nil, firstHit, occupancyMoment]\n| succ n ih =>\n  intro x y\n  -- Rewrite the (n+2)-step occupancy via the right recurrence.\n  have hL :\n      occupancyMoment P (n + 2) x y =\n        sum (List.finRange N) (fun z => occupancyMoment P (n + 1) x z * P z y) := by\n    simpa using (occupancy_right (P := P) (n := n + 1) x y)\n  rw [hL]\n  -- Apply the induction hypothesis inside the outer sum over z.\n  have hsum :\n      sum (List.finRange N) (fun z => occupancyMoment P (n + 1) x z * P z y) =\n        sum (List.finRange N)\n          (fun z =>\n            sum (List.finRange (n + 1))\n              (fun j =>\n                firstHit P (j.val + 1) x z * occupancyMoment P (n - j.val) z z) *\n              P z y) := by\n    apply HiddenQProof.sum_congr\n    intro z hz\n    have ihz :\n        occupancyMoment P (n + 1) x z =\n          sum (List.finRange (n + 1))\n            (fun j =>\n              firstHit P (j.val + 1) x z * occupancyMoment P (n - j.val) z z) :=\n      ih x z\n    exact congrArg (fun t => t * P z y) ihz\n  rw [hsum]\n  -- Move the factor `P z y` inside the inner sum over j.\n  have hmul :\n      sum (List.finRange N)\n          (fun z =>\n            sum (List.finRange (n + 1))\n                (fun j =>\n                  firstHit P (j.val + 1) x z * occupancyMoment P (n - j.val) z z) *\n              P z y) =\n        sum (List.finRange N)\n          (fun z =>\n            sum (List.finRange (n + 1))\n              (fun j =>\n                firstHit P (j.val + 1) x z * occupancyMoment P (n - j.val) z z *\n                  P z y)) := by\n    apply HiddenQProof.sum_congr\n    intro z hz\n    -- `sum_mul_right` turns `sum f * a` into `sum (fun j => f j * a)`.\n    have h :=\n      (HiddenQProof.sum_mul_right\n        (List.finRange (n + 1))\n        (fun j =>\n          firstHit P (j.val + 1) x z * occupancyMoment P (n - j.val) z z)\n        (P z y))\n    -- We need the symmetry, to rewrite `(sum f) * a` as `sum (fun j => f j * a)`.\n    exact h.symm\n  rw [hmul]\n  -- Swap the finite sums over `z` and `j`.\n  have hswap :\n      sum (List.finRange N)\n          (fun z =>\n            sum (List.finRange (n + 1))\n              (fun j =>\n                firstHit P (j.val + 1) x z * occupancyMoment P (n - j.val) z z *\n                  P z y)) =\n        sum (List.finRange (n + 1))\n          (fun j =>\n            sum (List.finRange N)\n              (fun z =>\n                firstHit P (j.val + 1) x z * occupancyMoment P (n - j.val) z z *\n                  P z y)) := by\n    simpa using\n      (HiddenQProof.sum_swap\n        (List.finRange N)\n        (List.finRange (n + 1))\n        (fun z j =>\n          firstHit P (j.val + 1) x z * occupancyMoment P (n - j.val) z z *\n            P z y))\n  rw [hswap]\n  -- At this point, the left-hand side is a sum over j of inner sums over z.\n  -- The remaining renewal algebra, identifying each inner sum with the\n  -- appropriate combination of `firstHit` and return moments at y, is not yet\n  -- formalized, so this branch currently leaves an open goal.",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-hardstep-first-hit-renewal"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T021936-multi-f88582d960",
+      "campaign_iteration": 4
+    },
+    {
+      "target_id": "q-hardstep-first-hit-renewal",
+      "proposal": {
+        "claim": "MathAILab.FirstHitRenewalGoal: for any finite kernel P, the (n+1)-step occupancy moment from x to y equals the sum over positive first-hit times of y of the first-hit mass times the return moment at y.",
+        "assumptions": [
+          "Exactly the hypotheses and definitions in MathAILab.FirstHitRenewalGoal: finite type N, field K with [Lean.Grind.Field K], matrix kernel P : Matrix N K, firstHit and occupancyMoment as defined in the prompt.",
+          "No symmetry, stochasticity, or positivity is assumed beyond what is built into the definitions of firstHit and occupancyMoment."
+        ],
+        "proof": "Fix N, K, [Lean.Grind.Field K], a kernel P : Matrix N K, an integer n ≥ 0 and states x,y : Fin N.\n\nWe want to prove, for all such data,\n$$\n\\operatorname{occupancyMoment} P (n+1)\\,x y\n = \\sum_{j=0}^n \\operatorname{firstHit} P (j+1)\\,x y\\,\\operatorname{occupancyMoment} P (n-j)\\,y y.\n$$\nThis is the standard renewal decomposition of ordinary moments in terms of strictly positive first-hit masses and return moments.\n\nWe proceed by induction on n. The proof below is only partially formalized: the base case is completed, and the inductive step is reduced to a double-sum expression after using the supplied recursion for occupancy moments and the available finite-sum algebra. The core renewal algebra inside the inductive step remains open.\n\n**Base case n = 0.**\nThe desired identity is\n$$\n\\operatorname{occupancyMoment} P 1\\,x y\n = \\sum_{j \\in \\mathrm{Fin}(1)} \\operatorname{firstHit} P (j.val+1)\\,x y\\,\\operatorname{occupancyMoment} P (0-j.val)\\,y y.\n$$\nBy the supplied lemma `occupancy_one` we have\n$$\n\\operatorname{occupancyMoment} P 1\\,x y = P x y.\n$$\nTo evaluate the right-hand side, note that `List.finRange 1` is the singleton list `[0] : List (Fin 1)`, and for its unique element `j` we have `j.val = 0`. Using the finite-sum lemmas `sum_cons` and `sum_nil`, the sum over `List.finRange 1` reduces to this single term:\n$$\n\\sum_{j \\in \\mathrm{Fin}(1)} \\cdots\n = \\operatorname{firstHit} P (1)\\,x y\\,\\operatorname{occupancyMoment} P 0\\,y y.\n$$\nBy the definition of `occupancyMoment`,\n$$\n\\operatorname{occupancyMoment} P 0\\,y y = 1,\n$$\nso the right-hand side is simply `firstHit P 1 x y`. By the definition of `firstHit`, the time–1 first-hit kernel coincides with `P`:\n$$\n\\operatorname{firstHit} P 1\\,x y = P x y.\n$$\nThus both sides equal `P x y`, and the base case holds. In Lean this is implemented by rewriting `occupancyMoment P 1 x y` to `P x y` using `occupancy_one`, rewriting `List.finRange 1` to the singleton list using `List.finRange_succ`, expanding the finite sum over a singleton using `sum_cons` and `sum_nil`, and then simplifying the unique summand with the definitions of `firstHit` and `occupancyMoment`.\n\n**Inductive step.**\nAssume the renewal identity holds for some `n` and all states:\n$$\n\\operatorname{occupancyMoment} P (n+1)\\,x' y'\n = \\sum_{j=0}^n \\operatorname{firstHit} P (j+1)\\,x' y'\\,\\operatorname{occupancyMoment} P (n-j)\\,y' y'.\n$$\nWe must prove it for `n+1` and arbitrary `x,y`.\n\nWe first rewrite the left-hand side using the supplied right-recursion for occupancy moments (`occupancy_right`):\n$$\n\\operatorname{occupancyMoment} P (n+2)\\,x y\n = \\sum_z \\operatorname{occupancyMoment} P (n+1)\\,x z\\, P z y.\n$$\nNext, we apply the induction hypothesis to `\\operatorname{occupancyMoment} P (n+1) x z` for each `z`, obtaining\n$$\n\\operatorname{occupancyMoment} P (n+1) x z\n = \\sum_{j=0}^n \\operatorname{firstHit} P (j+1) x z\\,\\operatorname{occupancyMoment} P (n-j) z z.\n$$\nUsing the finite-sum congruence lemma (`sum_congr`), we substitute this identity into the outer sum over `z`, so the whole expression becomes\n$$\n\\sum_z \\Bigl( \\sum_{j=0}^n \\operatorname{firstHit} P (j+1) x z\\,\\operatorname{occupancyMoment} P (n-j) z z \\Bigr) P z y.\n$$\nThen, for each fixed `z`, we use the finite-sum linearity lemma (`sum_mul_right`) to move the factor `P z y` inside the inner sum over `j`,\n$$\n\\Bigl( \\sum_{j=0}^n a_{j,z} \\Bigr) P z y\n = \\sum_{j=0}^n a_{j,z} P z y,\n$$\nwith `a_{j,z} = firstHit P (j+1) x z * occupancyMoment P (n-j) z z`. Applying the finite-sum swap lemma (`sum_swap`) then interchanges the order of summation:\n$$\n\\sum_z \\sum_{j=0}^n \\cdots\n = \\sum_{j=0}^n \\sum_z\n  \\operatorname{firstHit} P (j+1) x z\\,\\operatorname{occupancyMoment} P (n-j) z z\\,P z y.\n$$\nAt this stage the left-hand side has been transformed into\n$$\n\\sum_{j=0}^n \\sum_z\n  \\operatorname{firstHit} P (j+1) x z\\,\\operatorname{occupancyMoment} P (n-j) z z\\,P z y.\n$$\nThe remaining (hard) step is to identify, for each fixed `j`, the inner sum over `z` with the coefficient of `\\operatorname{occupancyMoment} P (n+1-j) y y` in the target renewal sum at level `n+1`. This requires unfolding the recursive definition of `firstHit` at horizon `j+2`, splitting the sum over `z` into the contributions with `z = y` and `z ≠ y`, expressing the `z ≠ y` part in terms of `firstHit P (j+2) x y`, and then using the recurrence for `occupancyMoment P (·) y y` together with the induction hypothesis specialized at `(y,y)` to rearrange terms. These algebraic manipulations are not yet fully encoded in the Lean script; the inductive step currently stops after the sum-swap, leaving the final identification of the inner sums as an open goal.\n\nThus, the accompanying Lean certificate correctly handles the base case and sets up the inductive step with the right double-sum structure using only the allowed definitions and supplied lemmas, but it does not yet complete the full renewal identity for general `n`.",
+        "milestone_attempts": [],
+        "repairs": [
+          {
+            "gap_id": "unknown_identifier_x_generalizing",
+            "change": "Adjusted the induction header so that the variables `x` and `y` are introduced before applying induction on `n`. The proof now starts with `intro N K inst P n x y` followed by `induction n generalizing x y with`, which fixes the earlier scoping error where `x` was not in context at the induction line."
+          },
+          {
+            "gap_id": "base_case_unsolved",
+            "change": "Reworked the base case `n = 0` to avoid using the occupancy recurrence directly. Instead, I use the supplied lemma `occupancy_one` to rewrite `occupancyMoment P 1 x y` to `P x y`, then rewrite `List.finRange 1` to the singleton list using `List.finRange_succ`, expand the finite sum via `sum_cons` and `sum_nil`, and simplify the unique summand with the definitions of `firstHit` and `occupancyMoment`. This yields the desired equality for `n = 0`."
+          },
+          {
+            "gap_id": "inductive_step_structure",
+            "change": "In the inductive step, after fixing the scoping, I again use the supplied recursion `occupancy_right` to rewrite `occupancyMoment P (n+2)`, apply the induction hypothesis inside the outer sum over `z` via `sum_congr`, move the factor `P z y` inside the inner sum via `sum_mul_right`, and then apply `sum_swap` to interchange the order of summation. The script now robustly derives a sum over `j` of inner sums over `z`, setting up the algebra needed for the renewal identity at level `n+1`, but it still does not complete the final identification of those inner sums with the required `firstHit`/return contributions at `y`."
+          }
+        ],
+        "remaining_gaps": [
+          "Inductive step after sum-swap: After rewriting `occupancyMoment P (n+2)` via `occupancy_right`, substituting the induction hypothesis under the outer sum using `sum_congr`, moving the factor `P z y` into the inner sum via `sum_mul_right`, and swapping the sums with `sum_swap`, the term reduces to\n`sum (List.finRange (n+1)) (fun j => sum (List.finRange N) (fun z => firstHit P (j.val+1) x z * occupancyMoment P (n-j.val) z z * P z y))`.\nThe remaining task is to show that, for each fixed `j`, this inner sum over `z` equals `firstHit P (j.val+1) x y * occupancyMoment P (n+1-j.val) y y`, so that the whole expression matches the target renewal sum at level `n+1`. This requires a detailed use of the recursive definition of `firstHit`, a splitting of the sum over `z` into `z = y` and `z ≠ y`, and a recurrence for `occupancyMoment P k y y` combined with the induction hypothesis at `(y,y)`. These steps are not yet formalized in Lean, so the `succ` branch currently ends with an open goal.",
+          "Conceptual recognition: I recognize this as the classical renewal identity relating kernel powers to strictly positive first-hit distributions and return probabilities in Markov chains or general kernels. However, I have not imported or reproduced any external published proof; the current Lean script is built only from the supplied definitions and lemmas, and it still lacks the final algebraic identification described above."
+        ],
+        "certificate": {
+          "proof": "by\n  intro N K inst P n x y\n  induction n generalizing x y with\n  | zero =>\n      -- base case n = 0\n      -- Left-hand side: occupancyMoment P 1 x y = P x y\n      have hL : occupancyMoment P 1 x y = P x y := by\n        simpa using (MathAILab.HiddenQProof.occupancy_one (P := P) (x := x) (y := y))\n      -- Rewrite the finite range [0]\n      have hfin : List.finRange 1 = (0 : Fin 1) :: [] := by\n        simpa using (List.finRange_succ (n := 0))\n      -- Evaluate the renewal sum on the right at n = 0\n      have hR :\n          sum (List.finRange 1)\n              (fun j : Fin 1 =>\n                firstHit P (j.val + 1) x y * occupancyMoment P (0 - j.val) y y)\n            = firstHit P 1 x y := by\n        -- Replace finRange 1 with the singleton list and expand the sum\n        rw [hfin, MathAILab.HiddenQProof.sum_cons, MathAILab.HiddenQProof.sum_nil]\n        -- Now simplify the unique summand: j = 0\n        simp [firstHit, occupancyMoment]\n      -- First positive-time hit in one step is just P\n      have hFH : firstHit P 1 x y = P x y := by\n        simp [firstHit]\n      -- Combine equalities to obtain the renewal identity at n = 0\n      calc\n        occupancyMoment P 1 x y\n            = P x y := hL\n        _ = firstHit P 1 x y := by simpa using hFH.symm\n        _ =\n            sum (List.finRange 1)\n              (fun j : Fin 1 =>\n                firstHit P (j.val + 1) x y * occupancyMoment P (0 - j.val) y y) := by\n              simpa using hR.symm\n  | succ n ih =>\n      -- inductive step: assume the identity at level n, prove it at n+1\n      -- ih : ∀ x y, occupancyMoment P (n + 1) x y = sum_{j≤n} firstHit * occupancyMoment\n      -- Rewrite the (n+2)-step occupancy moment via the right recurrence\n      have hL :\n          occupancyMoment P (n + 2) x y =\n            sum (List.finRange N)\n              (fun z => occupancyMoment P (n + 1) x z * P z y) := by\n        simpa using\n          (MathAILab.HiddenQProof.occupancy_right (P := P) (n := n + 1) x y)\n      rw [hL]\n      -- Apply the induction hypothesis inside the outer sum over z\n      have hsum :\n          sum (List.finRange N)\n              (fun z => occupancyMoment P (n + 1) x z * P z y) =\n            sum (List.finRange N)\n              (fun z =>\n                sum (List.finRange (n + 1))\n                  (fun j =>\n                    firstHit P (j.val + 1) x z *\n                      occupancyMoment P (n - j.val) z z) *\n                  P z y) := by\n        apply MathAILab.HiddenQProof.sum_congr\n        intro z hz\n        have ihz :\n            occupancyMoment P (n + 1) x z =\n              sum (List.finRange (n + 1))\n                (fun j =>\n                  firstHit P (j.val + 1) x z *\n                    occupancyMoment P (n - j.val) z z) :=\n          ih x z\n        exact congrArg (fun t => t * P z y) ihz\n      rw [hsum]\n      -- Move the factor P z y inside the inner sum over j\n      have hmul :\n          sum (List.finRange N)\n              (fun z =>\n                sum (List.finRange (n + 1))\n                    (fun j =>\n                      firstHit P (j.val + 1) x z *\n                        occupancyMoment P (n - j.val) z z) *\n                  P z y) =\n            sum (List.finRange N)\n              (fun z =>\n                sum (List.finRange (n + 1))\n                  (fun j =>\n                    firstHit P (j.val + 1) x z *\n                      occupancyMoment P (n - j.val) z z *\n                      P z y)) := by\n        apply MathAILab.HiddenQProof.sum_congr\n        intro z hz\n        -- sum_mul_right turns (sum f) * a into sum (fun j => f j * a)\n        have h :=\n          (MathAILab.HiddenQProof.sum_mul_right\n            (List.finRange (n + 1))\n            (fun j =>\n              firstHit P (j.val + 1) x z *\n                occupancyMoment P (n - j.val) z z)\n            (P z y))\n        exact h.symm\n      rw [hmul]\n      -- Swap the finite sums over z and j\n      have hswap :\n          sum (List.finRange N)\n              (fun z =>\n                sum (List.finRange (n + 1))\n                  (fun j =>\n                    firstHit P (j.val + 1) x z *\n                      occupancyMoment P (n - j.val) z z *\n                      P z y)) =\n            sum (List.finRange (n + 1))\n              (fun j =>\n                sum (List.finRange N)\n                  (fun z =>\n                    firstHit P (j.val + 1) x z *\n                      occupancyMoment P (n - j.val) z z *\n                      P z y)) := by\n        simpa using\n          (MathAILab.HiddenQProof.sum_swap\n            (List.finRange N)\n            (List.finRange (n + 1))\n            (fun z j =>\n              firstHit P (j.val + 1) x z *\n                occupancyMoment P (n - j.val) z z *\n                P z y))\n      rw [hswap]\n      -- At this point, the left-hand side is a sum over j of inner sums over z.\n      -- The remaining renewal algebra, identifying each inner sum with the\n      -- appropriate combination of first-hit masses and return moments at y,\n      -- is not yet formalized, so this branch currently leaves an open goal.",
+          "steps": null,
+          "kind": "lean4",
+          "target_id": "q-hardstep-first-hit-renewal"
+        },
+        "simulator_requests": []
+      },
+      "source_run": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T022457-multi-f127a2bb0f",
+      "campaign_iteration": 5
+    }
+  ],
+  "imported_record_digests": [],
+  "initial_verified_targets": [],
+  "verified_targets": [],
+  "targets": [
+    {
+      "id": "q-hardstep-first-hit-renewal",
+      "title": "First positive hits determine ordinary moments",
+      "dependencies": [],
+      "is_main": false,
+      "status": "blocked"
+    },
+    {
+      "id": "q-hardstep-boundary-renewal",
+      "title": "Observed renewal table equals true ordinary moments",
+      "dependencies": [
+        "q-hardstep-first-hit-renewal"
+      ],
+      "is_main": false,
+      "status": "waiting"
+    },
+    {
+      "id": "q-hardstep-cross-recovery",
+      "title": "A forcing row determines the new cross moments",
+      "dependencies": [],
+      "is_main": false,
+      "status": "ready"
+    },
+    {
+      "id": "q-hardstep-forcing-step",
+      "title": "One forcing step preserves correctness through H minus two",
+      "dependencies": [
+        "q-hardstep-cross-recovery"
+      ],
+      "is_main": false,
+      "status": "waiting"
+    },
+    {
+      "id": "q-hardstep-propagation",
+      "title": "Inductively propagate the moment invariant",
+      "dependencies": [
+        "q-hardstep-forcing-step"
+      ],
+      "is_main": false,
+      "status": "waiting"
+    },
+    {
+      "id": "q-hardstep-moments",
+      "title": "Actual observed-data reconstruction has correct moments",
+      "dependencies": [
+        "q-hardstep-boundary-renewal",
+        "q-hardstep-propagation"
+      ],
+      "is_main": true,
+      "status": "waiting"
+    }
+  ],
+  "verification_checked_at": "2026-12-09T02:29:22.569139+00:00",
+  "blocked_targets": {
+    "q-hardstep-first-hit-renewal": "No checked proof after three attempts and two attempts with a reset strategy."
+  },
+  "power_request": {
+    "requested": true,
+    "request_succeeded": true,
+    "scope": "runner thread only; released when runner exits",
+    "display_required": false
+  },
+  "verification_receipts": {},
+  "verified_proposal_digests": {},
+  "maintenance_events": [
+    {
+      "at": "2026-12-09T02:34:24.957052+00:00",
+      "reason": "Stopped at the user's request after first-hit renewal was blocked, which made the main target unreachable. Resumable with the original caps and deadline."
+    }
+  ]
+}

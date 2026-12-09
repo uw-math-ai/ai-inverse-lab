@@ -1,0 +1,12 @@
+{
+  "iteration": 1,
+  "target_id": "q-hardstep-first-hit-renewal",
+  "strategy": "initial",
+  "previous_attempts": [],
+  "verified_certificates": [],
+  "campaign_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-improved-20-20261209T024152",
+  "max_model_calls": 3,
+  "deadline": "2026-12-09T07:42:02.298067+00:00",
+  "remaining_seconds": 17999.198914,
+  "remaining_model_calls": 60
+}

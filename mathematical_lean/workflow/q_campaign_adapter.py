@@ -18,6 +18,7 @@ from .runtime import ResearchRun, RunConfig, finalize_run, _environment
 from .schemas import Proposal, MilestoneAttempt, SimulatorRequest
 from .verification import verify, is_verified_receipt
 from .q_proof_memory import history, repair_memory, revision, proof_interface, checkpoint, review_grounding
+from .auto_close import CLOSER, auto_close
 
 
 class TaskProposal(Proposal):
@@ -122,6 +123,21 @@ class DependencyRun(ResearchRun):
 
     def check_proofs(self,state):
         result=verify(state['proposal'],self.benchmark,context=self.dependency_context)
+        if self.stage_config.get('auto_close_subgoals') and result.get('status')!='verified' and 'author_proposal' not in state:
+            # Opt-in host closer (see auto_close.py). The agent's submission stays on record as
+            # author_proposal; the closed version is credited only if Lean checks it as written.
+            original,original_result=state['proposal'],result
+            proposal,result,trail=auto_close(original,original_result,
+                lambda candidate: verify(candidate,self.benchmark,context=self.dependency_context))
+            if trail:
+                write_json(self.log.path/'host-auto-close.json',{
+                    'changed':proposal is not original,'final_status':result.get('status'),'trail':trail,
+                    'closer':CLOSER,'note':'Host inserted only the closer above at the listed lines; every other line is the agent\'s.'})
+                self.log.event('host_auto_close',changed=proposal is not original,final_status=result.get('status'),
+                               checks=len(trail))
+            if proposal is not original:
+                state['author_proposal']=original; state['author_verification']=original_result
+                state['proposal']=proposal
         return {'proposal_sha256':digest(state['proposal']),'verification':result,'milestone_checks':[]}
 
     def sa(self,state):

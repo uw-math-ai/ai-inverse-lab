@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "target_id": "q-hardstep-first-hit-renewal",
+  "benchmark_sha256": "0e7c8041695a2453c4290b18c73e9ae553e658deb629733403e93e99a20074a7",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "99a077ad052c07046805a19d748ac9c125a427d4607e96739ae4280d1df85b26",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": []
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "base_case_unsolved",
+      "description": "In the `case zero` of the induction, after `simp [occupancyMoment]`, the goal remains:\n`(sum (List.finRange N) (fun z => P x z * if z = y then 1 else 0)) = sum (List.finRange 1) (fun j => firstHit P 1 x y * 1)`.\nNo further steps are provided to (1) evaluate `firstHit P 1 x y` from its definition, (2) simplify `occupancyMoment P 0 y y` to `1`, or (3) reduce the right-hand sum over `List.finRange 1` to a single term. The informal proof claims this base case is straightforward, but the Lean code does not perform the required simplifications.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "skeptic",
+      "gap_id": "inductive_step_unsolved",
+      "description": "In the `case succ` of the induction, the script again calls only `simp [occupancyMoment]`. The remaining goal is a nontrivial algebraic identity:\n`sum (List.finRange N) (fun z => P x z * sum (List.finRange N) (fun z_1 => P z z_1 * occupancyMoment P n z_1 y)) = sum (List.finRange (n + 1 + 1)) (fun j => firstHit P (↑j + 1) x y * occupancyMoment P (n + 1 - ↑j) y y)`.\nNo use is made of the induction hypothesis `ih`, of the recurrence defining `firstHit`, or of the finite-sum lemmas (`sum_swap`, `sum_add`, `sum_mul_left`, etc.) needed to reorganize and identify terms. The prose proof describes these steps conceptually but they are not implemented in Lean.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_1",
+      "description": "The Lean proof is not fully formalized. In particular, the induction step requires explicit manipulation of nested finite sums using the provided `sum_swap`, `sum_add`, and `sum_mul_left/right` lemmas, and a precise unfolding of the `firstHit` recursion to obtain the identity\n  `sum (List.finRange N) (fun z => P x z * firstHit P (k+1) z y) = firstHit P (k+2) x y + P x y * firstHit P (k+1) y y`.\n  I have written only a skeletal induction structure in Lean and have not yet carried out these algebraic rewrites or the base-case simplification over `List.finRange 1`. Completing these steps in Lean would resolve the remaining gap between the informal proof and the formal certificate.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-hardstep-first-hit-renewal",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}

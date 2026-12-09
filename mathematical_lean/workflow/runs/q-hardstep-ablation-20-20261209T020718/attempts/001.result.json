@@ -1,0 +1,18 @@
+{
+  "status": "failed",
+  "model_calls": 1,
+  "run_dir": "C:\\Users\\kevin\\Documents\\MathAILab\\mathematical_lean\\workflow\\runs\\q-hardstep-ablation-20-20261209T020718\\attempts\\20261209T020727-multi-288209ff0c",
+  "roles": [
+    "CA"
+  ],
+  "certificate": null,
+  "repair_cycle": {
+    "memory_supplied": false,
+    "revision": null,
+    "input_accepted": false,
+    "lean_executed": false,
+    "review_grounding": null
+  },
+  "verification": {},
+  "summary": "CA exceeded its output cap; partial response was preserved."
+}

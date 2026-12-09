@@ -96,6 +96,9 @@ def load_benchmark(benchmark_id: str = DEFAULT_BENCHMARK_ID) -> dict:
     if benchmark_id.startswith('q-algorithm-'):
         from .q_algorithm_campaign import packet
         return packet(benchmark_id)
+    if benchmark_id.startswith('q-hardstep-'):
+        from .q_hardstep_campaign import packet
+        return packet(benchmark_id)
     if benchmark_id in OBLIGATION_IDS:
         return obligation_packet(benchmark_id)
     if benchmark_id == SCOPED_Q_ID:

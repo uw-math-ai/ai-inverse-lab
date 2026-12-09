@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-09T02:29:22.569139+00:00",
+  "targets": [
+    {
+      "id": "q-hardstep-first-hit-renewal",
+      "title": "First positive hits determine ordinary moments",
+      "dependencies": [],
+      "is_main": false,
+      "status": "blocked"
+    },
+    {
+      "id": "q-hardstep-boundary-renewal",
+      "title": "Observed renewal table equals true ordinary moments",
+      "dependencies": [
+        "q-hardstep-first-hit-renewal"
+      ],
+      "is_main": false,
+      "status": "waiting"
+    },
+    {
+      "id": "q-hardstep-cross-recovery",
+      "title": "A forcing row determines the new cross moments",
+      "dependencies": [],
+      "is_main": false,
+      "status": "ready"
+    },
+    {
+      "id": "q-hardstep-forcing-step",
+      "title": "One forcing step preserves correctness through H minus two",
+      "dependencies": [
+        "q-hardstep-cross-recovery"
+      ],
+      "is_main": false,
+      "status": "waiting"
+    },
+    {
+      "id": "q-hardstep-propagation",
+      "title": "Inductively propagate the moment invariant",
+      "dependencies": [
+        "q-hardstep-forcing-step"
+      ],
+      "is_main": false,
+      "status": "waiting"
+    },
+    {
+      "id": "q-hardstep-moments",
+      "title": "Actual observed-data reconstruction has correct moments",
+      "dependencies": [
+        "q-hardstep-boundary-renewal",
+        "q-hardstep-propagation"
+      ],
+      "is_main": true,
+      "status": "waiting"
+    }
+  ],
+  "verified_targets": [],
+  "initial_verified_targets": [],
+  "blocked_targets": {
+    "q-hardstep-first-hit-renewal": "No checked proof after three attempts and two attempts with a reset strategy."
+  },
+  "receipts": {},
+  "note": "Saved evidence from the campaign's most recent Lean recheck; JSON cannot authenticate a proof on resume."
+}

@@ -1,0 +1,8 @@
+{
+  "parent_iteration": null,
+  "parent_proof_sha256": null,
+  "proof_sha256": "8163e27b2033f91cae619408d919a1a210eb24904a43c12d12521bcb2821013d",
+  "proof_changed": null,
+  "diff": "--- previous\n+++ current\n@@ -0,0 +1,25 @@\n+intro N K _ P n x y\n+induction n generalizing x y with\n+| zero =>\n+\n+\n+\n+\n+\n+\n+  simp [occupancyMoment]\n+| succ n ih =>\n+\n+\n+\n+\n+\n+\n+\n+\n+\n+\n+\n+\n+\n+  simp [occupancyMoment]",
+  "note": "A textual change is not evidence of mathematical progress."
+}

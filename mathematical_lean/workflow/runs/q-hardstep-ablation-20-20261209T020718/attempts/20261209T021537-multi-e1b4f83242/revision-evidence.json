@@ -1,0 +1,8 @@
+{
+  "parent_iteration": 2,
+  "parent_proof_sha256": "8163e27b2033f91cae619408d919a1a210eb24904a43c12d12521bcb2821013d",
+  "proof_sha256": "6afc3b918ef44df2f3e0e35fdfe048e416234d9302fd9093a941b0780c43310a",
+  "proof_changed": true,
+  "diff": "--- previous\n+++ current\n@@ -1,25 +1,23 @@\n-intro N K _ P n x y\n+intro N K inst P n x y\n induction n generalizing x y with\n | zero =>\n \n \n+  have hL : occupancyMoment P 1 x y = P x y := by\n+    simpa using (occupancy_one (P := P) (x := x) (y := y))\n+\n+\n+  simp [hL]\n+| succ n ih =>\n+\n+\n+\n+  have hL :\n+      occupancyMoment P (n + 2) x y =\n+        sum (List.finRange N) (fun z => occupancyMoment P (n + 1) x z * P z y) := by\n+    simpa using (occupancy_right (P := P) (n := n + 1) x y)\n \n \n \n \n-  simp [occupancyMoment]\n-| succ n ih =>\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-  simp [occupancyMoment]\n+  simp [hL]",
+  "note": "A textual change is not evidence of mathematical progress."
+}

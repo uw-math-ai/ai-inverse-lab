@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "target_id": "q-hardstep-first-hit-renewal",
+  "benchmark_sha256": "0e7c8041695a2453c4290b18c73e9ae553e658deb629733403e93e99a20074a7",
+  "attempts": [
+    {
+      "iteration": 1,
+      "proposal_sha256": "9d0746552bab74940392701aedeeded3815834c8cbbc1024662e751de6bfb29f",
+      "formal_status": "failed",
+      "verification_display": {
+        "stage": "lean_check",
+        "label": "Lean could not complete this proof",
+        "explanation": "Lean found a syntax, type, or unfinished-goal error in this attempt. This does not refute the theorem."
+      },
+      "proof_status": "unverified",
+      "claimed_repairs": [
+        {
+          "gap_id": "base_case_unsolved",
+          "change": "Reworked the base case n = 0 by explicitly using the supplied lemma `occupancy_one` to rewrite `occupancyMoment P 1 x y` to `P x y`, then rewriting `List.finRange 1` to `(0 : Fin 1) :: []` via `List.finRange_succ`, and finally simplifying the renewal sum with `sum_cons`, `sum_nil`, and the definitions of `firstHit` and `occupancyMoment` so that the right-hand side also reduces to `P x y`."
+        },
+        {
+          "gap_id": "inductive_step_structure",
+          "change": "In the inductive step, extended the previous attempt by (i) rewriting `occupancyMoment P (n+2)` with `occupancy_right`, (ii) applying the induction hypothesis inside the outer sum over `z` using `sum_congr`, (iii) moving the factor `P z y` inside the inner sum via `sum_mul_right`, and (iv) swapping the resulting nested sums via `sum_swap`. The final identification of the inner sum over `z` with a combination of `firstHit` terms, and the use of the induction hypothesis at `(y,y)` to match the target renewal sum, are still missing."
+        }
+      ]
+    }
+  ],
+  "milestones": {},
+  "gaps": [
+    {
+      "source": "skeptic",
+      "gap_id": "unknown_identifier_x_generalizing",
+      "description": "The main compiler error is:\n\n`Unknown identifier \\\\`x\\\\`` at the line\n`induction n generalizing x y with`.\n\nIn this candidate, the proof begins as:\n`intro N K inst P n`\n`induction n generalizing x y with`\n\nAt the point where `induction` is invoked, there are no variables `x` or `y` in the local context, so `generalizing x y` refers to non-existent identifiers. Lean therefore rejects the script before entering any induction cases. As a result, neither the base case nor the inductive step for `FirstHitRenewalGoal` is actually checked in this attempt.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "verification",
+      "gap_id": "verification_1_1",
+      "description": "Lean did not close the fixed goal. Inspect compiler diagnostics and repair the proof.",
+      "first_iteration": 1,
+      "status": "checker_observation",
+      "repair_claim_iterations": []
+    },
+    {
+      "source": "author",
+      "gap_id": "author_1_1",
+      "description": "Inductive step after sum-swap: After rewriting `occupancyMoment P (n+2)` via `occupancy_right`, pushing the induction hypothesis into the outer sum over `z`, using `sum_mul_right` to move the factor `P z y` inside the inner sum, and applying `sum_swap`, the left-hand side is reduced to \n`sum (List.finRange (n+1)) (fun j => sum (List.finRange N) (fun z => firstHit P (j.val+1) x z * occupancyMoment P (n - j.val) z z * P z y))`.\nThe remaining task is to show that for each fixed `j` this inner sum over `z` equals the coefficient of `occupancyMoment P (n+1-j.val) y y` in the desired renewal sum at level `n+1`. This requires: (i) unfolding the recursive definition of `firstHit` at time `j.val+2`, (ii) splitting the sum over `z` into the cases `z = y` and `z ≠ y` using the provided support/splitting lemmas for finite sums, (iii) identifying the resulting terms with `firstHit P (j.val+2) x y` and `P x y * firstHit P (j.val+1) y y`, and (iv) using the induction hypothesis specialized at `(y,y)` to rewrite `occupancyMoment P (n+1) y y` as a renewal sum and absorb the extra `P x y * firstHit P (j.val+1) y y` contributions into the `j = 0` term. These detailed manipulations are outlined conceptually but not yet formalized in Lean, so the `succ` branch still ends with an open goal.",
+      "first_iteration": 1,
+      "status": "reported_unconfirmed",
+      "repair_claim_iterations": []
+    }
+  ],
+  "best_verified_attempt": null,
+  "dependency_graph": {
+    "target": "q-hardstep-first-hit-renewal",
+    "target_status": "open",
+    "supporting_targets": [],
+    "note": "Available supporting proofs do not certify the target; the complete target is freshly checked. Availability does not establish that a lemma caused success."
+  },
+  "note": "A verified target does not validate individual critique diagnoses or attribute success to an agent. Original claims remain immutable; independent reviews are separate."
+}
