@@ -243,8 +243,10 @@ class Pipeline:
                 c.verdict = "accepted"
                 sugg = next((TRY_THIS.search(m.text) for m in msgs if "Try this" in m.text), None)
                 if sugg:
-                    text = sugg.group(1).strip().splitlines()[0].strip()
-                    c.proof = "by\n  " + text
+                    # keep every line: run 26417cd9 stored only `exact let s := fun x => ∑ y, w x y;` of a
+                    # multi-line suggestion, a proof that does not re-check
+                    lines = [ln.rstrip() for ln in sugg.group(1).strip().splitlines() if ln.strip()]
+                    c.proof = "by\n  " + "\n  ".join(lines)
                     bad = gate.scan(c.proof) + [f"uses {n.name}" for n in self.lemma_nodes()
                                                 if n.name not in c.allowed and gate.mentions(c.proof, n.name)]
                     if bad:
