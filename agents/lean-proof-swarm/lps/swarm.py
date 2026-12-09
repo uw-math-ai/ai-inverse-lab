@@ -59,7 +59,7 @@ class Dispatcher:
                  max_concurrent: int = 20, max_total: int = 200, child_memory_mb: int = 1024,
                  lean_child_memory_mb: int | None = None, lean_child_concurrency: int = 6,
                  child_timeout: int = 1800, lean_child_timeout: int | None = None, rate_cooldown: float = 600.0,
-                 log=print):
+                 diverse: bool = False, log=print):
         if not swarm.available():
             raise RuntimeError("subagents are unavailable: the manifest needs a swarm section, and a subagent "
                                "cannot start subagents")
@@ -68,6 +68,8 @@ class Dispatcher:
         self.llm_mode, self.lead_tier = llm_mode, lead_tier
         self.router = routing.Router(models, lead_tier=lead_tier, astra_connection=astra_connection,
                                      worker_connection=worker_connection, cooldown=rate_cooldown)
+        if diverse:
+            self.router.rotate = set(routing.SWARM_ROLES)
         self.max_concurrent, self.max_total = max(1, min(20, max_concurrent)), max(1, max_total)
         self.child_memory_mb, self.child_timeout, self.log = child_memory_mb, child_timeout, log
         self.lean_child_memory_mb = lean_child_memory_mb

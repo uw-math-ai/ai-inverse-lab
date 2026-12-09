@@ -1,18 +1,134 @@
 # Math research swarm
 
-Two modes, both run by a swarm of model subagents:
+Three modes, run by model subagents:
 
-- **Research** (give a `topic`): proposes conjectures, tries to refute them by computer search, and tries to prove
-  the best survivors.
+- **Research** (give a `topic`): discovery. Proposes conjectures, tries to refute them, writes and checks informal
+  proofs, and queues the results worth verifying in the study's **ledger**. Lean does not run here by default.
+- **Verify** (`mode: verify` and a `study`): the Lean backend. Works through the ledger's queue across jobs, one
+  lemma at a time.
 - **One theorem** (give a `problem` or a `lean_statement`): proves or disproves it.
+
+## Why discovery and Lean are separate
+
+Discovery is fast and exploratory: many short, cheap attempts with quick feedback. Lean verification is slow and
+grinding: it needs persistence across runs, has no natural deadline, and should be spent only on results already
+judged worth verifying. In one time-boxed run, Lean took about 90% of the budget, an even time split cut it off
+two lemmas short, and the next run started over. The logs also showed where a swarm helps:
+
+| Work | Who does it |
+|---|---|
+| Choosing directions, developing ideas, writing the informal proof | **Research core**: a few lead-model roles in sequence (director, explorers, mathematician, referee, analyst), with memory through the ledger and its journal |
+| Refuting, searching, numerics | **Worker pool**: experimenters, refuters and implementers in parallel; the sandbox runs their programs |
+| Two independent formalizations of one statement | 2-3 formalizers, independently |
+| Proving lemmas in Lean | **Verify mode**: provers per lemma of the blueprint DAG, persistent across jobs |
+
+`diverse: true` spreads the parallel roles over the entries of their `models` chain, so parallel attempts come from
+different models and do not all make the same mistakes.
+
+```
+ research runs (time-boxed, many)            verify runs (Lean backend, resumable)
+ director -> explorers -> search             statement audit (2 formalizations, vacuity, A <-> B)
+ -> librarian -> selector -> implementer     -> YOUR APPROVAL of the statement hash
+ -> mathematician/referee/analyst            -> blueprint (lemma DAG) -> provers per lemma
+ -> refuters -> promotion gate               -> escalation -> final gate
+            |                                              |
+            +--------->  theorem ledger (per study)  <-----+
+                         states, lemma library, gotchas, journal
+```
+
+### The theorem ledger
+
+One record per result, per study, that outlives runs (`lps/ledger.py`). A result moves through
+
+`conjecture -> numerically_supported -> informal_proof -> referee_accepted -> analysis_checked -> statement_frozen
+-> lemmas_in_progress (k/n) -> kernel_verified -> human_confirmed`
+
+or ends as `refuted`, `disproved` or `known`. States only move forward; a kernel-checked result is never undone by
+later evidence. Research runs read the ledger as background (the explorers and the director see it, and a
+conjecture already in it is not searched again), and write new entries. Verify runs write the statement audit, the
+blueprint, every lemma's state and the Lean progress. The ledger also holds:
+
+- the **proved-lemma library** of the study, reused by later blueprints (`Library.lean` in the export);
+- **Lean gotchas** that grow across runs: the five known ones (`nhds` vs `𝓝`, `Matrix` has no norm,
+  `SimpleGraph.Connected.mk`, ...), names that Lean reported unknown twice, and pitfalls provers report;
+- the director's **journal**, the memory of the research core.
+
+It lives at `$AGENT_CACHE_DIR/lean-mathlib/ledger/<study>/` (inside the cache this agent already declares, so it
+persists on the server; `ledger_dir` overrides it). Every run exports it to `output/ledger/`. Commit that copy to
+git with `tools/ledger_cli.py export`, and give it to a run on another server as `ledger_seed`. Changes made to
+the git copy reach the server ledger only through run inputs: `approve`, `confirm` or `ledger_seed`.
+
+### Research runs
+
+- **Director** (lead): reads the ledger, the journal and this run's results, sets one direction per explorer,
+  and writes a journal note.
+- **Fixed targets** (`targets`): given theorems such as Theorem A are mandatory. They are searched, always
+  selected and promoted, and explorers propose only conjectures that go beyond them.
+- **Librarian** (lead): checks novelty before selection and flags known results and near-duplicates by name.
+- **Two-way selection**: the selector scores how `constructive` a result is for the original question, separately
+  from how `provable` it is, and the first counts twice. An obstruction that is easy to witness no longer wins by
+  default.
+- **Implementers** (worker): code the algorithm of each target and run it on synthetic data with growing noise and
+  size, in the sandbox (job kind `numerics`). The measurements are evidence, and the program's `checks` can
+  contradict the claim.
+- **Proof iteration**: mathematician -> referee -> line-by-line **analyst**. Objections from either go back for up to
+  `proof_revisions` (default 3) repairs.
+- **Refuters** (worker): after a proof is accepted, `refuters` adversarial searches attack the claim (boundary
+  cases, exact arithmetic near equality, optimization over the admissible region, extreme instances). A hit marks
+  the result `refuted`. `report.md` gives the **refutation rate**; a rate that stays at 0% means the refuters are
+  too weak.
+- **Promotion gate**: a result enters the verification queue only if the referee and the analyst accepted it,
+  there is numerical evidence (a search with its control, or an implementation whose checks hold), it was not
+  refuted, the librarian did not find it known, and its relevance is at least `promote_min_relevance`.
+  Fixed targets are exempt from the evidence, novelty and relevance tests.
+
+`verification: inline` restores the old behaviour (Lean for the targets inside the research run).
+
+### Verify runs (the Lean backend)
+
+`lps/verify.py`. Run it repeatedly on the same `study`, for example overnight or whenever accounts are idle, at
+low concurrency. Each job resumes from the ledger.
+
+1. **Statement audit.** For each queued result that is not frozen: `audit_formalizers` (default 2) independent
+   formalizations, each elaborated and checked for contradictory hypotheses. If they differ, Lean tries to prove
+   `(∀ A) ↔ (∀ B)` (automation, then `audit_equiv_provers` provers); a proof of the negation flags the result.
+2. **Your approval.** `report.md` lists every audited statement with its sha256. Read it, then freeze it in the next
+   verify run with `approve: [{"id": "R3", "sha256": "..."}]`. A verified proof of the wrong statement is
+   worthless and Lean cannot detect it, so this is where five minutes of your time matter most. A target given
+   with a `lean_statement` counts as human-signed. `auto_freeze` skips you and marks the result unsigned; it is
+   for tests only.
+3. **Proofs by lemma, not by run.** The planner's blueprint (informal proof plus a lemma DAG) and each lemma's
+   status, attempts, last failures and escalation level are saved after every change. Results get
+   `verify_slice_seconds` slices in priority order. A lemma stays open until it is proved, disproved or escalated.
+   A planned lemma whose exact statement is already in the library is closed at once.
+4. **Escalation per lemma**: automation ladder -> provers (`split_after`, default 3 attempts) -> **decompose** into
+   2-4 smaller lemmas (depth at most `max_decompose_depth`) -> **strong model** (role `prover_strong`, lead chain) ->
+   **flagged for a person** (`needs_human`). Each failure is classified as **Lean engineering** (unknown names,
+   instances, coercions) or **maths** (goals left that Lean cannot close). The prover is told which: after maths
+   failures, it should test whether the lemma is false. A **disproved lemma flags the informal proof** in the
+   ledger. This happened with `L_block_data`, which turned out to be a statement error.
+5. **Prover tools**: the study's gotchas; Mathlib names found by Loogle for every identifier Lean reported
+   unknown (`mathlib_search`); and an optional persistent **Lean REPL** (`lean_repl`), so the imports are loaded
+   once instead of on every compile. See [Lean REPL](#lean-repl).
+6. **Final gate**: the kernel gate below (a clean file built from scratch, no sorry, `#print axioms` within the
+   allowlist), plus: no proof search (`exact?`, `apply?`, ...) left in the file, and the statement's hash equal to
+   the approved hash. Then the critic runs. The final file goes to `ledger/results/<id>/final.lean`, the lemmas to
+   the library.
+
+A person confirms a checked result with `confirm: ["R3"]` (state `human_confirmed`).
+
+**A good first test**: queue the open lemmas of L3's C5 (`L_moment_inverse` / `L_moment_secant_layers`,
+`L_excursion_comparison`) and Theorem A as `targets` of a verify run (`samples/verify_study.json`; paste their
+statements, and their Lean statements where a person has checked them). They are well scoped and nearly done, so
+this shows quickly whether the backend gets results that time-boxed runs could not.
 
 Nothing is reported as proved unless the kernel of **Lean 4.36.0-rc2 + Mathlib** (tag `v4.36.0-rc2`, commit
 `9d581dfff2e41de989072ea63abf3daf69311520`) accepted it under an axiom allowlist. This is a build of the design in `reports/Lean proof harness design.md` (repository root).
 
-## Research mode
+## Research mode (details)
 
 ```
- each round   explorers (astra, one angle each)  ─► conjectures
+ each round   director (astra) sets directions; explorers (astra, one direction each)  ─► conjectures
               experimenter (sol) writes a search program ─► lean-proof-sandbox runs it (no network, no credential)
               counterexamples and near misses go back to the next round's explorers
  then         TheoremSearch for every survivor ─► selector (astra): novelty, interest, can Lean state it?
@@ -35,7 +151,7 @@ Nothing is reported as proved unless the kernel of **Lean 4.36.0-rc2 + Mathlib**
 A `partial_` prefix means the result is for a weaker statement, given in the report. **Nothing is established as
 new**: the novelty check covers only TheoremSearch and the model's own knowledge.
 
-Discovery may use 60% of `max_children` and of the time; the rest is kept for proofs. Each conjecture taken to Lean
+Discovery may use 60% of `max_children` and of the time; the rest is kept for proofs. With `verification: inline`, each conjecture taken to Lean
 is a separate pipeline: if one fails (for example its statement never elaborates), the run notes it and moves on to the
 next. With the full Mathlib install (below), statements can use reals, sums, matrices, polynomials, analysis and so on;
 with only the old dataset prelude, topics outside algebra, inequalities and matrices usually end at an informal proof.
@@ -196,11 +312,24 @@ All inputs are optional except that a run needs a `topic`, a `problem` or a `lea
 
 | Input | Default | Meaning |
 |---|---|---|
-| `preset` | `custom` | `smoke_platform`, `smoke_gate`, `smoke_swarm`, `smoke_formalize` or `smoke_research` (no model calls) |
+| `preset` | `custom` | `smoke_platform`, `smoke_gate`, `smoke_swarm`, `smoke_formalize`, `smoke_research` or `smoke_verify` (no model calls) |
 | `llm` | `platform` | `platform`: model calls with charges. `mock`: no-cost test subagents. `none`: Lean automation only. |
 | `topic`, `background` | — | Research mode: what to study, and definitions, known results or earlier findings |
 | `research_rounds`, `explorers`, `conjectures_per_round` | 2, 3, 6 | Size of the discovery phase |
-| `research_targets`, `proof_revisions` | 2, 1 | Conjectures that get a proof attempt; rewrites after referee objections |
+| `research_targets`, `proof_revisions` | 2, 3 | Conjectures that get a proof attempt (besides `targets`); rewrites after referee or analyst objections |
+| `mode` | `auto` | `research` (topic), `verify` (study only), `theorem` (problem or Lean statement) |
+| `study`, `ledger_dir`, `ledger_seed` | from the topic, cache, — | The ledger's name, where ledgers live, an exported ledger to merge in |
+| `verification` | `queue` | Research runs: `queue` promotes to the ledger (no Lean), `inline` proves in this run, `off` |
+| `targets` | — | Mandatory theorems: strings or `{title, statement, lean_statement}` |
+| `director`, `librarian`, `analyst` | true | The research core's roles |
+| `refuters`, `implementers` | 2, 1 | Adversarial searches per accepted proof; implementation runs per target |
+| `promote_min_relevance` | 3 | Least `constructive` score for the verification queue |
+| `approve`, `confirm` | — | Verify runs: `[{id, sha256}]` freezes an audited statement; `[id]` marks a result checked by a person |
+| `auto_freeze` | false | Freeze agreeing formalizations without a person (unsigned; tests) |
+| `split_after`, `max_decompose_depth` | 3, 2 | Prover attempts per escalation level; decomposition depth |
+| `audit_formalizers`, `audit_equiv_provers` | 2, 2 | Statement audit |
+| `verify_slice_seconds` | 3600 | Time per result before the next one |
+| `mathlib_search`, `lean_repl`, `diverse` | true, `auto`, false | Loogle name search; persistent REPL; model diversity |
 | `search_seconds` | 300 | Time per computer search |
 | `problem` | — | Informal statement |
 | `lean_statement` | — | `theorem name binders : conclusion`; counts as human-signed and is frozen |
@@ -244,6 +373,8 @@ A paid run on one theorem:
 | `attempts.jsonl` | Every candidate checked: node, kind, source (subagent ID or automation), verdict, Lean error, proof text |
 | `subagents.jsonl` | Every subagent: role, route (connection/model@tier), fallbacks, status, seconds, model reported, tokens, cost, Lean loop status; plus one line per fallback |
 | `statement.json`, `plan_N.json`, `literature.json` | Frozen statement with SHA-256, planner replies, TheoremSearch hits |
+| `ledger/` | Research and verify runs: `ledger.json`, `Library.lean` (proved lemmas), `gotchas.md`, `summary.md`, `results/<id>/final.lean` |
+| `R<n>/slice<k>/` | Verify runs: the files above for each time slice of a result |
 
 An auto-formalized statement is reported as **unsigned**. A person must check it before any claim. The critic
 is a filter, not a certificate.
@@ -269,10 +400,22 @@ to the dataset and to one-call subagents. The code also copes with a platform th
 `caches` or `model` or a large `memory_mb`: it drops the field for the rest of the run. The model is always passed to
 the child in `request.json`; the spawn's own `model` field is only used when the platform's swarm status lists it.
 
+## Lean REPL
+
+With `lean_repl: auto`, a `repl` binary built for the same Lean version
+([leanprover-community/repl](https://github.com/leanprover-community/repl)) is used when it is found. It is looked up
+at `LPS_REPL_BIN`, or at `repl/.lake/build/bin/repl` inside the Mathlib install folder in the cache. The REPL loads
+the imports and the vetted context once. Each batch is then elaborated on top of that environment, with the same
+messages as a full compile. A command that hangs restarts the REPL, and any REPL failure falls back to compiling
+files. To install it on a server, check out the repl tag matching the toolchain next to the install and run
+`lake build`. This step is not automated yet. Without the binary, nothing changes.
+
 ## Testing
 
 ```sh
 cd agents/lean-proof-swarm
+python -m unittest tests.test_ledger_verify                     # ledger, discovery, verify worker, REPL client,
+                                                               # numerics sandbox; real core Lean e2e if found
 python -m unittest tests.test_units tests.test_research       # no Lean, network or model (includes
                                                                # tests/test_routing_lean.py: routing, fallbacks,
                                                                # repair loops, cache install locking)
@@ -291,7 +434,12 @@ Suggested first website runs, all free:
 
 ## Not built yet
 
-These parts of the design report are not implemented:
+From the research-focused design:
+- an open-weight prover model on a GPU server (route a `worker` chain entry to one when it exists);
+- checking two formalizations on concrete instances (only the `A ↔ B` proof is tried);
+- installing the REPL binary automatically.
+
+From the design report:
 - turning a construction into a Lean certificate automatically (the search result is only shown to the provers);
 - `comparator` and a second kernel for anything released;
 - a meta-verifier for critic objections;

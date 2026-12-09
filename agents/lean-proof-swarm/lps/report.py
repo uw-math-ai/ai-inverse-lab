@@ -59,8 +59,24 @@ def render_research(r: dict, cfg: dict) -> str:
         L += ["", f"## {c['id']}: {c['title']}", "", c["statement"], "",
               f"**{o}.** " + ("Only for the weaker statement below. " if o.startswith("partial_") else "")
               + MEANING[o.removeprefix("partial_")], "", f"- Computer search: {experiments.evidence(c['search'])}"]
+        if c.get("fixed"):
+            L += ["- Mandatory target (from the input)."]
         if c.get("reason"):
-            L += [f"- Selector: novelty {c.get('novelty')}, interest {c.get('interest')}/5. {c['reason']}"]
+            L += [f"- Selector: novelty {c.get('novelty')}, constructive {c.get('constructive') or '?'}/5, provable "
+                  f"{c.get('provable') or '?'}/5, interest {c.get('interest')}/5. {c['reason']}"]
+        if (c.get("library") or {}).get("status") not in (None, "no_match_found"):
+            L += [f"- Librarian: {c['library']['status']} ({', '.join(c['library']['references']) or 'no reference'}). "
+                  f"{c['library']['note']}"]
+        if c.get("numerics"):
+            L += [f"- Implementation: {experiments.numerics_evidence(c['numerics']) or c['numerics'].get('notes') or '-'}"]
+        if c.get("refuters"):
+            x = c["refuters"]
+            L += [f"- Refuters: {x['searches']} adversarial searches, "
+                  + (f"COUNTEREXAMPLE {x['hits'][0]}" if x["hits"] else "no counterexample")]
+        if c.get("promotion"):
+            pr = c["promotion"]
+            L += [f"- Verification queue: " + (f"promoted as {c.get('ledger_id')}" if pr["promoted"] else
+                                                "not promoted (" + "; ".join(pr["reasons"]) + ")")]
         for h in ((c.get("literature") or {}).get("hits") or [])[:3]:
             L += [f"- Related: [{h.get('title') or h.get('id')}]({h.get('link') or ''}) ({h.get('year') or '?'}) {h.get('name') or ''}"]
         f, i = c.get("formal"), c.get("informal")
@@ -73,9 +89,29 @@ def render_research(r: dict, cfg: dict) -> str:
         if i and i.get("proof"):
             if i["status"] == "partial":
                 L += ["", f"Statement actually proved: {i['proved_statement'] or '(not given)'}"]
-            L += ["", f"### Informal {i['status']} ({'accepted' if i['accepted'] else 'NOT accepted'} by the referee)", "", i["proof"], ""]
+            L += ["", f"### Informal {i['status']} ({'accepted by the referee and the analyst' if i['accepted'] else 'NOT accepted'})",
+                  "", i["proof"], ""]
+            L += [f"- analyst, **{x.get('severity')}** ({x.get('line', '')}): {x.get('text')}"
+                  for x in (i.get("analysis") or {}).get("issues") or [] if isinstance(x, dict)]
             L += [f"- **{x.get('severity')}**: {x.get('text')}" for x in (i.get("referee") or {}).get("objections") or []
                   if isinstance(x, dict)]
+    ref = r.get("refutation") or {}
+    if ref.get("claims"):
+        L += ["", "## Refutation rate", "", f"{ref['refuted']} of {ref['claims']} referee-accepted claims were broken by "
+              f"{ref['searches']} adversarial searches (rate {ref['rate']:.0%}). A rate that stays at 0% means the "
+              "refuters are too weak, not that the proofs are right."]
+    if r.get("directions"):
+        L += ["", "## Research director", ""]
+        for d in r["directions"]:
+            L += [f"- Round {d['round']}: " + "; ".join(d["directions"]) if d["directions"] else
+                  f"- Round {d['round']}: no directions ({d.get('error') or 'empty'})"]
+            if d.get("journal"):
+                L += [f"  - Journal: {d['journal'][:600]}"]
+    if r.get("ledger"):
+        led = r["ledger"]
+        L += ["", "## Ledger", "", f"Study `{led['study']}` ({'durable' if led['durable'] else 'NOT durable: this run only'}). "
+              f"Promoted to the verification queue: {', '.join(x['ledger_id'] or x['id'] for x in r.get('promoted') or []) or 'none'}. "
+              f"Skipped as already in the ledger: {len(r.get('duplicates_skipped') or [])}. Export: `ledger/`."]
     L += models_section(r.get("subagents"))
     if r["notes"]:
         L += ["", "## Notes", ""] + [f"- {n}" for n in r["notes"]]
@@ -83,9 +119,43 @@ def render_research(r: dict, cfg: dict) -> str:
     return "\n".join(L)
 
 
+def render_verify(r: dict, cfg: dict) -> str:
+    L = ["# Verification report", "", f"**Study:** {r['study']} ({'durable ledger' if r['ledger']['durable'] else 'ledger NOT durable'})",
+         "", f"Status {r['status']}, {r['seconds']:.0f} s, {r['subagents']['spawned']} subagents, "
+         f"{len(r['slices'])} slices.", "", "| ID | State | Lean progress | Title |", "|---|---|---|---|"]
+    for x in r["results"]:
+        p = x.get("progress") or {}
+        prog = f"{p.get('proved', 0)}/{p.get('total')}" if p.get("total") else "-"
+        if p.get("escalated"):
+            prog += f"; escalated: {', '.join(p['escalated'])}"
+        L += [f"| {x['id']} | {x['state']} | {prog} | {x['title'][:80].replace('|', '/')} |"]
+    if r["pending_approval"]:
+        L += ["", "## Statements waiting for your approval", "",
+              "Read each Lean statement. If it says exactly what the claim says, approve it in the next verify run with "
+              "the input `approve: [{\"id\": ..., \"sha256\": ...}]` (or `tools/ledger_cli.py approve`).", ""]
+        for x in r["pending_approval"]:
+            L += [f"### {x['id']}: {x['title']}", "", f"Independent formalizations: equivalence **{x['equivalence']}**.", ""]
+            for c in x["candidates"]:
+                L += ["```lean", c["lean"], "```", f"sha256 `{c['sha256']}`" + (" — VACUOUS hypotheses" if c["vacuous"] else ""), ""]
+    flags = [(x["id"], f) for x in r["results"] for f in x.get("flags") or []]
+    if flags:
+        L += ["", "## Flags", ""] + [f"- {rid} [{f['kind']}]: {f['text']}" for rid, f in flags]
+    if r["slices"]:
+        L += ["", "## Slices", "", "| Result | Sweep | Status | Proved | Seconds | Subagents |", "|---|---|---|---|---|---|"]
+        L += [f"| {s['id']} | {s['sweep']} | {s['status']} | {(s.get('progress') or {}).get('proved', '-')}/"
+              f"{(s.get('progress') or {}).get('total', '-')} | {s.get('seconds')} | {s.get('spawned')} |" for s in r["slices"]]
+    L += models_section(r.get("subagents"))
+    if r["notes"]:
+        L += ["", "## Notes", ""] + [f"- {n}" for n in r["notes"]]
+    L += ["", "The full ledger, the proved-lemma library (`Library.lean`) and the gotchas are in `ledger/`.", ""]
+    return "\n".join(L)
+
+
 def render(r: dict, cfg: dict) -> str:
     if r.get("mode") == "research":
         return render_research(r, cfg)
+    if r.get("mode") == "verify":
+        return render_verify(r, cfg)
     st = r.get("statement") or {}
     L = ["# Lean proof swarm report", ""]
     L += [f"**Outcome:** {r.get('status')} · **claim type:** `{r.get('claim_type')}` · "

@@ -1,6 +1,8 @@
 """Run one model-written search program for lean-proof-swarm, in a container with no network or credential.
 
-Parent files: job.json {"kind": "universal" | "existence", "seconds", "seed"} and program.py, which defines
+Parent files: job.json {"kind": "universal" | "existence" | "numerics", "seconds", "seed"} and program.py.
+For kind "numerics" (implementers) it defines experiment(rng, seconds) -> JSON-ready dict, and optionally
+checks(result) -> [{"claim", "holds"}] and observations(result) -> [str]. Otherwise it defines
     instances(rng)   generator of candidate objects, small and structured ones first
     hypotheses(x)    the claim's assumptions
     conclusion(x)    the claim itself
@@ -122,10 +124,32 @@ class Search:
                 "seconds": round(time.time() - self.t0, 1)}
 
 
+def numerics(program: dict, job: dict) -> dict:
+    """kind "numerics" (implementers): run experiment(rng, seconds), then the program's own checks of what the claim
+    predicts. Verdict: ok (every check holds, or none given), contradicts (a check failed), error."""
+    if not callable(program.get("experiment")):
+        raise ValueError("program.py does not define: experiment")
+    t0 = time.time()
+    seconds = float(job.get("seconds", 300))
+    result = program["experiment"](random.Random(int(job.get("seed", 0))), seconds * 0.8)
+    text = json.dumps(result, default=str, ensure_ascii=False)
+    checks = program["checks"](result) if callable(program.get("checks")) else []
+    checks = [{"claim": str(c.get("claim"))[:300], "holds": bool(c.get("holds"))} for c in checks or []
+              if isinstance(c, dict)][:20]
+    obs = program["observations"](result) if callable(program.get("observations")) else []
+    return {"verdict": "contradicts" if any(not c["holds"] for c in checks) else "ok",
+            "metrics": json.loads(text) if len(text) <= MAX_TEXT * 4 else text[:MAX_TEXT * 4],
+            "checks": checks, "observations": [str(o)[:500] for o in (obs or [])][:5],
+            "cases_tested": len(checks), "seconds": round(time.time() - t0, 1)}
+
+
 def inner(files: Path, out: Path) -> int:
     try:
         job = json.loads((files / "job.json").read_text(encoding="utf-8"))
         program = runpy.run_path(str(files / "program.py"), run_name="program")
+        if job.get("kind") == "numerics":
+            write(out, numerics(program, job))
+            return 0
         write(out, Search(program, job, lambda s: write(out, {**s, "partial": True})).run())
         return 0
     except BaseException:                                # noqa: BLE001  (model-written code can raise anything)

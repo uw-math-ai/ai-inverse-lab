@@ -21,8 +21,10 @@ import re
 import time
 from dataclasses import dataclass
 
-LEAD_ROLES = ("planner", "judge", "critic", "explorer", "selector", "mathematician", "referee")
-WORKER_ROLES = ("formalizer", "prover", "experimenter")
+LEAD_ROLES = ("planner", "judge", "critic", "explorer", "selector", "mathematician", "referee", "director",
+              "librarian", "analyst", "decomposer", "prover_strong")
+WORKER_ROLES = ("formalizer", "prover", "experimenter", "refuter", "implementer")
+SWARM_ROLES = ("prover", "experimenter", "refuter", "implementer", "formalizer")   # rotated with ``diverse``
 GROUPS = ("default", "lead", "worker")
 ENTRY_KEYS = ("connection", "model", "tier")
 MAX_ENTRIES = 8
@@ -137,6 +139,8 @@ class Router:
         self.dead: dict[tuple, str] = {}             # route key -> reason
         self.dead_connections: dict[str, str] = {}   # named connection -> reason
         self.cooling: dict[tuple, float] = {}        # route key -> time it is usable again
+        self.rotate: set[str] = set()                # roles whose calls take turns over their chain (diversity)
+        self._turn: dict[str, int] = {}
 
     def chain(self, role: str) -> tuple[str, list[Route]]:
         group = "lead" if role in LEAD_ROLES else "worker"
@@ -160,7 +164,15 @@ class Router:
         name, chain = self.chain(role)
         waits = []
         first = None
-        for i, r in enumerate(chain):
+        order = list(range(len(chain)))
+        if role in self.rotate and len(chain) > 1:
+            # model diversity: parallel attempts of a swarm role go to different chain entries in turn, so they do
+            # not all make the same model's mistakes; a used-up entry is still skipped
+            k = self._turn.get(role, 0)
+            self._turn[role] = k + 1
+            order = order[k % len(chain):] + order[:k % len(chain)]
+        for i in order:
+            r = chain[i]
             if self.usable(r):
                 if not busy or not r.connection or r.connection == "auto" or r.connection not in busy:
                     return r, i, None, name
