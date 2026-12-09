@@ -35,7 +35,8 @@ from .statement import Statement, StatementError, from_parts, parse_statement, s
 EQUIV = ["by exact Iff.rfl", "by constructor <;> intro h <;> exact h", "by simp", "by tauto", "by aesop",
          "by constructor <;> intro h <;> intros <;> simp_all", "by simp only [ge_iff_le, gt_iff_lt]",
          "by constructor <;> intro h <;> intros <;> omega", "by constructor <;> intro h <;> intros <;> linarith"]
-UNKNOWN = re.compile(r"unknown (?:identifier|constant)\s+'([^']+)'")
+# Lean 4.36 says "Unknown identifier `Even`"; older versions "unknown identifier 'Even'"
+UNKNOWN = re.compile(r"unknown (?:identifier|constant)\s+[`'‘]([^`'’\s]+)[`'’]", re.I)
 MAX_LIBRARY_NODES = 40
 
 
@@ -122,8 +123,10 @@ class LedgerPipeline(Pipeline):
         for name in bp.get("order") or []:
             if name in self.nodes and name not in self.order and self.nodes[name].kind == "lemma":
                 self.order.append(name)
-        self.log(f"{self.rid}: resumed blueprint with {len(self.order)} lemmas "
-                 f"({sum(1 for n in self.lemma_nodes() if n.status == 'proved')} proved)")
+        own = [n for n in self.lemma_nodes() if n.closed_by != "library"]
+        self.log(f"{self.rid}: resumed blueprint with {len(own)} lemmas "
+                 f"({sum(1 for n in own if n.status == 'proved')} proved"
+                 + (f", main {self.main.status}" if self.main.status != "open" else "") + ")")
         return True
 
     def add_library(self) -> None:
@@ -310,8 +313,9 @@ class LedgerPipeline(Pipeline):
                 self.log(f"  {n.name}: escalated to the strong model")
             else:
                 n.status = "escalated"
+                tried = "decomposition" if n.kind == "lemma" else "a new plan"
                 self.ledger.flag(self.rid, "needs_human",
-                                 f"{n.name} resisted automation, provers, decomposition and the strong model "
+                                 f"{n.name} resisted automation, provers, {tried} and the strong model "
                                  f"({n.total_attempts} attempts; failures {dict(Counter(f.get('class') for f in n.failures))})")
                 self.log(f"  {n.name}: ESCALATED to a person")
             self.changed = True
@@ -595,7 +599,9 @@ class Verifier:
                                     "progress": prog, "seconds": r.get("seconds"), "error": r.get("error"),
                                     "spawned": (r.get("subagents") or {}).get("spawned")})
                 progressed |= pipe.changed
-                if r.get("status") == "error" or r.get("final_ok") or not pipe.changed:
+                # escalated: it waits on a person, so it gets no new slice in this job
+                waiting = pipe.main is not None and pipe.main.status == "escalated"
+                if r.get("status") == "error" or r.get("final_ok") or not pipe.changed or waiting:
                     ids_done.add(e["id"])           # done, broken, or no progress: not again in this job
             if not progressed:
                 break

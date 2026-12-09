@@ -359,7 +359,9 @@ class Research:
                                      "analysed": False, "proved_statement": str(data.get("proved_statement") or "")[:6000],
                                      "referee": None, "analysis": None, "revision": attempt}
                     written.append(c)
-                    self._to_ledger(c, "informal_proof", f"{data['status']} written (revision {attempt})")
+                    # a disproof is not progress towards a proof: it only moves the result once it is accepted
+                    self._to_ledger(c, "conjecture" if data["status"] == "disproof" else "informal_proof",
+                                    f"{data['status']} written (revision {attempt})")
                 elif not c.get("informal"):
                     c["informal"] = {"status": "stuck", "proof": "", "accepted": False, "referee": None,
                                      "error": f.error or str(data.get("proof") or "")[:500]}
@@ -371,7 +373,8 @@ class Research:
                 c["informal"].update(referee=data or {"error": f.error or "unparseable reply"})
                 if data.get("accept") is True:
                     passed.append(c)
-                    self._to_ledger(c, "referee_accepted", str(data.get("summary") or "")[:300])
+                    if c["informal"]["status"] != "disproof":
+                        self._to_ledger(c, "referee_accepted", str(data.get("summary") or "")[:300])
             analyses = self.d.gather([("analyst", self._req("analyst", prompts.analyst(
                 claim(c), c["informal"]["proof"], str(c["informal"]["referee"].get("summary") or "")),
                 {"title": c["title"], "attempt": attempt}), f"{c['id']}-{attempt}") for c in passed]) \
@@ -380,7 +383,11 @@ class Research:
                 data = self._data(f) if f is not None else {"ok": True, "summary": "analyst off"}
                 ok = data.get("ok") is True
                 c["informal"].update(analysis=data or {"error": f.error or "unparseable reply"}, analysed=ok, accepted=ok)
-                if ok:
+                if ok and c["informal"]["status"] == "disproof":
+                    self._to_ledger(c, "disproved", "informal disproof accepted by the referee and the analyst: "
+                                    + str(data.get("summary") or "")[:250],
+                                    informal={"status": "disproof", "proof": c["informal"]["proof"], "analysis": data})
+                elif ok:
                     self._to_ledger(c, "analysis_checked", str(data.get("summary") or "")[:300],
                                     informal={"status": c["informal"]["status"], "proof": c["informal"]["proof"],
                                               "proved_statement": c["informal"]["proved_statement"],

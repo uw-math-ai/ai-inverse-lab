@@ -291,6 +291,24 @@ class Helpers(unittest.TestCase):
         with mock.patch.object(mathsearch, "_get", side_effect=OSError("offline")):
             self.assertEqual(mathsearch.search("other_name"), [])
 
+    def test_experimenter_that_declines_is_asked_again_with_guidance(self):
+        from lps import experiments
+
+        def answer(role, req):
+            if role == "experimenter":
+                return {"program": "src"} if req["brief"]["attempt"] else {"program": "", "notes": "no control"}
+            return None
+        d = FakeD(answer)
+        orig = d._run
+        d._run = lambda role, req, cid: (Finished(cid, role, True, {"result": {"verdict": "none", "cases_tested": 50}},
+                                                  None, {}) if role == "sandbox" else orig(role, req, cid))
+        rec = experiments.run(d, [{"id": "C1", "title": "t", "statement": "n^3 <= 3^n for n >= 3", "kind": "universal"}],
+                              lambda role, prompt, brief: {"prompt": prompt, "brief": brief}, 5, QUIET)
+        self.assertEqual(rec["C1"]["verdict"], "none")
+        self.assertEqual(roles(d), ["experimenter", "experimenter"])
+        # the guidance went into the second prompt
+        self.assertEqual([b.get("attempt") for r, b in d.calls if r == "experimenter"], [0, 1])
+
     def test_numerics_sandbox(self):
         program = ("def experiment(rng, seconds):\n"
                    "    return {'err': [0.0, 0.01, 0.1], 'noise': [0, 0.01, 0.1]}\n"
