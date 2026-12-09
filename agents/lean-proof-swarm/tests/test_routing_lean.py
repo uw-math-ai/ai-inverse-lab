@@ -487,6 +487,19 @@ class ReplanAfterConditionalMainProof(unittest.TestCase):
         self.assertIn("L_a", digest)
         self.assertIsNone(p.main.proof)
 
+    def test_no_route_stops_the_loop_without_dispatching(self):
+        with tempfile.TemporaryDirectory() as d:
+            p, calls = self.setup(d, lambda p: None)
+            p.main.status, p.main.proof, p.main.uses = "open", None, []
+            p.nodes["L_a"].attempts = 0
+            p.d.no_route = lambda role: True
+            p.prove_loop()
+            p.records.close()
+        self.assertEqual(p.d.queue, [])
+        self.assertEqual(p.d.spawned, 0)
+        self.assertEqual(calls, [])
+        self.assertIn("every prover account is used up", p.result["notes"])
+
     def test_account_failures_do_not_use_up_attempts(self):
         from lps.swarm import Finished
         with tempfile.TemporaryDirectory() as d:

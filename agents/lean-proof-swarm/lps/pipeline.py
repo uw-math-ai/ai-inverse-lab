@@ -616,13 +616,15 @@ class Pipeline:
                 self.result["notes"].append("plan usage threshold reached (handoff)")
                 break
             no_route = getattr(self.d, "no_route", None)
-            if no_route is not None and not self.d.inflight and not self.pending and no_route("prover"):
-                # run 26417cd9: every worker account hit its usage limit; without this the loop kept picking
-                # nodes whose calls could never start until the time budget ran out
+            stuck = no_route is not None and no_route("prover")
+            if stuck and not self.d.inflight and not self.pending:
+                # run 26417cd9: every worker account hit its usage limit. Calls that cannot start are not counted
+                # as attempts, so without this the loop re-picked the same nodes ~75 000 times (one stage folder
+                # and one record each) until the job's disk was full and the run crashed.
                 self.result["notes"].append("every prover account is used up")
                 self.log("every prover account is used up; stopping this target")
                 break
-            while self.d.free_slots() > 0:
+            while not stuck and self.d.free_slots() > 0:
                 n = self.pick()
                 if n is None or not self.dispatch(n):
                     break
