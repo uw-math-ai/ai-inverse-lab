@@ -6,6 +6,7 @@ from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
 
+from math_paper import is_math_run, run_math_pipeline
 from run import run_pipeline, write_json
 from writing_test import generate_codex, generate_openrouter
 
@@ -21,7 +22,7 @@ def website_generator(env):
 
 def run_job(env, generate=None):
     if not env.get("AGENT_DATASETS_DIR"):
-        raise ValueError("Select a dataset containing a complete harness run.")
+        raise ValueError("Select a dataset containing a complete harness or math research swarm run.")
     root = Path(env["AGENT_DATASETS_DIR"]).resolve(strict=True)
     inputs = json.loads(Path(env["AGENT_INPUT_PATH"]).read_text())
     relative = Path(inputs["run_folder"])
@@ -43,7 +44,11 @@ def run_job(env, generate=None):
     output = Path(env["AGENT_OUTPUT_DIR"])
     print('{"progress": 0.05}', flush=True)
     with TemporaryDirectory() as scratch:
-        result = run_pipeline(folder, Path(scratch), generate_with_usage, llm_review=inputs.get("llm_review") is True)
+        review = inputs.get("llm_review") is True
+        if is_math_run(folder):
+            result = run_math_pipeline(folder, Path(scratch), generate_with_usage, llm_review=review)
+        else:
+            result = run_pipeline(folder, Path(scratch), generate_with_usage, llm_review=review)
         for filename in ("paper.md", "outline.md", "run.json"):
             copyfile(result / filename, output / filename)
     print('{"progress": 1.0}', flush=True)
