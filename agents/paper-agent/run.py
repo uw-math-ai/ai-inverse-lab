@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import mkdtemp
 
 from manuscript import make_manuscript_prompt, manuscript
+from math_paper import is_math_run, run_math_pipeline
 from outline import literature_by_id, make_prompt, render, structure
 from prepare import extract_run
 from writing_test import MODEL, generate_api, generate_codex, generate_openrouter, openrouter_model, sha256
@@ -146,7 +147,7 @@ def run_pipeline(run_dir, output_parent, generate=generate_api, *, literature_pa
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", required=True, type=Path, help="Raw V3 bundle or V1 artifact-log directory")
+    parser.add_argument("--run-dir", required=True, type=Path, help="Raw V3 bundle or V1 artifact-log directory, or a math research swarm run or study folder")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "writing_test" / "end_to_end",
                         help="Parent directory for a new, separate output per invocation")
     parser.add_argument("--literature", type=Path, help="JSON array of checked sources (id, title, url, note); replaces the supplied starter set")
@@ -177,6 +178,12 @@ def main():
     if needs_model:
         print(f"Generating with {model or 'the CLI default model'} via {args.provider}", flush=True)
     try:
+        if is_math_run(args.run_dir):
+            if args.outline_only or args.outline_response or args.literature:
+                parser.error("--outline-only, --outline-response and --literature apply to harness runs only.")
+            out = run_math_pipeline(args.run_dir, args.output_dir, generate, llm_review=args.llm_review)
+            print(f"Result: {out / 'paper.md'}", flush=True)
+            return
         out = run_pipeline(args.run_dir, args.output_dir, generate,
                            literature_path=args.literature, outline_only=args.outline_only,
                            outline_response=args.outline_response, llm_review=args.llm_review)

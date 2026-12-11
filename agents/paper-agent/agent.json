@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Research paper from a harness run",
-  "description": "Turn one completed ML Research Harness run into an English research paper. Select a dataset with the run files. The agent drafts an outline around the research question, explains the main findings and their limits, and checks reported measurements against the run evidence. Download the Markdown paper, its evidence-linked outline, and the validation record. See the README for V1, V2, and V3 input details. Supports Codex and OpenRouter connections. Model charges may apply.",
+  "description": "Turn one completed ML Research Harness run, or the theorem ledger of a math research swarm study, into an English research paper. Select a dataset with the run files. The agent drafts an outline around the research question, explains the main findings and their limits, and checks reported measurements against the run evidence. Download the Markdown paper, its evidence-linked outline, and the validation record. See the README for V1, V2, and V3 input details. Supports Codex and OpenRouter connections. Model charges may apply. For a math research swarm run or study folder, the paper states and proves the study's results, and only Lean-verified results are called verified.",
   "image": "research-agent-runtime:v1",
   "command": ["python", "website.py"],
   "inputs_schema": {
@@ -11,7 +11,7 @@
         "type": "string",
         "minLength": 1,
         "title": "Run folder within selected datasets",
-        "description": "Enter the mounted dataset name, optionally followed by the subfolder containing the raw, complete harness run."
+        "description": "Enter the mounted dataset name, optionally followed by the subfolder containing the raw, complete harness run, or a math research swarm run or study folder."
       },
       "llm_review": {
         "type": "boolean",
@@ -27,5 +27,5 @@
   "network": "provider",
   "providers": ["codex", "openrouter"],
   "tier": "sol",
-  "timeout_seconds": 1800
+  "timeout_seconds": 7200
 }
