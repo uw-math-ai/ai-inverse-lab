@@ -330,9 +330,13 @@ class Pipeline:
 
     def freeze_statement(self) -> None:
         raw = (self.cfg.get("lean_statement") or "").strip()
-        if raw:
+        parts = self.cfg.get("lean_statement_parts")
+        if raw or parts:
             try:
-                stmt = parse_statement(raw)
+                # A statement frozen as (name, binders, conclusion) is used as is: re-parsing its header text could
+                # cut it at a ':=' inside the conclusion.
+                stmt = (from_parts(parts["name"], parts.get("binders"), parts["conclusion"]) if parts
+                        else parse_statement(raw))
             except StatementError as exc:
                 raise FatalError(f"lean_statement could not be parsed: {exc}") from None
             self.statement_source = "human (input lean_statement)"
