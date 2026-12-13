@@ -20,6 +20,7 @@ from .knowledge_v3 import (EvidenceRouter, ExposureRegistry, MethodPackageStore,
 from .research.contracts_v3 import build_problem_contract, evaluate_claim, method_contract
 from .research.program_v3 import DelegationManager, RoleRouter
 from .research.studies_v3 import normalize_study, paired_analysis, study_completion
+from .research.toolbox_v3 import TOOLS as ANALYSIS_TOOLS, VariantManager, run_tool
 from .resources import BudgetReservations
 from .scheduler_v2 import ResearchSchedulerV2
 
@@ -65,7 +66,8 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
         self.lead_id, self.critic_id = lead["id"], critic["id"]
         self.program = {"schema_version": 3, "objective": spec.problem, "questions": [], "studies": {},
                         "actions": [], "evidence": {}, "objections": [], "messages": [], "stop_reason": None,
-                        "datasets": {}, "benchmarks": []}
+                        "datasets": {}, "benchmarks": [], "variants": {}}
+        self.variants = None
         self.arm_results = {}
         self.arm_ideas = {}
         self.executions = {}
@@ -125,6 +127,8 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                 raise ValueError(f"invalid evaluation protocol: {self.protocol.get('errors')}")
             self.research = {"proposals": {}, "active": [], "rounds": [], "stop_reason": None}
             self._restore()
+            self.program.setdefault("variants", {})
+            self.variants = VariantManager(self.spec, self.run_dir, self.sim_cfg, self.program["variants"])
             declared_memory = (self.spec.evaluation.get("protocol") or {}).get("memory") or {}
             if declared_memory.get("mode", self.evidence_router.memory_mode) != self.evidence_router.memory_mode:
                 raise ValueError("evaluation protocol memory mode disagrees with the runtime memory policy")
@@ -305,7 +309,7 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                                 "resources": self.reservations.snapshot(),
                                 "interface": "Return action {type,target,rationale,...}. Allowed types: decompose, spawn, "
                                              "assign, propose_study, execute, diagnose, retrieve, delegate, revise, merge, "
-                                             "defer, resolve_objection, escalate, "
+                                             "defer, resolve_objection, escalate, define_variant, analyze, "
                                              f"{'generate_data, benchmark, ' if self.data_tool is not None else ''}stop. "
                                              "Studies require explicit matched arms "
                                              "and typed claims; every claim names stable treatment/control IDs.",
@@ -335,7 +339,11 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
             "order": ["decompose questions (once) -> spawn researcher(s) -> propose_study with owner = a spawned "
                       "researcher id -> execute the study -> diagnose/revise/propose follow-ups from measured "
                       "evidence -> stop. A study must be executed before it has evidence; final export uses the "
-                      "best executed full-fidelity arm, so execute at least one study."],
+                      "best executed full-fidelity arm on the base problem, so execute at least one base study.",
+                      "Optional at any point: analyze (registered analysis tools), define_variant (a new development "
+                      "problem within problem_variants.allowed_keys, e.g. another size or noise level; check its cost "
+                      "with analyze/cost_projection first), arms with variant / evaluate_on to measure scaling and "
+                      "transfer. Arms on different problems are never matched comparisons."],
             "researcher_ids": researchers,
             "actions": {
                 "decompose": {"type": "decompose", "questions": [{"id": "Q-1", "question": "text", "priority": 1}]},
@@ -356,7 +364,8 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                                          "study_id": "analysis: REQUIRED executed study id",
                                          "kind": "analysis: paired|per_target|per_sample|prediction_reuse",
                                          "treatment": "analysis: arm id", "control": "analysis: arm id",
-                                         "source_type": "retrieval/source: local|artifact|diagnostic|memory|theorem"}},
+                                         "source_type": "retrieval/source: local|artifact|diagnostic|memory|theorem",
+                                         "tool": "analysis: optional analysis_tools name (then args)", "args": "{}"}},
                 "revise": {"type": "revise", "target": "<old study id>", "study": "<study object with a NEW id>"},
                 "merge": {"type": "merge", "id": "<new study id>", "study_ids": ["<id>", "<id>"]},
                 "defer": {"type": "defer", "target": "<study id>", "rationale": "text"},
@@ -371,13 +380,20 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                     "benchmark": {"type": "benchmark", "target": "<batch id, e.g. D01, or instance id D01/...>",
                                   "arms": ["<executed arm id>"], "study_id": "<or: every executed arm of a study>"}}
                    if self.data_tool is not None else {}),
+                "define_variant": {"type": "define_variant", "id": "<new variant id>",
+                                   "overrides": {"params.<dotted simulator key>": "<value>"},
+                                   "n_train": "optional int", "n_val": "optional int", "rationale": "text"},
+                "analyze": {"type": "analyze", "tool": "<one of analysis_tools>", "args": {"...": "see analysis_tools"}},
                 "stop": {"type": "stop", "rationale": "text"}},
             **({"data_generation": self.data_tool.describe()} if self.data_tool is not None else {}),
             "study_schema": {
                 "id": "unique string, never reused (revisions need a new id)", "question": "nonempty text",
                 "owner": "researcher agent id", "priority": "int",
                 "arms": "list; each {id: unique string, role: treatment|control|baseline|diagnostic|exploratory, "
-                        "required: bool, method: <method spec>, seed: int, fidelity: (0,1], intervention: {..}}",
+                        "required: bool, method: <method spec>, seed: int, fidelity: (0,1], intervention: {..}, "
+                        "variant: optional defined variant id (train/validate on that problem; default base), "
+                        "evaluate_on: optional list of variant ids or 'base' whose validation splits the fitted "
+                        "model also predicts (results in the arm's transfer field)}",
                 "matching": {"allowed_varying_factors": ["dotted method fields that differ between treatment and "
                                                          "control, e.g. method, params, params.alpha"]},
                 "diagnostics": "list of {id, kind: paired|per_target|per_sample, treatment: arm id, control: arm id, "
@@ -403,6 +419,14 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                 "random_search": {"kind": "random_search", "n": "1-8 random library configurations"},
                 "code_rules": RULES},
             "library_methods": {k: dict(getattr(v, "defaults", {}) or {}) for k, v in self.available.items()},
+            "library_method_descriptions": {k: getattr(v, "description", "") for k, v in self.available.items()},
+            "analysis_tools": ANALYSIS_TOOLS,
+            "problem_variants": ({**self.variants.envelope(), "variants": self.variants.public()}
+                                 if self.variants is not None else {"enabled": False}),
+            "problem_tools": {"jacobian_available": bool(self.problem.get("jacobian_available")),
+                              "structure_available": bool(self.problem.get("structure_available")),
+                              "note": "custom_solver code receives context.forward / context.jacobian / "
+                                      "context.structure when forward access is authorised"},
             "feature_sets": list(self.feature_sets),
             "forward_authorized": bool(self.problem.get("forward_available")),
             "example_study": example,
@@ -427,7 +451,8 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
     def _valid_action(action):
         return isinstance(action, dict) and action.get("type") in {
             "decompose", "spawn", "assign", "propose_study", "execute", "diagnose", "retrieve", "delegate",
-            "revise", "merge", "defer", "resolve_objection", "escalate", "generate_data", "benchmark", "stop"}
+            "revise", "merge", "defer", "resolve_objection", "escalate", "generate_data", "benchmark", "stop",
+            "define_variant", "analyze"}
 
     def _time_view(self):
         wall = float(self.resources.wall_seconds)
@@ -574,6 +599,18 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
             return result
         if kind == "delegate":
             return self._delegate(a["parent_id"], a["kind"], a.get("request") or {})
+        if kind == "define_variant":
+            record = self.variants.define(a.get("id"), a.get("overrides"), a.get("n_train"), a.get("n_val"),
+                                          a.get("rationale"))
+            art = self._emit(A.DATASET, {"type": "problem_variant_v3", **{k: v for k, v in record.items()
+                                                                         if k != "data_path"}},
+                             author=self.lead_id, files=[record["data_path"]],
+                             summary=f"variant {record['id']}: {json.dumps(record['overrides'], default=str)[:160]}")
+            record["artifact_id"] = art.id
+            return {k: record[k] for k in ("id", "overrides", "splits", "n_features", "target_dim",
+                                           "generation_seconds", "artifact_id")}
+        if kind == "analyze":
+            return self._analyze(a.get("tool"), a.get("args") or {}, self.lead_id)
         if kind == "escalate":
             actor = self.delegation.agents[target]
             return self.router.ask(actor["role"], self._view(model=True), actor=target, purpose="escalated scientific decision",
@@ -880,6 +917,8 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                 self._register_study(study, parent_id)
                 return self._execute_study(self.program["studies"][study["id"]], parent_task=agent["id"])
             if kind == "analysis":
+                if payload.get("tool"):
+                    return self._analyze(payload["tool"], payload.get("args") or {}, agent["id"])
                 return self._diagnose(payload)
             result = self.evidence_router.resolve(payload, {"contract": self.contract})
             self._record_evidence(result, agent["id"])
@@ -935,8 +974,19 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
         for arm in study["arms"]:
             arm.setdefault("seed", self.spec.seed)
             arm.setdefault("fidelity", 1.0)
+            if arm.get("variant") in ("", "base"):
+                arm.pop("variant")
+            if (arm.get("variant") or arm.get("evaluate_on")) and self.variants is None:
+                raise ValueError("problem variants are unavailable before data preparation")
+            if self.variants is not None:
+                self.variants.resolve(arm.get("variant"))
+            targets = arm.get("evaluate_on") or []
+            if not isinstance(targets, list) or len(targets) > 8:
+                raise ValueError("evaluate_on must be a list of at most 8 variant ids or 'base'")
+            for name in targets if self.variants is not None else []:
+                self.variants.resolve(name)
             identity_fields = ("method", "seed", "fidelity", "role", "required", "intervention",
-                               "shared_fit_id", "shared_trajectory_id", "depends_on")
+                               "shared_fit_id", "shared_trajectory_id", "depends_on", "variant", "evaluate_on")
             if arm["id"] in existing_arms and any(arm.get(k) != existing_arms[arm["id"]].get(k) for k in identity_fields):
                 raise ValueError("an arm ID cannot change scientific or execution identity")
         upstream = [x for x in study.get("dependencies", []) if isinstance(x, str)] \
@@ -1051,7 +1101,8 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
         for arm in admitted:
             execution_key = _hash({"method": arm["method_contract"].get("effective_hash"),
                                    "effective": arm["gate"]["method"], "seed": arm["seed"],
-                                   "fidelity": arm["fidelity"], "data": self.data_key,
+                                   "fidelity": arm["fidelity"], "data": self._arm_data_key(arm),
+                                   "evaluate_on": arm.get("evaluate_on") or [],
                                    "diagnostics": study.get("diagnostics", [])})
             if execution_key in self.executions:
                 prior = copy.deepcopy(self.executions[execution_key])
@@ -1090,6 +1141,9 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                            row_hash=self.row_hash, parent_agent_id=study["owner"], parent_task_id=parent_task,
                            seed=arm["seed"], budget_group=group,
                            timeout_seconds=min(timeout, self.resources.wall_remaining()) if not self.reservations.hard else est)
+                self._apply_problem(job, arm)
+                if arm.get("variant"):
+                    idea["variant"] = arm["variant"]
                 jobs.append(job)
                 meta.append((arm, key, idea))
             if jobs:
@@ -1141,6 +1195,10 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                     idx_path = Path(result["val_pred_path"]).with_name("val_idx.npy")
                     if idx_path.exists():
                         measured_rows = _array_hash(np.load(idx_path))
+                if arm.get("variant") and measured_rows is not None:
+                    # rows of a variant are different observations: never match base or other variants
+                    measured_rows = _hash([self._arm_data_key(arm), measured_rows])
+                    result.update(variant=arm["variant"], dataset_hash=self._arm_data_key(arm))
                 result.update(val_metrics=result.get("val", {}), method_hash=M2.method_hash(arm["gate"]["method"]),
                               row_hash=measured_rows, seed=arm["seed"], fidelity=arm["fidelity"],
                               intervention=arm.get("intervention", {}), study_id=sid, arm_id=arm["id"],
@@ -1265,15 +1323,16 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
         if not tr or tr.get("status") != "ok" or not tr.get("val_pred_path"):
             return {"status": "missing", "reason": "treatment predictions unavailable"}
         p = np.load(tr["val_pred_path"])
+        y_val = self._y_val_for(tr.get("variant"))
         if kind == "paired":
             if not cr or cr.get("status") != "ok" or not cr.get("val_pred_path"):
                 return {"status": "missing", "reason": "control predictions unavailable"}
             if any(tr.get(k) != cr.get(k) for k in ("row_hash", "seed", "fidelity")):
                 return {"status": "error", "reason": "paired rows/seed/fidelity differ"}
-            result = paired_analysis(self.y_val, p, np.load(cr["val_pred_path"]), self.spec.primary,
+            result = paired_analysis(y_val, p, np.load(cr["val_pred_path"]), self.spec.primary,
                                      n_bootstrap=int(self.spec.execution.get("bootstrap", 200)), seed=self.spec.seed)
         elif kind in ("per_target", "per_sample", "stratified"):
-            yt = np.asarray(self.y_val).reshape(len(self.y_val), -1)
+            yt = np.asarray(y_val).reshape(len(y_val), -1)
             pt = np.asarray(p).reshape(yt.shape)
             err = pt-yt
             result = {"status": "complete", "metric": self.spec.primary,
@@ -1285,11 +1344,11 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
                 if not isinstance(strata, list) or len(strata) != len(yt):
                     return {"status": "unsupported", "reason": "strata must be predeclared validation row labels"}
                 result["strata"] = {str(label): {"n": int(np.sum(np.asarray(strata) == label)),
-                    "value": M.compute(self.spec.primary, self.y_val[np.asarray(strata) == label], p[np.asarray(strata) == label])}
+                    "value": M.compute(self.spec.primary, y_val[np.asarray(strata) == label], p[np.asarray(strata) == label])}
                     for label in sorted(set(strata), key=str)}
         elif kind == "prediction_reuse":
             result = {"status": "complete", "source_artifact": tr.get("artifact_id"),
-                      "prediction_hash": _array_hash(p), "metric": M.compute(self.spec.primary, self.y_val, p),
+                      "prediction_hash": _array_hash(p), "metric": M.compute(self.spec.primary, y_val, p),
                       "shared_computation": "immutable predictions reused without fitting or inference"}
         else:
             return {"status": "unsupported", "reason": f"diagnostic adapter {kind!r} unavailable"}
@@ -1302,6 +1361,58 @@ class ResearchSchedulerV3(ResearchSchedulerV2):
         art = self._emit(A.RESULT, {"type": "diagnostic_v3", "request": request, "result": result},
                          author="analysis-specialist", parents=result["source_artifacts"],
                          summary=f"{kind} analysis: {sid}")
+        result["artifact_id"] = art.id
+        self.program["evidence"][art.id] = safe_projection(result)
+        return result
+
+    # -- problem variants and analysis tools (research/toolbox_v3.py) ------------------------------
+    def ranked(self, fraction, ids=None):
+        """Variant arms are development evidence on other problems; only base-problem arms are exportable."""
+        return [i for i in super().ranked(fraction, ids) if not i.get("variant")]
+
+    def _arm_data_key(self, arm):
+        rec = self.variants.resolve(arm.get("variant")) if self.variants else None
+        return self.data_key if rec is None else rec["data_key"]
+
+    def _apply_problem(self, job, arm):
+        if self.variants is None:
+            return
+        rec = self.variants.resolve(arm.get("variant"))
+        if rec is not None:
+            job.update(data_path=rec["data_path"], simulator=copy.deepcopy(rec["simulator"]),
+                       simulator_hash=rec["simulator_hash"], feature_shape=rec["feature_shape"],
+                       data_cache_key=rec["data_key"], variant=rec["id"])
+        targets = []
+        for name in arm.get("evaluate_on") or []:
+            tr = self.variants.resolve(name)
+            targets.append({"name": name or "base", "data_path": str(self.data_path) if tr is None else tr["data_path"],
+                            "simulator": copy.deepcopy(self.sim_cfg if tr is None else tr["simulator"])})
+        if targets:
+            job["transfer_targets"] = targets
+            job["transfer_key"] = _hash([[t["name"], self.data_key if t["name"] == "base"
+                                          else self.variants.records[t["name"]]["data_key"]] for t in targets])
+
+    def _y_val_for(self, variant):
+        rec = self.variants.resolve(variant) if self.variants else None
+        if rec is None:
+            return self.y_val
+        with np.load(rec["data_path"]) as z:
+            return z["y_val"]
+
+    def _target_groups_for(self, variant):
+        from .simulators import get_simulator
+        try:
+            return (get_simulator(self.variants.sim_cfg(variant)).problem_info() or {}).get("target_groups")
+        except Exception:
+            return None
+
+    def _analyze(self, tool, args, author):
+        try:
+            result = run_tool(self, tool, args)
+        except (ValueError, KeyError, TypeError) as exc:
+            result = {"status": "rejected", "tool": tool, "error": f"{type(exc).__name__}: {exc}"}
+        art = self._emit(A.RESULT, {"type": "analysis_v3", "tool": tool, "args": args, "result": result},
+                         author=author, summary=f"analysis {tool}: {result.get('status')}")
         result["artifact_id"] = art.id
         self.program["evidence"][art.id] = safe_projection(result)
         return result

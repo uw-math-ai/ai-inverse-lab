@@ -266,6 +266,81 @@ def cmd_doctor(args):
     return 0
 
 
+def _sim_cfg_from(args):
+    from .spec import load_raw
+    from .analysis.sweep import parse_set, set_dotted
+    raw = load_raw(args.spec) if getattr(args, "spec", None) else {}
+    sim = dict(raw.get("simulator") or {})
+    for key, val in parse_set(getattr(args, "set", None) or []).items():
+        wrapper = {"simulator": sim}
+        set_dotted(wrapper, key if key.startswith("simulator.") else "simulator." + key, val)
+        sim = wrapper["simulator"]
+    return raw, sim
+
+
+def cmd_stability(args):
+    from .analysis.stability import jacobian_profile
+    _, sim = _sim_cfg_from(args)
+    out = jacobian_profile(sim, n_samples=args.samples, seed=args.seed)
+    text = json.dumps(out, indent=2, default=str)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    return 0 if out.get("available") else 1
+
+
+def cmd_sweep(args):
+    from .analysis import sweep as SW
+    from .spec import load_raw
+    out_dir = Path(args.out)
+    if args.action == "collect":
+        summary = SW.collect(out_dir, modulus_axis=args.fit_modulus, metric=args.metric)
+        print(json.dumps(summary, indent=2, default=str)[:20000])
+        print(f"\nwrote {out_dir / 'sweep_summary.csv'} and sweep_summary.json")
+        return 0
+    if not args.spec:
+        raise SystemExit("--spec is required for plan/run")
+    rows = SW.plan(load_raw(args.spec), SW.parse_grid(args.grid), out_dir, probe_n=args.probe_n,
+                   with_costs=not args.no_costs)
+    total = json.loads((out_dir / "sweep_plan.json").read_text(encoding="utf-8"))["total"]
+    for r in rows:
+        c = r.get("cost") or {}
+        print(f"{r['tag']:<48} gen~{c.get('generation_seconds_est')}s  data~{c.get('dataset_gb_est')}GB  "
+              f"features={c.get('n_features')} targets={c.get('target_dim')}" if "error" not in c else
+              f"{r['tag']:<48} ERROR {c['error']}")
+    print("total:", json.dumps(total))
+    if args.action == "run":
+        res = SW.run(rows, backend=args.backend, resume=args.resume)
+        print(json.dumps(res, indent=1))
+        SW.collect(out_dir, modulus_axis=args.fit_modulus, metric=args.metric)
+        return 0 if all(r["returncode"] == 0 for r in res) else 1
+    return 0
+
+
+def cmd_transfer(args):
+    from .analysis.transfer import transfer_evaluate
+    import yaml
+    run_dir = Path(args.run_dir)
+    sim = None
+    spec_json = run_dir / "spec.json"
+    if spec_json.exists():
+        sim = json.loads(spec_json.read_text(encoding="utf-8")).get("simulator")
+    if args.spec:
+        sim = (yaml.safe_load(Path(args.spec).read_text(encoding="utf-8")) or {}).get("simulator")
+    if not sim:
+        raise SystemExit("cannot find the run's simulator config; pass --spec")
+    from .analysis.sweep import parse_set, set_dotted
+    wrapper = {"simulator": json.loads(json.dumps(sim))}
+    for key, val in parse_set(args.set or []).items():
+        set_dotted(wrapper, key if key.startswith("simulator.") else "simulator." + key, val)
+    out = transfer_evaluate(run_dir, wrapper["simulator"], n=args.n, seed=args.seed)
+    text = json.dumps(out, indent=2, default=str)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    return 0 if out.get("available") else 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="mlharness", description="Autonomous ML research harness (V2: research-first)")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -357,6 +432,37 @@ def main(argv=None):
     p.add_argument("--key", default="X_test")
     p.add_argument("--output", default="predictions.npy")
     p.set_defaults(fn=cmd_predict)
+
+    st = sub.add_parser("stability", help="linearised stability profile of a spec's forward map (Jacobian SVD, CRB by group)")
+    st.add_argument("--spec", required=True)
+    st.add_argument("--set", action="append", help="override, e.g. params.graph.n=12 (repeatable)")
+    st.add_argument("--samples", type=int, default=8)
+    st.add_argument("--seed", type=int, default=0)
+    st.add_argument("--out", help="write the JSON profile here")
+    st.set_defaults(fn=cmd_stability)
+
+    sw = sub.add_parser("sweep", help="plan (with cost projection), run and collect a grid of runs over a base spec")
+    sw.add_argument("action", choices=["plan", "run", "collect"])
+    sw.add_argument("--spec", help="base spec (plan/run)")
+    sw.add_argument("--grid", action="append", default=[],
+                    help="dotted.key=v1,v2 (repeatable), e.g. simulator.params.graph.n=4,6,8")
+    sw.add_argument("--out", required=True, help="sweep directory (specs/, runs/, sweep_plan.json, sweep_summary.*)")
+    sw.add_argument("--backend", choices=["auto", "none", "claude_code", "anthropic", "codex"])
+    sw.add_argument("--resume", action="store_true")
+    sw.add_argument("--probe-n", type=int, default=32, dest="probe_n", help="samples timed for the cost projection")
+    sw.add_argument("--no-costs", action="store_true", dest="no_costs")
+    sw.add_argument("--fit-modulus", dest="fit_modulus", help="grid axis holding the noise level, e.g. simulator.params.noise")
+    sw.add_argument("--metric", default="rel_l2")
+    sw.set_defaults(fn=cmd_sweep)
+
+    tr = sub.add_parser("transfer", help="evaluate a run's size-agnostic model on another simulator configuration")
+    tr.add_argument("run_dir")
+    tr.add_argument("--set", action="append", help="simulator override, e.g. params.graph.n=12 (repeatable)")
+    tr.add_argument("--spec", help="take the simulator config from this spec instead of the run's spec.json")
+    tr.add_argument("--n", type=int, default=500)
+    tr.add_argument("--seed", type=int, default=424242)
+    tr.add_argument("--out")
+    tr.set_defaults(fn=cmd_transfer)
 
     d = sub.add_parser("doctor", help="show detected hardware, backends and methods")
     d.set_defaults(fn=cmd_doctor)

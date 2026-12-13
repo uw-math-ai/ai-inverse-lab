@@ -57,26 +57,29 @@ class ProblemContext:
             self._sim = get_simulator(cfg)
         info = self._sim.problem_info() or {}
         self._fwd = self._sim.forward_model() if self.authorized else None
+        self._jac = self._sim.jacobian_model() if self.authorized and self._fwd is not None else None
         self.info = info
         self.param_names = list(info.get("param_names") or [])
         self.lower = np.asarray(info["lower"], dtype=float) if info.get("lower") is not None else None
         self.upper = np.asarray(info["upper"], dtype=float) if info.get("upper") is not None else None
         self.noise_std = float(info["noise_std"]) if info.get("noise_std") is not None else None
         self.facts = dict(info.get("facts") or {})
+        self.structure = info.get("structure")            # known geometry for structured models (may be None)
+        self.target_groups = info.get("target_groups")    # {group: [target indices]} for grouped metrics
         self.simulator_has_forward = self._sim.forward_model() is not None
 
     def __getstate__(self):
-        st = {k: v for k, v in self.__dict__.items() if k not in ("_sim", "_fwd", "_lock")}
+        st = {k: v for k, v in self.__dict__.items() if k not in ("_sim", "_fwd", "_jac", "_lock")}
         return st
 
     def __setstate__(self, st):
         self.__dict__.update(st)
         self._lock = threading.Lock()
-        self._sim = self._fwd = None
+        self._sim = self._fwd = self._jac = None
         try:
             self._load()
         except Exception:      # simulator file moved: metadata stays usable, forward becomes unavailable
-            self._fwd = None
+            self._fwd = self._jac = None
 
     # -- public API (what method code may use) ----------------------------------------------
     @property
@@ -100,6 +103,27 @@ class ProblemContext:
             raise FloatingPointError("non-finite parameters passed to the forward model")
         return self._fwd(theta)
 
+    @property
+    def jacobian_available(self) -> bool:
+        return self._jac is not None
+
+    def jacobian(self, theta, h: float = 1e-5, transform: str = "none") -> np.ndarray:
+        """dF/dtheta (or dF/dlog theta with transform='log'), shape (n, m, p).
+
+        Uses the simulator's exact Jacobian when it provides one (counted as one forward evaluation
+        per parameter row), otherwise central differences (2p forward evaluations per row)."""
+        theta = np.atleast_2d(np.asarray(theta, dtype=float))
+        if self._jac is None:
+            return fd_jacobian(self.forward, theta, h=h, transform=transform)
+        if self._fwd is None:
+            raise ForwardAccessDenied("forward model access is not authorised for this method/spec")
+        with self._lock:
+            if self.max_forward_evals is not None and self.forward_evals + len(theta) > self.max_forward_evals:
+                raise ForwardBudgetExceeded(f"forward-evaluation budget of {self.max_forward_evals} exceeded")
+            self.forward_evals += len(theta)
+        J = np.asarray(self._jac(theta), dtype=float)
+        return J * theta[:, None, :] if transform == "log" else J
+
     def clip(self, theta):
         if self.lower is None or self.upper is None:
             return theta
@@ -112,10 +136,15 @@ class ProblemContext:
 
     def describe(self) -> str:
         bits = [f"forward model: {'AVAILABLE via context.forward(theta)' if self.forward_available else 'not available'}"]
+        if self.jacobian_available:
+            bits.append("exact Jacobian: AVAILABLE via context.jacobian(theta)")
         if self.param_names:
-            bits.append(f"parameters: {self.param_names}")
+            bits.append(f"parameters: {_short(self.param_names)}")
         if self.lower is not None:
-            bits.append(f"bounds: lower={self.lower.tolist()} upper={self.upper.tolist()}")
+            bits.append(f"bounds: lower={_short(self.lower.tolist())} upper={_short(self.upper.tolist())}")
+        if self.structure:
+            bits.append("structure: network geometry available to structured methods (context.structure): "
+                        + ", ".join(sorted(self.structure)))
         if self.noise_std is not None:
             bits.append(f"noise std: {self.noise_std} ({self.info.get('noise_model', 'unspecified model')})")
         if self.info.get("prior"):
@@ -126,9 +155,22 @@ class ProblemContext:
 
     def public_summary(self) -> dict:
         return {"forward_available": self.forward_available, "simulator_has_forward": self.simulator_has_forward,
-                "param_names": self.param_names, "lower": None if self.lower is None else self.lower.tolist(),
-                "upper": None if self.upper is None else self.upper.tolist(), "noise_std": self.noise_std,
+                "jacobian_available": self.jacobian_available, "structure_available": bool(self.structure),
+                "param_names": _short(self.param_names, 64),
+                "lower": None if self.lower is None else _short(self.lower.tolist(), 64),
+                "upper": None if self.upper is None else _short(self.upper.tolist(), 64), "noise_std": self.noise_std,
                 "facts": self.facts, "prior": self.info.get("prior"), "noise_model": self.info.get("noise_model")}
+
+
+def _short(values, limit: int = 12):
+    """Keep prompts and summaries small for high-dimensional problems (e.g. 840 edge conductivities)."""
+    values = list(values)
+    if len(values) <= limit:
+        return values
+    uniq = sorted({str(v) for v in values})
+    if len(uniq) == 1:
+        return f"[{uniq[0]}] x {len(values)}"
+    return values[: limit // 2] + [f"... ({len(values) - limit} more) ..."] + values[-(limit // 2):]
 
 
 def fd_jacobian(fwd, theta: np.ndarray, h: float = 1e-5, transform: str = "none") -> np.ndarray:
@@ -158,7 +200,7 @@ def diagnostics(ctx: ProblemContext, n_samples: int = 24, seed: int = 0) -> dict
     rng = np.random.default_rng(seed)
     theta = rng.uniform(ctx.lower, ctx.upper, size=(n_samples, len(ctx.lower)))
     try:
-        J = fd_jacobian(ctx.forward, theta)
+        J = ctx.jacobian(theta)
     except Exception as exc:
         return {"available": False, "reason": f"jacobian failed: {type(exc).__name__}: {exc}"}
     sigma = ctx.noise_std or 1.0

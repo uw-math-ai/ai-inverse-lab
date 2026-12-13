@@ -38,11 +38,13 @@ def _from_z(z, transform):
 
 
 def lm_solve(fwd, X, z0, zlo, zhi, transform="log", iters=40, tikhonov=0.0, z_prior=None, sigma=1.0,
-             h=1e-5, rtol=1e-9, chunk=256, return_jac=False):
+             h=1e-5, rtol=1e-9, chunk=256, return_jac=False, jac=None):
     """Minimise ||(F(theta(z)) - x)/sigma||^2 + tikhonov * ||z - z_prior||^2 per sample, z in [zlo, zhi].
 
     Returns (z, cost, n_iter_used, J at solution or None). Samples converge independently and stop
-    consuming forward evaluations once their relative improvement stalls."""
+    consuming forward evaluations once their relative improvement stalls. ``jac(theta, h, transform)``,
+    when given (e.g. ``ProblemContext.jacobian``), replaces the finite-difference Jacobian."""
+    jacf = jac if jac is not None else (lambda th, hh, tr: fd_jacobian(fwd, th, h=hh, transform=tr))
     n, p = z0.shape
     Z = np.empty_like(z0)
     C = np.empty(n)
@@ -67,7 +69,7 @@ def lm_solve(fwd, X, z0, zlo, zhi, transform="log", iters=40, tikhonov=0.0, z_pr
                 break
             used = max(used, it + 1)
             zi = z[idx]
-            Ji = fd_jacobian(lambda th: fwd(th), _from_z(zi, transform), h=h, transform=transform)  # dF/dz
+            Ji = jacf(_from_z(zi, transform), h, transform)  # dF/dz
             JtJ = np.einsum("nmi,nmj->nij", Ji, Ji) / s2 + lam_t * np.eye(p)[None]
             g = np.einsum("nmi,nm->ni", Ji, r[idx]) / s2 + lam_t * (zi - zp)
             diag = np.maximum(np.diagonal(JtJ, axis1=1, axis2=2), 1e-12)
@@ -88,7 +90,7 @@ def lm_solve(fwd, X, z0, zlo, zhi, transform="log", iters=40, tikhonov=0.0, z_pr
             active[idx] = (stall[idx] < 3) & (mu[idx] < 1e9)
         Z[a:b], C[a:b] = z, cost
         if return_jac:
-            Jl = fd_jacobian(fwd, _from_z(z, transform), h=h, transform=transform)
+            Jl = jacf(_from_z(z, transform), h, transform)
             for k in range(b - a):
                 J_out[a + k] = Jl[k]
     return Z, C, used, (np.stack(J_out) if return_jac else None)
@@ -177,7 +179,8 @@ class PhysicsInversion(BaseEstimator, RegressorMixin):
         n_iter = 0
         for s in starts:
             z, c, used, _ = lm_solve(self.context.forward, X, s, zlo, zhi, self.transform,
-                                     iters or self.iters, self.tikhonov, zprior, self._sigma(), self.fd_step)
+                                     iters or self.iters, self.tikhonov, zprior, self._sigma(), self.fd_step,
+                                     jac=self.context.jacobian)
             n_iter = max(n_iter, used)
             if best_z is None:
                 best_z, best_c = z, c
@@ -193,7 +196,7 @@ class PhysicsInversion(BaseEstimator, RegressorMixin):
         need_h = self.uncertainty or self.estimator == "posterior_mean"
         if need_h:
             try:
-                J = fd_jacobian(self.context.forward, theta, h=self.fd_step, transform=self.transform)
+                J = self.context.jacobian(theta, h=self.fd_step, transform=self.transform)
                 s2 = self._sigma() ** 2
                 H = np.einsum("nmi,nmj->nij", J, J) / s2 + float(self.tikhonov or 0) * np.eye(p)[None]
                 cov = np.linalg.inv(H)

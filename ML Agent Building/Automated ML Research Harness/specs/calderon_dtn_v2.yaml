@@ -1,0 +1,48 @@
+# Discrete Calderón problem, V2 research-first configuration (researchers propose the portfolio).
+# Use for open-ended method exploration at one (n, noise, prior) point; use calderon_dtn_v3.yaml for
+# registered comparisons and as the base of scaling sweeps. Configuration, not a result.
+#   python -m mlharness research --spec specs/calderon_dtn_v2.yaml
+name: calderon_dtn_v2
+pipeline: v2
+problem: >
+  Recover the 144 edge conductivities of an 8 x 8 Curtis–Morrow square resistor network from its
+  noisy (1%) Dirichlet-to-Neumann matrix (upper triangle of the 32 x 32 symmetric DtN). The exact
+  forward map and its exact Jacobian are available; edge depth from the boundary is a known
+  structural fact, and error is reported per depth group.
+simulator:
+  name: resistor_dtn
+  params:
+    graph: {family: square, n: 8}
+    prior: {kind: uniform, low: 0.5, high: 2.0}
+    noise: 0.01
+    noise_model: relative_fro
+    layout: triu
+    dtype: float32
+data: {n_train: 8000, n_val: 1000, n_test: 1000, seed: 2027}
+metrics: {primary: rel_l2, secondary: [rmse, r2]}
+budget: {compute_seconds: 21600, experiment_timeout: 3600}   # sized for a GPU; see calderon_dtn_v3.yaml
+hardware: {workers: 2, gpus: auto, threads_per_worker: 2}
+constraints:
+  allowed_methods: all
+  allow_custom_code: true
+  allow_forward_model: true
+  max_forward_evals: 2000000
+  notes:
+    - "Models may only be trained on simulated data; the test split is never used for selection."
+    - "Structured library methods torch_dtn_operator / torch_dtn_gnn read the simulator structure; custom_solver code gets it via context.structure."
+research:
+  researchers: [mathematical, ml, experimental, exploratory]
+  max_rounds: 3
+  min_rounds: 2
+  proposals_per_researcher: 2
+  llm_calls: 30
+literature: {enabled: true, max_total_queries: 24, n_results: 4}
+memory: {enabled: true}
+execution: {portfolio_size: 6, include_baselines: true, refine_rounds: 1, ensemble: true}
+evaluation:
+  shift_n: 500
+  shift_sets:
+    - {name: noise_3pct, params: {noise: 0.03}}
+    - {name: noise_10pct, params: {noise: 0.10}}
+llm: {backend: auto, effort: medium}
+seed: 0

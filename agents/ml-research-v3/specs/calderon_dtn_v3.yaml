@@ -1,0 +1,92 @@
+# Learned inverse operators for the discrete Calderón problem: V3 configuration.
+# Configuration, not an experimental result. The spec fixes the *base* problem, the budget and the
+# envelope of problems the orchestrator may create (program.variants). It registers no studies and
+# restricts no methods: the orchestrator decides which methods, variants (sizes, noise levels,
+# priors, partial data) and analyses to run. See docs/CALDERON_DTN.md.
+#
+#   python -m mlharness run --spec specs/calderon_dtn_v3.yaml --run-dir runs/calderon_v3
+name: calderon_dtn_v3
+pipeline: v3
+problem: >
+  Discrete Calderón problem: recover the edge conductivities of an n x n Curtis–Morrow square resistor
+  network from its noisy Dirichlet-to-Neumann (DtN) matrix with amortized learned inverse maps, and
+  measure how reconstruction error scales with network size, depth from the boundary, noise and prior
+  dimension, compared with the linearised (Jacobian) stability of the forward map and classical
+  inversion. Gains of learned models should be attributed to the training prior unless shown otherwise.
+simulator:
+  name: resistor_dtn
+  params:
+    graph: {family: square, n: 8}        # 64 interior + 32 boundary nodes, 144 edges, 32 x 32 DtN
+    prior: {kind: uniform, low: 0.5, high: 2.0}
+    # prior: {kind: grf, k: 8, sigma: 1.5, decay: 1.0, low: 0.5, high: 2.0}     # prior-dimension sweeps
+    # prior: {kind: inclusions, max_inclusions: 2, bg_low: 0.8, bg_high: 1.2, in_low: 2.0, in_high: 4.0}
+    noise: 0.01                          # 1% relative Frobenius noise
+    noise_model: relative_fro
+    sources: all                         # partial data: half | alternate | 0.25 | [indices]
+    receivers: all
+    layout: triu                         # symmetric DtN: store the upper triangle only
+    dtype: float32                       # halves dataset size; targets stay float64
+data: {n_train: 8000, n_val: 1000, n_test: 1000, seed: 2027}
+seed: 17
+metrics: {primary: rel_l2, secondary: [rmse, r2]}
+# Sized for a GPU (local or remote). On CPU only, the graph/operator arms at n=8 with 8000 samples are
+# estimated at hours each; shrink data.n_train / epochs or set hardware.remote for a CPU-only machine.
+budget: {compute_seconds: 21600, wall_seconds: 28800, experiment_timeout: 3600, llm_calls: 40}
+hardware:
+  workers: 2
+  gpus: auto
+  threads_per_worker: 2
+  # Remote GPU (AMATH americano: 2x Titan RTX). Credentials come from .env by variable name.
+  # remote: {enabled: true, host: americano, use_for: gpu}
+constraints:
+  allowed_methods: all
+  allow_custom_code: true
+  allow_forward_model: true             # needed by Gauss–Newton / hybrid arms; exact Jacobian is exposed
+  max_forward_evals: 2000000
+  notes:
+    - "Models are trained on simulated data only; the test split is never used for selection."
+    - "Edge depth groups (depth_0 = boundary pendant edges) are reported as test_group_rel_l2."
+    - "Available, not prescribed: physics kind (Tikhonov Gauss–Newton/LM, exact Jacobian); custom_solver code (e.g. Curtis–Morrow layer peeling) with context.forward/jacobian/structure; structured library methods torch_dtn_operator / torch_dtn_gnn."
+research:
+  researchers: [mathematical, ml, experimental]
+  llm_calls: 24
+llm: {backend: auto, effort: medium}
+literature: {enabled: true, max_total_queries: 16, n_results: 4}
+memory: {enabled: false, mode: frozen, read: false, write: false}
+execution: {ensemble: false, bootstrap: 200}
+evaluation:
+  shift_n: 500
+  shift_sets:
+    - {name: noise_3pct, params: {noise: 0.03}}
+    - {name: noise_10pct, params: {noise: 0.10}}
+  strict_holdout: true
+program:
+  max_actions: 40
+  max_agents: 10
+  max_active_agents: 6
+  max_depth: 3
+  max_children: 4
+  max_specialist_tasks: 12
+  max_agent_turns: 6
+  max_studies: 10
+  budget_mode: soft
+  confirmation_fraction: 0.25
+  auto_followup: true
+  roles: {}
+  # Envelope for orchestrator-defined development problems (define_variant). Each variant has
+  # train/validation splits only; the final held-out evaluation always uses the base problem above.
+  variants:
+    enabled: true
+    allowed: [params.graph, params.noise, params.noise_model, params.prior, params.sources, params.receivers]
+    max_variants: 12
+    max_samples: 22000                 # train + validation per variant
+    n_train: 8000                      # defaults when a variant does not set its own sizes
+    n_val: 1000
+  # The proposal's research questions. The orchestrator decomposes, reorders or adds to them.
+  questions:
+    - {id: Q-size-depth, question: "How does learned reconstruction error grow with network size n and with an edge's depth from the boundary?", priority: 1}
+    - {id: Q-prior, question: "Does an amortized model beat the linearised stability prediction by exploiting its training prior, and does its error track the prior dimension k rather than n?", priority: 1}
+    - {id: Q-noise, question: "Which modulus (Lipschitz, Hölder, logarithmic) best describes error versus noise level, and how does it change with n?", priority: 2}
+    - {id: Q-transfer, question: "Do models trained on small networks transfer to larger ones?", priority: 2}
+    - {id: Q-classical, question: "How do learned models compare with classical inversion (regularised Gauss–Newton, layer peeling) at matched data?", priority: 3}
+  studies: []

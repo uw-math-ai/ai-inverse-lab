@@ -66,7 +66,7 @@ def write_report_v3(run_dir, bundle=None):
         lines.append(f"- `{objection['id']}` ({objection['scope']}, {objection['status']}): {objection['requirement']}. "
                      f"Resolution: `{objection.get('resolution', 'unresolved')}`.")
     result = final.get("result") or {}
-    for key in ("test_bootstrap", "test_per_target_rel_l2", "test_uncertainty", "shift"):
+    for key in ("test_bootstrap", "test_per_target_rel_l2", "test_group_rel_l2", "test_uncertainty", "shift"):
         lines += ["", f"{key}: `{json.dumps(result.get(key), sort_keys=True)}`."]
     lines += ["", "## Scientific contract", "", "```json", json.dumps(bundle.get("contract", {}), indent=2, sort_keys=True), "```",
               "", "## Delegation, fallback attribution and costs", "",
