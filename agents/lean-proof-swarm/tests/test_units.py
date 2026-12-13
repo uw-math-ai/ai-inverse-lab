@@ -39,6 +39,19 @@ class StatementTests(unittest.TestCase):
         b = parse_statement("theorem t (n : ℕ) : n   =   n")
         self.assertEqual(a.sha256(), b.sha256())
 
+    def test_let_and_have_in_conclusion_are_kept(self):
+        s = parse_statement("theorem t (n : ℕ) : let m := n + 1\nhave h : m = n + 1 := rfl\nm > n := by sorry")
+        self.assertEqual(s.conclusion, "let m := n + 1\nhave h : m = n + 1 := rfl\nm > n")
+        s = parse_statement("theorem t (n : ℕ) : let m : ℕ := (n + 1)\nm > n")
+        self.assertEqual(s.conclusion, "let m : ℕ := (n + 1)\nm > n")
+        s = parse_statement("theorem t (hlet : 1 = 1) (have' : True) : hlet = hlet := by rfl")
+        self.assertEqual(s.conclusion, "hlet = hlet")
+
+    def test_header_round_trip_keeps_let_conclusion(self):
+        a = statement.Statement("result_R1", "(n : ℕ)", "let D : ℕ := n\n∀ k, k ≤ D → k ≤ n")
+        b = parse_statement(a.header())
+        self.assertEqual(b.sha256(), a.sha256())
+
     def test_errors(self):
         for bad in ("", "theorem t (n : ℕ n = n", "theorem t (n : ℕ) n = n"):
             with self.assertRaises(StatementError):

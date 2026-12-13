@@ -63,16 +63,35 @@ def _consume_group(text: str, i: int) -> int:
     raise StatementError("unbalanced brackets in binders")
 
 
+_BINDS = re.compile(r"(?<![A-Za-z0-9_'.])(?:let|have)(?![A-Za-z0-9_'])")
+
+
 def _strip_proof(text: str) -> str:
-    """Drop a trailing ':= proof' at bracket depth 0 (users often paste ':= by sorry')."""
-    depth = 0
-    for i, c in enumerate(text):
+    """Drop a trailing ':= proof' at bracket depth 0 (users often paste ':= by sorry').
+
+    A ':=' that closes a `let x := v` or `have h : P := p` in the statement itself is not the proof: each
+    `let`/`have` at depth 0 owns the next ':=' at depth 0.
+    """
+    depth, owed, i = 0, 0, 0
+    while i < len(text):
+        c = text[i]
         if c in OPEN:
             depth += 1
         elif c in CLOSE:
             depth -= 1
+        elif depth == 0 and (c == "l" or c == "h"):
+            m = _BINDS.match(text, i)
+            if m:
+                owed += 1
+                i = m.end()
+                continue
         elif c == ":" and depth == 0 and text[i:i + 2] == ":=":
+            if owed:
+                owed -= 1
+                i += 2
+                continue
             return text[:i]
+        i += 1
     return text
 
 

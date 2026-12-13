@@ -40,6 +40,32 @@ For `graph_fpt` runs, the prompt also receives the team's project background and
 the proposed absorption problem. Numerical claims come from the selected run.
 On completion, `run.json` reports an approximate prose word count.
 
+## Math research swarm studies
+
+The agent also writes a theorem-and-proof paper from the **Math research swarm** (`lean-proof-swarm`). Select the
+study's dataset and enter the study folder, which holds `runs/`, or one archived run folder. The agent reads the
+study's theorem ledger from the newest run (`artifacts/ledger/`), the topic and final summary of the newest research
+run, and the Lean files of results the kernel verified.
+
+```json
+{"run_folder": "study-2026-12-04_graph-absorption-potential-q-reconstruct"}
+```
+
+The model plans the paper, then writes one section per call. Validation rejects a response, and asks for one
+correction, when it:
+
+- presents a result as a Theorem, Lemma, Proposition or Corollary although the referee and the analyst did not accept
+  its proof (or Lean did not verify it);
+- says a result was verified, checked or proved in Lean although the ledger has no kernel verification for it;
+- cites an id that is not in the ledger.
+
+`paper.md` ends with two appendices generated from the ledger, not by the model: the status of every cited result and
+its statement as recorded. AI-referee acceptance is reported as such; it is not a check by a person. Locally:
+
+```sh
+python3 agents/paper-agent/run.py --run-dir /path/to/study-folder --provider openrouter --model openai/gpt-5.1
+```
+
 ## Debug locally
 
 From the repository root, test the same raw harness folder. Use `--provider codex`

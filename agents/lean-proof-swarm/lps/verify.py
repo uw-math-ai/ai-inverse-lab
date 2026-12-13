@@ -53,7 +53,10 @@ class LedgerPipeline(Pipeline):
         name = lean_stmt.get("name") or _name_for(entry["id"])
         header = Statement(name, lean_stmt.get("binders") or "", lean_stmt.get("conclusion") or "").header()
         informal = (entry.get("informal") or {}).get("proof") or ""
-        cfg = {**cfg, "lean_statement": header, "problem": entry.get("claim") or entry["statement"],
+        cfg = {**cfg, "lean_statement": header,
+               "lean_statement_parts": {"name": name, "binders": lean_stmt.get("binders") or "",
+                                        "conclusion": lean_stmt.get("conclusion") or ""},
+               "problem": entry.get("claim") or entry["statement"],
                "informal_proof": informal, "counterexample_search": False, "literature": False,
                "max_attempts_per_node": int(cfg.get("split_after", 3)), "theorem_name": name}
         super().__init__(cfg, out, lean, dispatcher, log=log, handoff=handoff)
