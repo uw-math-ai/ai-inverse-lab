@@ -29,7 +29,7 @@ import threading
 import time
 from pathlib import Path
 
-from mlharness.llm import LLMBackend, LLMError, LLMResponse
+from mlharness.llm import LLMBackend, LLMError, LLMResponse, list_cost
 
 ASTRA = "astra"
 LEAD_ROLES = ("orchestrator", "orchestrator_escalated", "critic", "critic_escalated")
@@ -38,6 +38,9 @@ CHILD_SCRIPT = "astra_call.py"
 STARTUP_SECONDS = 180                  # container start and CLI start-up on top of the call timeout
 QUEUE_SECONDS = 900                    # longest wait for the subagent to be scheduled
 CHILD_MEMORY_MB = 1024
+# Worst-case reservation for one lead call before it is sent, so concurrent calls cannot pass the cap together.
+RESERVE_INPUT_TOKENS = 120_000
+RESERVE_OUTPUT_TOKENS = 32_000
 RESPONSE_FIELDS = ("cost_usd", "input_tokens", "output_tokens", "cache_creation_tokens", "cache_read_tokens",
                    "thinking_tokens", "model_usage")
 
@@ -46,7 +49,8 @@ class AstraDispatcher:
     """Sends one model call to an astra subagent and waits for it. Thread safe."""
 
     def __init__(self, swarm, stage_root: Path, fallback: LLMBackend, *, connection: str = "auto",
-                 timeout: float = 900, max_failures: int = 3, log=print):
+                 timeout: float = 900, max_failures: int = 3, log=print, model: str | None = None,
+                 max_usd: float | None = None, effort: str | None = None):
         self.swarm = swarm
         self.stage_root = Path(stage_root)
         self.fallback = fallback
@@ -61,6 +65,31 @@ class AstraDispatcher:
         self.disabled_reason: str | None = None
         self.last_error: str | None = None
         self.dispatches: list[dict] = []
+        # model: the astra model to request (needed for an OpenAI API key whose connection names none).
+        # max_usd: hard cap on astra spend at list price. Each call first reserves a worst-case cost; when
+        # that could pass the cap, lead calls move to the sol connection for the rest of the run.
+        self.model = model or None
+        self.effort = effort or None
+        self.max_usd = float(max_usd) if max_usd else None
+        self.spent_usd = 0.0
+        self.reserved_usd = 0.0
+
+    def _worst_case(self, prompt_chars: int) -> float:
+        tokens_in = max(RESERVE_INPUT_TOKENS // 4, prompt_chars // 3)
+        return list_cost(self.model, ASTRA, tokens_in, RESERVE_OUTPUT_TOKENS)
+
+    def _reserve(self, usd: float) -> bool:
+        with self._lock:
+            if self.max_usd is not None and self.spent_usd + self.reserved_usd + usd > self.max_usd:
+                return False
+            self.reserved_usd += usd
+            return True
+
+    def _settle(self, reserved: float, cost: float | None):
+        with self._lock:
+            self.reserved_usd = max(0.0, self.reserved_usd - reserved)
+            # a subscription (CLI) reports no price; only API keys are counted against the cap
+            self.spent_usd += float(cost or 0.0)
 
     # -- one call -------------------------------------------------------------------------------------
     def complete(self, role_tier: str, system: str, prompt: str, timeout: float | None = None) -> LLMResponse:
@@ -72,6 +101,21 @@ class AstraDispatcher:
         self.dispatches.append(record)
         if self.disabled:
             return self._on_sol(record, system, prompt, timeout, f"astra routing off: {self.disabled_reason}")
+        reserve = self._worst_case(len(system) + len(prompt))
+        if not self._reserve(reserve):
+            self._disable(f"astra spending cap ${self.max_usd:.2f} reached (spent ${self.spent_usd:.2f} at list price)")
+            return self._on_sol(record, system, prompt, timeout, self.disabled_reason)
+        try:
+            response = self._dispatch(record, n, role_tier, system, prompt, timeout)
+        except BaseException:
+            self._settle(reserve, 0.0)
+            raise
+        astra_cost = response.cost_usd if record.get("route") == "astra_subagent" else 0.0
+        self._settle(reserve, astra_cost)
+        record["cost_usd"] = astra_cost
+        return response
+
+    def _dispatch(self, record: dict, n: int, role_tier: str, system: str, prompt: str, timeout: float) -> LLMResponse:
         child = re.sub(r"[^a-z0-9_-]", "-", f"astra-{n:03d}-{role_tier}".lower())[:64]
         record["child_id"] = child
         folder = self.stage_root / child
@@ -79,13 +123,14 @@ class AstraDispatcher:
         try:
             folder.mkdir(parents=True)
             (folder / "request.json").write_text(json.dumps({"system": system, "prompt": prompt, "timeout": timeout,
-                                                             "role": role_tier}), encoding="utf-8")
+                                                             "role": role_tier, "effort": self.effort}),
+                                                 encoding="utf-8")
             # With a named account the tier is a floor the platform checks, so a sol account is rejected
             # (and the call falls back) instead of silently running a lead role on sol.
             self.swarm.spawn(child, agent=CHILD_AGENT, command=["python", CHILD_SCRIPT], files=str(folder),
                              inputs={"role": role_tier, "call": n}, memory_mb=CHILD_MEMORY_MB,
                              timeout_seconds=int(math.ceil(timeout)) + STARTUP_SECONDS,
-                             connection=self.connection, tier=ASTRA)
+                             connection=self.connection, tier=ASTRA, model=self.model)
             final = {"id": child, "status": "unknown"}
             try:
                 for item in self.swarm.wait([child], timeout=timeout + STARTUP_SECONDS + QUEUE_SECONDS):
@@ -155,7 +200,8 @@ class AstraDispatcher:
         by_route = {}
         for d in self.dispatches:
             by_route[d.get("route") or "pending"] = by_route.get(d.get("route") or "pending", 0) + 1
-        return {"connection": self.connection, "calls": len(self.dispatches), "by_route": by_route,
+        return {"connection": self.connection, "model": self.model, "calls": len(self.dispatches), "by_route": by_route,
+                "spent_usd_list_price": round(self.spent_usd, 4), "max_usd": self.max_usd,
                 "disabled": self.disabled, "disabled_reason": self.disabled_reason, "last_error": self.last_error,
                 "dispatches": self.dispatches}
 
@@ -168,7 +214,7 @@ class AstraRoleLLM(LLMBackend):
         self.role_tier = role_tier
         self.dispatcher = dispatcher
         self.name = f"platform-astra:{role_tier}"
-        self.model = getattr(dispatcher.fallback, "model", None)
+        self.model = dispatcher.model or getattr(dispatcher.fallback, "model", None)
 
     def complete(self, system, prompt, timeout=None):
         try:
@@ -183,13 +229,19 @@ class AstraRoleLLM(LLMBackend):
 
 
 def make_astra_backends(swarm, stage_root: Path, fallback: LLMBackend, roles_off: set[str], *,
-                        connection: str = "auto", timeout: float = 900, log=print):
+                        connection: str = "auto", timeout: float = 900, log=print, model: str | None = None,
+                        max_usd: float | None = None, effort: str | None = None):
     """(role backends for RoleRouter, dispatcher, note). Roles switched off in the spec stay off."""
     if not swarm.available():
         return {}, None, ("astra tier unavailable: this run cannot start subagents; orchestrator and critic run "
                           "on the sol connection")
-    dispatcher = AstraDispatcher(swarm, stage_root, fallback, connection=connection, timeout=timeout, log=log)
+    dispatcher = AstraDispatcher(swarm, stage_root, fallback, connection=connection, timeout=timeout, log=log,
+                                 model=model, max_usd=max_usd, effort=effort)
     backends = {t: AstraRoleLLM(t, dispatcher) for t in LEAD_ROLES if t not in roles_off}
     who = "any approved astra plan (connection auto)" if connection == "auto" else f"account {connection!r}"
+    if model:
+        who += f", model {model}"
+    if max_usd:
+        who += f", capped at ${float(max_usd):.2f} list price"
     return backends, dispatcher, (f"{', '.join(sorted(backends)) or 'no lead role'} run at tier astra on subagents "
                                   f"using {who}; if no astra account was approved at launch they fall back to sol")

@@ -180,6 +180,11 @@ class Executor:
         res["artifact_id"] = art.id
         if key and res.get("status") == "ok":
             self.cache[key] = res
+        if res.get("status") == "ok" and res.get("n_targets") and isinstance(job.get("method"), dict):
+            from . import methods_v2 as _M2     # measured cost of structured arms replaces the assumed speedup
+            if _M2.observe_runtime(job["method"], res.get("n_train_used"), res.get("n_targets"),
+                                   res.get("fit_seconds"), elapsed):
+                res["runtime_calibration"] = _M2.runtime_calibration().get(job["method"].get("method"))
         log.info("  %s %-9s %-28s f=%.2f %s (%.1fs)", job["exp_id"], job["idea_id"], job_label(job),
                  job.get("fraction") or 1.0, self._summ(res), elapsed)
         return res

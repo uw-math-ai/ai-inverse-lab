@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import os
 import shutil
 import sys
@@ -282,6 +283,20 @@ def _lead_inputs(inputs: dict) -> tuple[str, str]:
     return lead, conn.strip()
 
 
+def _astra_options(inputs: dict) -> dict:
+    """astra_model (model name for the astra subagents), astra_max_usd (list-price cap), astra_effort."""
+    model = inputs.get("astra_model")
+    if model is not None and (not isinstance(model, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:/_@-]{0,119}", model)):
+        raise InputError("astra_model must be a model name such as gpt-6.3-astra")
+    cap = inputs.get("astra_max_usd")
+    if cap is not None and (isinstance(cap, bool) or not isinstance(cap, (int, float)) or not 0 < cap <= 5000):
+        raise InputError("astra_max_usd must be a number in (0, 5000]")
+    effort = inputs.get("astra_effort")
+    if effort is not None and effort not in ("low", "medium", "high", "xhigh"):
+        raise InputError("astra_effort must be low, medium, high or xhigh")
+    return {"model": model, "max_usd": cap, "effort": effort}
+
+
 def main(gpu: bool = False) -> int:
     t0 = time.monotonic()
     out = Path(os.environ["AGENT_OUTPUT_DIR"])
@@ -301,6 +316,7 @@ def main(gpu: bool = False) -> int:
             raise InputError("llm platform needs a model connection: pick a sol connection at launch, or set "
                              "llm to none for the offline policy")
         lead_tier, astra_connection = _lead_inputs(inputs)
+        astra_opts = _astra_options(inputs)
         notes = apply_platform_policy(raw, mode)
         import autodata_link
         autodata_opts = autodata_link.validate(inputs["autodata"]) if inputs.get("autodata") is not None else None
@@ -358,7 +374,7 @@ def main(gpu: bool = False) -> int:
         from mlharness.llm import make_llm
         role_llms, astra, astra_note = astra_swarm.make_astra_backends(
             platform_swarm, _scratch("mlh_astra", "/tmp"), make_llm(spec.llm), roles_off,
-            connection=astra_connection, timeout=float(spec.llm.get("timeout", 900)), log=log)
+            connection=astra_connection, timeout=float(spec.llm.get("timeout", 900)), log=log, **astra_opts)
         notes.append(astra_note)
     elif mode == "platform":
         notes.append("lead_tier sol: the orchestrator and critic run on the sol connection like every other role")

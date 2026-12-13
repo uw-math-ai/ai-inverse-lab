@@ -54,7 +54,7 @@ The offline fallback policy (`--backend none`) does not define variants or call 
 
 ## Specs
 
-- [`specs/calderon_dtn_v3.yaml`](../specs/calderon_dtn_v3.yaml): base problem n=8, uniform prior, 1% noise, all methods allowed, no registered studies. It lists the proposal's five research questions and lets the orchestrator define up to 12 variants over network, noise, prior and partial-data settings (up to 22,000 samples each). Noise shift sets at 3% and 10% are applied to the exported model.
+- [`specs/calderon_dtn_v3.yaml`](../specs/calderon_dtn_v3.yaml): base problem n=8, uniform prior, 1% noise, all methods allowed, no registered studies. It lists the proposal's five research questions and lets the orchestrator define up to 24 variants over network, noise, prior and partial-data settings (up to 22,000 samples each). The program envelope is sized for a long run: 300 actions, 60 studies, 1500 role calls, 6 CPU workers, and no voluntary stop before half the wall budget. The earlier 40-call budget counted every role call, so it would have ended the program within its first hour. Noise shift sets at 3% and 10% are applied to the exported model.
 - [`specs/calderon_dtn_v2.yaml`](../specs/calderon_dtn_v2.yaml): the same problem with V2 researchers proposing the portfolio. Use it for open-ended exploration.
 
 Both specs are sized for a GPU. Without one, shrink `data.n_train` and `epochs`, or enable `hardware.remote`.
@@ -104,7 +104,7 @@ A `sweep run` executes its points one after another, with each point using the s
 
 With `layout: full` and float64, the n=20 dataset of 10⁵ samples is about 5 GB, and the harness copies the dataset into each run directory and its cache. Keep `triu` and `float32` unless the full block is needed (partial data with sources ≠ receivers always stores the full block). Up to 200 interior nodes (n ≤ 14) a batched dense solver is used; above that, a per-sample sparse LU. The exact Jacobian cost at most about 65 ms per sample at n=20 when measured, which is cheap enough for diagnostics and Gauss–Newton on validation-sized sets.
 
-**Training** was measured only for the smoke fixture: CPU, n=4, 600 samples, 50 epochs. Ridge took 2.6 s, the MLP 9.6 s, the operator network 15 s and the GNN 51 s. The scheduler's cost estimator now models the structured methods as roughly linear in samples × epochs × edges, and the GNN also grows with network depth. It is calibrated on that CPU fixture. When a GPU or remote GPU is configured, it assumes a 15× speedup that has **not** been measured; replace it once the first GPU runs exist (`ASSUMED_GPU_SPEEDUP` in `methods_v2.py`). With the CPU calibration, the n=8 pilot GNN arm (8000 samples, 300 epochs) comes out at about 7 hours. That is why the specs target a GPU. For comparison, the proposal's estimate is under 200 GPU-hours in total.
+**Training** was measured only for the smoke fixture: CPU, n=4, 600 samples, 50 epochs. Ridge took 2.6 s, the MLP 9.6 s, the operator network 15 s and the GNN 51 s. The scheduler's cost estimator now models the structured methods as roughly linear in samples × epochs × edges, and the GNN also grows with network depth. It is calibrated on that CPU fixture. When a GPU or remote GPU is configured, it assumes a 15× speedup that has **not** been measured. Within a run the assumption is temporary. After the first structured arm of a method finishes (fit ≥ 5 s), the measured seconds per unit and the dispatch overhead replace the calibration, both for the gate's per-experiment check and for `analyze cost_projection`. That tool now also reports `training_seconds_est_300_epochs` per structured method, with its basis (measured or assumed). The measured values are recorded per experiment as `runtime_calibration`. Once a run has measured rates, copy them into `STRUCTURED_SECONDS_PER_UNIT` / `ASSUMED_GPU_SPEEDUP` in `methods_v2.py`. With the CPU calibration, the n=8 pilot GNN arm (8000 samples, 300 epochs) comes out at about 7 hours. That is why the specs target a GPU. For comparison, the proposal's estimate is under 200 GPU-hours in total.
 
 ## Validation done
 
@@ -115,7 +115,7 @@ With `layout: full` and float64, the n=20 dataset of 10⁵ samples is about 5 GB
 ## Known limits
 
 - Each arm trains on one problem (the base or one variant). Training a single model on several network sizes at once is not supported; size transfer is measured with `evaluate_on` or `transfer`.
-- On a remote GPU worker, `evaluate_on` targets are not synced, so they report `unavailable`; run transfer arms locally.
+- On the SSH remote GPU worker (`hardware.remote`), `evaluate_on` targets are not synced, so they report `unavailable`. On the platform's GPU subagents (`ml-research-v3-gpu`), the target datasets are staged with the job, so transfer works there (`tests/test_astra_budget.py`).
 - Curtis–Morrow layer peeling, the per-instance interpretable network, circular-planar "optimal grid" networks and random-walk features on top of DtN data are left to the team, as custom solvers or simulators.
 - The structured models are baselines with reasonable defaults. Their architecture choices (Fourier boundary probes, mean aggregation, global pooling) are design decisions the team should revisit.
 - `problem_info()['noise_std']` for relative noise is a typical per-entry value at the prior centre. Physics methods use it as the residual scale.

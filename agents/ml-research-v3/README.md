@@ -173,7 +173,7 @@ Every role prompt now has a `time` block (elapsed, remaining, actions used, when
 [`specs/calderon_dtn_v3.yaml`](specs/calderon_dtn_v3.yaml) is the configuration for "Learned Inverse Operators for
 the Discrete Calderón Problem". The problem is to recover the edge conductivities of an n × n square resistor network
 from its noisy Dirichlet-to-Neumann matrix. The spec fixes only the base problem (n = 8, uniform prior, 1% noise),
-the budget (8 h wall) and the five research questions. It registers no studies and restricts no methods. The
+the budget (8 h wall by default; up to 22 h with `spec.budget.wall_seconds`) and the five research questions. It registers no studies and restricts no methods. The
 orchestrator decides what to run:
 
 - `define_variant` makes a new development problem (another size, noise level, prior or partial data) within
@@ -191,6 +191,22 @@ compare different problems are never matched. The torch arms need the GPU varian
 [`inputs/calderon-dtn-platform.json`](inputs/calderon-dtn-platform.json). The simulator, models and tools are
 documented in the harness's `docs/CALDERON_DTN.md`.
 
+Its program envelope is sized for a long run, like `autodata_fpt`: 300 actions, 60 studies, 24 variants and
+1500 role calls (every role call counts). The orchestrator decides how much of it to use.
+
+**Cost tools.** `analyze cost_projection` also estimates the training time of the structured torch arms on a
+variant. Before any of them has run, the estimate uses the CPU calibration divided by an assumed 15x GPU
+speedup. After the first structured arm of a method finishes (fit ≥ 5 s), the run's measured rate and dispatch
+overhead replace that assumption. The same estimate drives the gate's per-experiment time check.
+`result.json` records the calibration per experiment (`runtime_calibration`).
+
+**Astra on an API key.** An OpenAI API key on tier astra can serve the orchestrator and critic: name it in
+`astra_connection`, give the model in `astra_model` (for example `gpt-6.3-astra`) and set `astra_max_usd`.
+The Responses API reports tokens but no price, so each call is costed at list price ($8 / $40 / $0.80 per
+million input / output / cached tokens for astra models). Each call reserves its worst case first. Once the next
+call could pass the cap, the lead roles continue on the sol connection. `tier_routing` in `result.json`
+reports the spend.
+
 ## Inputs (all optional)
 
 | Field | Default | Meaning |
@@ -199,6 +215,9 @@ documented in the harness's `docs/CALDERON_DTN.md`.
 | `llm` | `platform` with a connection, else `none` | `platform`: researchers and specialists call the run's connection at tier sol, and the orchestrator and critic call astra subagents. Model charges apply. It needs a connection; without one the run exits 2.<br>`none`: the V3 offline policy, with no model calls and no connection needed. |
 | `lead_tier` | `astra` | `astra`: orchestrator and critic calls run on astra subagents.<br>`sol`: every role uses the run's sol connection. |
 | `astra_connection` | `auto` | The account alias for the astra subagents. `auto` lets the router pick an approved astra plan. |
+| `astra_model` | account's model | Model name for the astra subagents, such as `gpt-6.3-astra`. Required for an OpenAI API key whose connection names no model. |
+| `astra_max_usd` | none | Hard cap on astra spend at list price. Calls that could pass it run on sol instead. Subscriptions report no price and are not counted. |
+| `astra_effort` | model default | Reasoning effort (`low`, `medium`, `high` or `xhigh`) for OpenAI API astra calls. |
 | `spec` / `spec_yaml` | none | V3 spec fields with the same layout as `specs/*.yaml`, as an object or as YAML text. They are deep-merged over the preset; a `simulator` given here replaces the preset's. |
 | `time_budget_seconds` | spec `budget.wall_seconds` | Upper bound on wall time (300–86400). It is always capped below the 24 h run timeout. |
 | `memory_records` | none | Lines of an earlier run's `memory.jsonl`, to seed research memory. |

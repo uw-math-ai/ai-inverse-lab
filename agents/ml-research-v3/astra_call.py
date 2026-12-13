@@ -44,6 +44,8 @@ def main() -> int:
         print(f"astra call for {request.get('role')} | provider {provider or '-'} | plan tier {tier or '-'}", flush=True)
         if not provider:
             raise RuntimeError("this subagent has no model connection")
+        if request.get("effort") in ("low", "medium", "high", "xhigh"):
+            os.environ["MLH_OPENAI_EFFORT"] = request["effort"]     # OpenAI API reasoning effort
         from mlharness.llm import make_platform_llm
         work = Path("/work") if os.path.isdir("/work") and os.access("/work", os.W_OK) else Path(tempfile.mkdtemp())
         llm = make_platform_llm(timeout=float(request.get("timeout") or 900), workdir=work / "llm")
