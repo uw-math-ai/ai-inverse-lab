@@ -90,7 +90,8 @@ def spawn(child_id: str, *, command: list[str] | None = None, inputs: dict | Non
           agent: str | None = None, connection: str | None = None, tier: str | None = None,
           server: str | None = None, cpu: float | None = None, memory_mb: int | None = None,
           timeout_seconds: int | None = None, datasets: list[str] | None = None,
-          files: str | os.PathLike | None = None, gpus: int | None = None) -> str:
+          files: str | os.PathLike | None = None, gpus: int | None = None,
+          model: str | None = None) -> str:
     """Ask the platform to start one subagent; returns child_id.
 
     child_id   lowercase letters, digits, '-' and '_' (max 64), unique in this run.
@@ -108,6 +109,8 @@ def spawn(child_id: str, *, command: list[str] | None = None, inputs: dict | Non
     gpus       GPUs for the child (1-8). It runs on an approved server with enough
                GPUs (the first one unless server is given), from the GPU image,
                with no network access and no provider account.
+    model      a model name for the child (AGENT_MODEL and the provider's model variable),
+               overriding the account's default model; needs a provider account.
     cpu, memory_mb, timeout_seconds may only lower the manifest's values.
 
     Spawning is asynchronous; rejected requests show up in status()["errors"].
@@ -115,7 +118,8 @@ def spawn(child_id: str, *, command: list[str] | None = None, inputs: dict | Non
     request: dict = {"action": "spawn", "id": child_id, "inputs": inputs or {}}
     for key, value in (("command", command), ("agent", agent), ("connection", connection), ("tier", tier),
                        ("server", server), ("cpu", cpu), ("memory_mb", memory_mb),
-                       ("timeout_seconds", timeout_seconds), ("datasets", datasets), ("gpus", gpus)):
+                       ("timeout_seconds", timeout_seconds), ("datasets", datasets), ("gpus", gpus),
+                       ("model", model)):
         if value is not None:
             request[key] = value
     if files is not None:

@@ -33,7 +33,9 @@ TOOLS = {
     "cost_projection": {"args": {"overrides": "{dotted simulator key: value} (optional)", "n_train": "int",
                                  "n_val": "int"},
                         "does": "times a small simulator batch and extrapolates generation time and dataset size "
-                                "for a variant before defining it"},
+                                "for a variant before defining it, and estimates the training time of the "
+                                "structured torch arms there (from this run's measured GPU runtimes once they "
+                                "exist)"},
     "stability_profile": {"args": {"variant": "variant id or 'base' (default base)", "samples": "int <= 16",
                                    "seed": "int"},
                           "does": "linearised forward-map stability at prior draws: Jacobian singular values, "
@@ -142,6 +144,17 @@ class VariantManager:
                "budget": self.spec.budget}
         out = project_cost(raw, probe_n=16)
         out["samples"] = sizes["n_train"] + sizes["n_val"]
+        # training cost of the structured torch arms at their default 300 epochs on this problem size, from the
+        # run's measured runtimes once a method has run (otherwise the CPU calibration / assumed GPU speedup)
+        from .. import methods_v2 as M2
+        cal = M2.runtime_calibration()
+        out["training_seconds_est_300_epochs"] = {
+            m: {"seconds": round(M2.estimate_seconds({"kind": "library", "method": m, "params": {"epochs": 300}},
+                                                     sizes["n_val"], sizes["n_train"], out["target_dim"], None), 1),
+                "basis": "measured in this run" if cal[m]["n_observed"] else
+                         f"CPU calibration / assumed speedup {cal[m]['assumed_speedup']:g}x (not measured)"}
+            for m in M2.STRUCTURED_SECONDS_PER_UNIT}
+        out["experiment_timeout_seconds"] = self.spec.budget.get("experiment_timeout")
         return out
 
     def define(self, vid, overrides, n_train=None, n_val=None, rationale=None) -> dict:

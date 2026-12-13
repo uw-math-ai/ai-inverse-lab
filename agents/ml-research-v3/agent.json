@@ -47,6 +47,31 @@
         "title": "Astra account",
         "description": "Account alias for the astra subagents, or auto (default): the router picks an approved astra plan."
       },
+      "astra_model": {
+        "type": "string",
+        "maxLength": 120,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9.:/_@-]{0,119}$",
+        "title": "Astra model",
+        "description": "Model name for the orchestrator and critic astra subagents, e.g. gpt-6.3-astra. Needed when the astra account is an OpenAI API key whose connection names no model. Default: the account's model."
+      },
+      "astra_max_usd": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 5000,
+        "title": "Astra spending cap ($)",
+        "description": "Hard cap on astra calls at list price (tokens x list price when the provider reports no cost, as with OpenAI API keys). Each call reserves a worst-case cost first; when the next call could pass the cap, the orchestrator and critic continue on the sol connection. Default: no cap (subscriptions report no price and are not counted)."
+      },
+      "astra_effort": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "title": "Astra reasoning effort",
+        "description": "Reasoning effort sent with OpenAI API astra calls. Default: the model's default."
+      },
       "autodata": {
         "type": "object",
         "title": "Autodata instance",

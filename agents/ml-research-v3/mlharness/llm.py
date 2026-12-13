@@ -272,6 +272,29 @@ class CodexLLM(LLMBackend):
 # ---------------------------------------------------------------------------------------------
 PLAN_TIER = "sol"        # the run's own connection; orchestrator and critic go to astra subagents (astra_swarm.py)
 PLATFORM_PROVIDERS = ("claude", "codex", "openrouter", "openai")
+# List price, $ per million tokens: (input, output, cached input). First match on the model name, then on the
+# plan tier. Used only when the provider reports no cost itself (the OpenAI API never does), so usage reports
+# and the astra spending cap (astra_swarm.py) still see dollars. Same table as inverse-operator-swarm.
+LIST_PRICES = (("fable", (8.0, 40.0, 0.2)), ("opus", (4.0, 20.0, 0.2)), ("sonnet", (2.0, 10.0, 0.1)),
+               ("haiku", (0.5, 2.5, 0.05)), ("astra", (8.0, 40.0, 0.8)), ("terra", (4.0, 20.0, 0.4)),
+               ("sol", (2.0, 10.0, 0.2)), ("luna", (0.5, 2.5, 0.05)))
+UNKNOWN_PRICE = (10.0, 50.0, 10.0)        # unknown model: assume expensive so a cap still holds
+
+
+def list_price(model: str | None, tier: str | None = None) -> tuple[float, float, float]:
+    for name in (str(model or "").lower(), str(tier or "").lower()):
+        for key, price in LIST_PRICES:
+            if name and key in name:
+                return price
+    return UNKNOWN_PRICE
+
+
+def list_cost(model: str | None, tier: str | None, input_tokens, output_tokens, cached_tokens=0) -> float:
+    """List-price dollars for one call; cached tokens are part of input_tokens (OpenAI convention)."""
+    p = list_price(model, tier)
+    cached = int(cached_tokens or 0)
+    fresh = max(0, int(input_tokens or 0) - cached)
+    return (fresh * p[0] + int(output_tokens or 0) * p[1] + cached * p[2]) / 1e6
 _PLATFORM_MODEL_VARS = {"claude": "CLAUDE_MODEL", "codex": "CODEX_MODEL", "openrouter": "OPENROUTER_MODEL",
                         "openai": "OPENAI_MODEL"}
 
@@ -374,13 +397,24 @@ class PlatformLLM(LLMBackend):
 
     def _openai(self, prompt, timeout):
         base = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-        model = self.model or os.environ["OPENAI_MODEL"]
-        obj = self._post(base + "/responses", {"model": model, "input": prompt}, os.environ["OPENAI_API_KEY"], timeout)
+        model = self.model or os.environ.get("OPENAI_MODEL")
+        if not model:
+            raise LLMError("the OpenAI API connection has no model: set one on the connection or pass astra_model")
+        body = {"model": model, "input": prompt}
+        effort = os.environ.get("MLH_OPENAI_EFFORT")
+        if effort:
+            body["reasoning"] = {"effort": effort}
+        obj = self._post(base + "/responses", body, os.environ["OPENAI_API_KEY"], timeout)
         u = obj.get("usage") or {}
         parts = [c.get("text", "") for item in obj.get("output") or [] if item.get("type") == "message"
                  for c in item.get("content") or [] if c.get("type") == "output_text"]
-        return LLMResponse("".join(parts) or obj.get("output_text", ""), 0.0, self.name, model, None,
-                           u.get("input_tokens"), u.get("output_tokens"))
+        cached = (u.get("input_tokens_details") or {}).get("cached_tokens") or 0
+        thinking = (u.get("output_tokens_details") or {}).get("reasoning_tokens")
+        used = obj.get("model") or model
+        # the Responses API reports tokens but no price: estimate at list price so usage limits in dollars work
+        cost = list_cost(used, self.plan_tier, u.get("input_tokens"), u.get("output_tokens"), cached)
+        return LLMResponse("".join(parts) or obj.get("output_text", ""), 0.0, self.name, used, cost,
+                           u.get("input_tokens"), u.get("output_tokens"), None, None, thinking)
 
 
 def make_platform_llm(model: str | None = None, timeout: float = 600, workdir: Path | None = None) -> LLMBackend:

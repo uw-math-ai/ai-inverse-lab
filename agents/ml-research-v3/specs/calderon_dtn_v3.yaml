@@ -31,11 +31,13 @@ seed: 17
 metrics: {primary: rel_l2, secondary: [rmse, r2]}
 # Sized for a GPU (local or remote). On CPU only, the graph/operator arms at n=8 with 8000 samples are
 # estimated at hours each; shrink data.n_train / epochs or set hardware.remote for a CPU-only machine.
-budget: {compute_seconds: 21600, wall_seconds: 28800, experiment_timeout: 3600, llm_calls: 40}
+# llm_calls counts every role call (orchestrator, critic, researchers, specialists). Lengthen a run with
+# spec.budget.wall_seconds (<= 22 h) and compute_seconds; time_budget_seconds only shortens it.
+budget: {compute_seconds: 57600, wall_seconds: 28800, experiment_timeout: 3600, llm_calls: 1500}
 hardware:
-  workers: 2
+  workers: 6                 # CPU arms (Gauss-Newton, sklearn) on the run's server; torch arms go to GPUs
   gpus: auto
-  threads_per_worker: 2
+  threads_per_worker: 3
   # Remote GPU (AMATH americano: 2x Titan RTX). Credentials come from .env by variable name.
   # remote: {enabled: true, host: americano, use_for: gpu}
 constraints:
@@ -49,9 +51,9 @@ constraints:
     - "Available, not prescribed: physics kind (Tikhonov Gauss–Newton/LM, exact Jacobian); custom_solver code (e.g. Curtis–Morrow layer peeling) with context.forward/jacobian/structure; structured library methods torch_dtn_operator / torch_dtn_gnn."
 research:
   researchers: [mathematical, ml, experimental]
-  llm_calls: 24
+  llm_calls: 120
 llm: {backend: auto, effort: medium}
-literature: {enabled: true, max_total_queries: 16, n_results: 4}
+literature: {enabled: true, max_total_queries: 40, n_results: 4}
 memory: {enabled: false, mode: frozen, read: false, write: false}
 execution: {ensemble: false, bootstrap: 200}
 evaluation:
@@ -61,14 +63,17 @@ evaluation:
     - {name: noise_10pct, params: {noise: 0.10}}
   strict_holdout: true
 program:
-  max_actions: 40
-  max_agents: 10
-  max_active_agents: 6
+  # Envelope sized for a long (8-22 h) program, as in autodata_fpt; the orchestrator decides how much to use.
+  max_actions: 300
+  max_agents: 24
+  max_active_agents: 8
   max_depth: 3
-  max_children: 4
-  max_specialist_tasks: 12
-  max_agent_turns: 6
-  max_studies: 10
+  max_children: 6
+  max_specialist_tasks: 80
+  max_specialist_seconds: 7200
+  max_agent_turns: 30
+  max_studies: 60
+  min_wall_fraction: 0.5             # do not stop voluntarily before half the wall budget is used
   budget_mode: soft
   confirmation_fraction: 0.25
   auto_followup: true
@@ -78,7 +83,7 @@ program:
   variants:
     enabled: true
     allowed: [params.graph, params.noise, params.noise_model, params.prior, params.sources, params.receivers]
-    max_variants: 12
+    max_variants: 24                   # sizes x noise x prior x partial-data sweeps
     max_samples: 22000                 # train + validation per variant
     n_train: 8000                      # defaults when a variant does not set its own sizes
     n_val: 1000

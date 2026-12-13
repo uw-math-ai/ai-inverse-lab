@@ -382,6 +382,7 @@ def run_method_eval(job, data, out_dir: Path):
     names = [job["primary"]] + [m for m in job.get("secondary", []) if m != job["primary"]]
     val = M.compute_all(names, yv, pv)
     out = {"val": val, "n_train_used": int(len(idx)), "n_val_used": int(len(vidx)), "fit_seconds": fit_s,
+           "n_targets": int(np.prod(np.asarray(ys).shape[1:]) or 1),
            "predict_seconds": pred_s, "latency_ms_per_sample": 1000.0 * pred_s / max(1, len(vidx)),
            "warnings": warn, "kind": ms.get("kind"), "family": M2.family(ms), "label": M2.label(ms),
            "forward_evals": (ctx.forward_evals if ctx is not None else 0), "forward_evals_fit": fwd_fit,

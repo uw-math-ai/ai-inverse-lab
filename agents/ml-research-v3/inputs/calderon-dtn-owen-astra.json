@@ -1,0 +1,11 @@
+{
+  "preset": "calderon_dtn",
+  "llm": "platform",
+  "lead_tier": "astra",
+  "astra_connection": "Owen's Chat API",
+  "astra_model": "gpt-6.3-astra",
+  "astra_max_usd": 200,
+  "astra_effort": "high",
+  "spec": {"budget": {"wall_seconds": 72000, "compute_seconds": 172800}},
+  "time_budget_seconds": 75600
+}

@@ -242,6 +242,54 @@ def set_accelerator(available: bool):
     ACCELERATOR_SPEEDUP = ASSUMED_GPU_SPEEDUP if available else 1.0
 
 
+# Measured runtimes of structured (torch) arms in this run: method -> [(fit seconds per unit, overhead s)].
+# Once a method has run, its estimate uses the median measured rate instead of the CPU calibration and the
+# assumed GPU speedup, so cost projections and the gate's per-experiment check follow the real hardware.
+OBSERVED_RUNTIME: dict[str, list[tuple[float, float]]] = {}
+MIN_CALIBRATION_FIT_SECONDS = 5.0       # shorter fits are dominated by start-up and are not used
+
+
+def _structured_units(ms: dict, n_train: int, n_params: int) -> float:
+    p = ms.get("params") or {}
+    try:
+        epochs = max(1, int(float(p.get("epochs", 300))))
+    except (TypeError, ValueError):
+        epochs = 300
+    e = max(1, int(n_params or 1))
+    layers = (e / 40.0) ** 0.5 if ms.get("method") == "torch_dtn_gnn" else 1.0
+    return float(n_train) * epochs * e * layers * (1 + int(ms.get("noise_aug") or 0))
+
+
+def observe_runtime(ms: dict, n_train: int, n_params: int, fit_seconds: float, wall_seconds: float) -> bool:
+    """Record one finished structured arm's measured cost; True when it was used for calibration."""
+    if not isinstance(ms, dict) or ms.get("kind") != "library" or ms.get("method") not in STRUCTURED_SECONDS_PER_UNIT:
+        return False
+    try:
+        fit, wall = float(fit_seconds), float(wall_seconds)
+    except (TypeError, ValueError):
+        return False
+    if not (fit >= MIN_CALIBRATION_FIT_SECONDS and n_train and n_params):
+        return False
+    units = _structured_units(ms, int(n_train), int(n_params))
+    OBSERVED_RUNTIME.setdefault(ms["method"], []).append((fit / units, max(0.0, wall - fit)))
+    return True
+
+
+def runtime_calibration() -> dict:
+    """Per structured method: prior rate, measured median rate and overhead, and the implied speedup."""
+    import statistics
+    out = {}
+    for method, prior in STRUCTURED_SECONDS_PER_UNIT.items():
+        obs = OBSERVED_RUNTIME.get(method) or []
+        row = {"cpu_calibration_seconds_per_unit": prior, "assumed_speedup": ACCELERATOR_SPEEDUP, "n_observed": len(obs)}
+        if obs:
+            rate = statistics.median(r for r, _ in obs)
+            row.update(measured_seconds_per_unit=rate, measured_overhead_seconds=statistics.median(o for _, o in obs),
+                       measured_speedup_vs_cpu_calibration=round(prior / rate, 2) if rate > 0 else None)
+        out[method] = row
+    return out
+
+
 def estimate_seconds(ms: dict, n_eval: int, n_train: int, n_params: int, sec_per_forward: float | None) -> float:
     """Rough cost of one train+evaluate at full fidelity (used before anything has run)."""
     k = ms.get("kind")
@@ -249,16 +297,15 @@ def estimate_seconds(ms: dict, n_eval: int, n_train: int, n_params: int, sec_per
     if k == "library" and ms.get("method") in STRUCTURED_SECONDS_PER_UNIT:
         # per (training sample x epoch x target); calibrated on a laptop CPU at a 40-edge network. The graph
         # network's depth grows with network size (~sqrt of the edge count). GPUs are faster; this is an
-        # upper-side estimate used only for soft reservations and ordering.
-        p = ms.get("params") or {}
-        try:
-            epochs = max(1, int(float(p.get("epochs", 300))))
-        except (TypeError, ValueError):
-            epochs = 300
-        e = max(1, int(n_params or 1))
-        layers = (e / 40.0) ** 0.5 if ms.get("method") == "torch_dtn_gnn" else 1.0
-        return (STRUCTURED_SECONDS_PER_UNIT[ms["method"]] * n_train * epochs * e * layers
-                * (1 + int(ms.get("noise_aug") or 0)) / ACCELERATOR_SPEEDUP)
+        # upper-side estimate used only for soft reservations and ordering. After the first measured run of
+        # the method, the measured rate (and dispatch overhead) replace the calibration and assumed speedup.
+        units = _structured_units(ms, n_train, n_params)
+        obs = OBSERVED_RUNTIME.get(ms["method"])
+        if obs:
+            import statistics
+            return (statistics.median(r for r, _ in obs) * units
+                    + statistics.median(o for _, o in obs))
+        return STRUCTURED_SECONDS_PER_UNIT[ms["method"]] * units / ACCELERATOR_SPEEDUP
     if k == "library":
         return LIB_FULL_SECONDS.get(ms.get("method"), 20) * scale * (1 + int(ms.get("noise_aug") or 0))
     if k in ("physics", "hybrid"):
