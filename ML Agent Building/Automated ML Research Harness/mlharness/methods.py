@@ -29,6 +29,8 @@ class Method:
     scaling: float = 1.0      # assumed fit-time exponent in n (projects screen cost -> full cost)
     gpu: bool = False
     target_scale: bool = True
+    requires: frozenset = frozenset()   # simulator capabilities needed (e.g. {"dtn_structure"})
+    structured: bool = False            # consumes raw features + simulator structure (no scaler/PCA)
 
 
 LIBRARY: dict[str, Method] = {}
@@ -91,10 +93,32 @@ _reg(Method("torch_mlp", "neural", ("regression", "classification"),
              "epochs": ("int", 50, 400), "batch_size": ("choice", [64, 128, 256]),
              "activation": ("choice", ["gelu", "relu", "silu", "tanh"])}, 1.0, gpu=True))
 
+_STRUCT_SPACE = {"width": ("choice", [32, 64, 128]), "n_probes": ("choice", [8, 16, 32]),
+                 "lr": ("log", 1e-4, 3e-3), "weight_decay": ("log", 1e-7, 1e-3), "epochs": ("int", 50, 600),
+                 "batch_size": ("choice", [32, 64, 128]), "log_target": ("choice", [True, False])}
+_reg(Method("torch_dtn_operator", "neural_operator", ("regression",),
+            "NIO/DeepONet-style operator network for DtN -> edge conductivity: DtN applied to boundary probe "
+            "functions, per-receiver encoder + pooling (branch), edge-geometry trunk, per-edge decoder. "
+            "Size-agnostic weights (re-usable on other network sizes). Needs a simulator structure.",
+            {"width": 64, "n_probes": 16, "lr": 1e-3, "weight_decay": 1e-5, "epochs": 300, "batch_size": 64,
+             "patience": 30, "log_target": True},
+            dict(_STRUCT_SPACE), 1.0, gpu=True, target_scale=False, requires=frozenset({"dtn_structure"}),
+            structured=True))
+_reg(Method("torch_dtn_gnn", "graph_neural", ("regression",),
+            "Message-passing GNN on the resistor network: DtN probe responses injected at boundary nodes, "
+            "`layers` residual mean-aggregation rounds ('auto' = max node depth + 2) with pooled global "
+            "context, per-edge readout. Size-agnostic weights. Needs a simulator structure.",
+            {"width": 64, "layers": "auto", "n_probes": 16, "lr": 1e-3, "weight_decay": 1e-5, "epochs": 300,
+             "batch_size": 32, "patience": 30, "log_target": True, "global_context": True},
+            {**_STRUCT_SPACE, "global_context": ("choice", [True, False])}, 1.5, gpu=True, target_scale=False,
+            requires=frozenset({"dtn_structure"}), structured=True))
+
 SCALERS = ["standard", "robust", "none"]
 
 
-def methods_for(task: str, constraints: dict | None = None) -> dict[str, Method]:
+def methods_for(task: str, constraints: dict | None = None, capabilities=None) -> dict[str, Method]:
+    """Library methods for a task. ``capabilities`` (the simulator's) filters methods with ``requires``;
+    None skips that filter (listing only)."""
     constraints = constraints or {}
     allowed = constraints.get("allowed_methods", "all")
     forbidden = set(constraints.get("forbidden_methods") or [])
@@ -105,6 +129,8 @@ def methods_for(task: str, constraints: dict | None = None) -> dict[str, Method]
         if allowed != "all" and k not in allowed and k != "mean_baseline":
             continue
         if m.gpu and importlib.util.find_spec("torch") is None:
+            continue
+        if capabilities is not None and not m.requires <= set(capabilities):
             continue
         out[k] = m
     return out
@@ -217,7 +243,8 @@ class ScaledRBFKernelRidge(BaseEstimator, RegressorMixin):
         return self.model_.predict(X)
 
 
-def _estimator(key: str, p: dict, task: str, device: str, seed: int, threads: int, n_features: int):
+def _estimator(key: str, p: dict, task: str, device: str, seed: int, threads: int, n_features: int,
+               structure=None):
     from sklearn import dummy, ensemble, kernel_ridge, linear_model, neighbors, neural_network, svm
     from sklearn.cross_decomposition import PLSRegression
     from sklearn.multioutput import MultiOutputRegressor
@@ -264,6 +291,12 @@ def _estimator(key: str, p: dict, task: str, device: str, seed: int, threads: in
                         lr=p["lr"], weight_decay=p["weight_decay"], epochs=int(p["epochs"]),
                         batch_size=int(p["batch_size"]), activation=p["activation"], device=device,
                         seed=seed, n_threads=threads)
+    if key in ("torch_dtn_operator", "torch_dtn_gnn"):
+        from .operator_models import DtNGraphNet, DtNOperatorNet
+        cls = DtNOperatorNet if key == "torch_dtn_operator" else DtNGraphNet
+        kw = {k: p[k] for k in ("width", "layers", "n_probes", "lr", "weight_decay", "epochs", "batch_size",
+                                "patience", "log_target", "global_context") if k in p}
+        return cls(structure=structure, device=device, seed=seed, n_threads=threads, **kw)
     raise KeyError(key)
 
 
@@ -281,7 +314,7 @@ def load_custom_module(code_path: str, module_name: str | None = None):
 
 
 def build_pipeline(cfg: dict, task: str, feature_shape, n_features: int, device="cpu", seed=0,
-                   threads=1):
+                   threads=1, structure=None):
     from sklearn.compose import TransformedTargetRegressor
     from sklearn.decomposition import PCA
     from sklearn.pipeline import Pipeline
@@ -290,6 +323,11 @@ def build_pipeline(cfg: dict, task: str, feature_shape, n_features: int, device=
     from .features import FeatureTransform
 
     key = cfg["method"]
+    if key in LIBRARY and LIBRARY[key].structured:
+        # structured models read the raw DtN layout through the simulator structure; no feature
+        # transform, scaler or PCA may reorder or mix the inputs
+        est = _estimator(key, cfg.get("params") or {}, task, device, seed, threads, n_features, structure)
+        return Pipeline([("model", est)])
     steps = [("features", FeatureTransform(cfg.get("features", "raw"), shape=feature_shape))]
     scaler = cfg.get("scaler", "standard")
     if scaler == "standard":

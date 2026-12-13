@@ -168,11 +168,34 @@ Outputs: `autodata_generated/<batch>/` (each subagent's report, result, rounds a
 
 Every role prompt now has a `time` block (elapsed, remaining, actions used, when stopping is allowed).
 
+## The discrete Calderón problem (`calderon_dtn` preset)
+
+[`specs/calderon_dtn_v3.yaml`](specs/calderon_dtn_v3.yaml) is the configuration for "Learned Inverse Operators for
+the Discrete Calderón Problem". The problem is to recover the edge conductivities of an n × n square resistor network
+from its noisy Dirichlet-to-Neumann matrix. The spec fixes only the base problem (n = 8, uniform prior, 1% noise),
+the budget (8 h wall) and the five research questions. It registers no studies and restricts no methods. The
+orchestrator decides what to run:
+
+- `define_variant` makes a new development problem (another size, noise level, prior or partial data) within
+  `program.variants`. Variants get training and validation splits only.
+- Study arms can set `variant` (train on that problem) and `evaluate_on` (also predict other problems'
+  validation splits, for noise robustness and size transfer).
+- `analyze` runs `cost_projection`, `stability_profile` (Jacobian conditioning and depth sensitivity),
+  `depth_profile`, `fit_modulus` and `compare_variants`.
+- Methods include the size-agnostic `torch_dtn_operator` and `torch_dtn_gnn`, Gauss–Newton with the exact
+  Jacobian, and agent-written solvers.
+
+The final held-out test always uses the base problem, only base-problem arms can be exported, and claims that
+compare different problems are never matched. The torch arms need the GPU variant
+([`ml-research-v3-gpu`](../ml-research-v3-gpu/README.md)); on this CPU agent they are not offered. Sample input:
+[`inputs/calderon-dtn-platform.json`](inputs/calderon-dtn-platform.json). The simulator, models and tools are
+documented in the harness's `docs/CALDERON_DTN.md`.
+
 ## Inputs (all optional)
 
 | Field | Default | Meaning |
 |---|---|---|
-| `preset` | `v3_example` | `v3_example`: [`specs/v3_example.yaml`](specs/v3_example.yaml), the registered ridge study.<br>`heat_v3_smoke`: the ablation's small live check.<br>`heat_v3_ablation`: the V3 ablation benchmark, arm `v3_full`: data seed 5, 3000/750/750 split, 760 worker-seconds, 120 s per experiment, 6 workers, TheoremSearch on.<br>`heat_v3_ablation_offline`: the same benchmark, arm `v3_offline`. |
+| `preset` | `v3_example` | `v3_example`: [`specs/v3_example.yaml`](specs/v3_example.yaml), the registered ridge study.<br>`heat_v3_smoke`: the ablation's small live check.<br>`heat_v3_ablation`: the V3 ablation benchmark, arm `v3_full`: data seed 5, 3000/750/750 split, 760 worker-seconds, 120 s per experiment, 6 workers, TheoremSearch on.<br>`heat_v3_ablation_offline`: the same benchmark, arm `v3_offline`.<br>`calderon_dtn`: the discrete Calderón problem, described in the next section. |
 | `llm` | `platform` with a connection, else `none` | `platform`: researchers and specialists call the run's connection at tier sol, and the orchestrator and critic call astra subagents. Model charges apply. It needs a connection; without one the run exits 2.<br>`none`: the V3 offline policy, with no model calls and no connection needed. |
 | `lead_tier` | `astra` | `astra`: orchestrator and critic calls run on astra subagents.<br>`sol`: every role uses the run's sol connection. |
 | `astra_connection` | `auto` | The account alias for the astra subagents. `auto` lets the router pick an approved astra plan. |
@@ -283,6 +306,8 @@ Each change is marked `[agents/ml-research-v3]` in the code.
 | `scheduler_v3.py` | Optional `stop_check` and `on_action` hooks in the action loop, used for handoff, the export wall reserve and progress. An optional `data_tool` hook adds the `generate_data` and `benchmark` actions and the sealed generated test after the export. Also: `program.min_wall_fraction` (stops refused early), `program.confirmation_max_seconds`, the windowed model view (`program.model_*_window`), and a `time` block in role prompts. |
 | `scheduler_v2.py` | `plan_v2(..., overrides=)`: a job can point at another dataset and simulator (benchmarks on generated instances). |
 | `agents/reporter_v3.py` | A "Generated data" report section when the data tool was used. |
+| `research/toolbox_v3.py`, `analysis/`, `simulators/resistor_dtn.py`, `operator_models.py`, `operator_nets.py` | Copied from the harness (Calderón support). The variant cache uses `STATE_ROOT`. |
+| `scheduler.py` | With `MLH_REMOTE_TORCH=1` the cost estimator assumes a GPU for torch arms. |
 | `methods.py` | Agent-written models that don't inherit `BaseEstimator` are wrapped, because scikit-learn ≥ 1.6 rejects them inside a `Pipeline`. With `MLH_REMOTE_TORCH=1`, set by the GPU variant, `torch_mlp` is offered although this process has no PyTorch. |
 
 Five files sit beside the package:

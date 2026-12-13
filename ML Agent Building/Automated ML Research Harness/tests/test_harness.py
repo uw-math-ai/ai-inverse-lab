@@ -133,7 +133,8 @@ class TestMethods(unittest.TestCase):
         X = rng.normal(size=(80, 6))
         for task in ("regression", "classification"):
             y = X[:, :2] @ np.array([[1.0, 0.5], [0.2, -1.0]]) if task == "regression" else (X[:, 0] > 0).astype(int)
-            for key, m in ML.methods_for(task).items():
+            # a generic simulator has no capabilities; structured methods are tested in test_calderon.py
+            for key, m in ML.methods_for(task, capabilities=set()).items():
                 cfg = {"method": key, "params": dict(m.defaults), "features": "raw", "scaler": "standard", "pca": 0}
                 if key == "torch_mlp":
                     cfg["params"]["epochs"] = 3

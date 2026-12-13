@@ -79,7 +79,8 @@ def trains(ms: dict) -> bool:
 
 def wants_gpu(ms: dict) -> bool:
     lib = ms.get("init") if ms.get("kind") == "hybrid" else ms
-    return bool(lib) and lib.get("method") == "torch_mlp"
+    m = ML.LIBRARY.get(lib.get("method")) if lib else None
+    return bool(m is not None and m.gpu)
 
 
 def code_of(ms: dict) -> str | None:
@@ -148,6 +149,10 @@ def _norm_library(raw: dict, available: dict, feature_sets: list, n_features: in
     else:
         ms["params"], n = ML.clip_params(available[key], ms["params"])
         notes += n
+    if key in ML.LIBRARY and ML.LIBRARY[key].structured:
+        if ms["features"] != "raw" or ms["scaler"] != "none" or ms["pca"]:
+            notes.append(f"{key} reads the raw structured input; features/scaler/pca forced to raw/none/0")
+        ms["features"], ms["scaler"], ms["pca"] = "raw", "none", 0
     if not valid_feature_set(ms["features"], feature_sets):
         notes.append(f"feature set {ms['features']!r} invalid; using 'raw'")
         ms["features"] = "raw"
@@ -225,12 +230,35 @@ def forward_evals_per_sample(ms: dict, n_params: int) -> float:
 
 LIB_FULL_SECONDS = {"ridge": 1, "pls": 1, "knn": 2, "kernel_ridge": 15, "svm": 30, "random_forest": 25,
                     "extra_trees": 15, "hist_gbm": 40, "mlp_sklearn": 25, "torch_mlp": 40}
+STRUCTURED_SECONDS_PER_UNIT = {"torch_dtn_operator": 1.2e-5, "torch_dtn_gnn": 4.0e-5}
+# Assumed (not measured) speedup of GPU training over the CPU calibration above; the scheduler sets
+# ACCELERATOR_SPEEDUP to this when a local GPU or a remote GPU host is configured.
+ASSUMED_GPU_SPEEDUP = 15.0
+ACCELERATOR_SPEEDUP = 1.0
+
+
+def set_accelerator(available: bool):
+    global ACCELERATOR_SPEEDUP
+    ACCELERATOR_SPEEDUP = ASSUMED_GPU_SPEEDUP if available else 1.0
 
 
 def estimate_seconds(ms: dict, n_eval: int, n_train: int, n_params: int, sec_per_forward: float | None) -> float:
     """Rough cost of one train+evaluate at full fidelity (used before anything has run)."""
     k = ms.get("kind")
     scale = n_train / 3000.0
+    if k == "library" and ms.get("method") in STRUCTURED_SECONDS_PER_UNIT:
+        # per (training sample x epoch x target); calibrated on a laptop CPU at a 40-edge network. The graph
+        # network's depth grows with network size (~sqrt of the edge count). GPUs are faster; this is an
+        # upper-side estimate used only for soft reservations and ordering.
+        p = ms.get("params") or {}
+        try:
+            epochs = max(1, int(float(p.get("epochs", 300))))
+        except (TypeError, ValueError):
+            epochs = 300
+        e = max(1, int(n_params or 1))
+        layers = (e / 40.0) ** 0.5 if ms.get("method") == "torch_dtn_gnn" else 1.0
+        return (STRUCTURED_SECONDS_PER_UNIT[ms["method"]] * n_train * epochs * e * layers
+                * (1 + int(ms.get("noise_aug") or 0)) / ACCELERATOR_SPEEDUP)
     if k == "library":
         return LIB_FULL_SECONDS.get(ms.get("method"), 20) * scale * (1 + int(ms.get("noise_aug") or 0))
     if k in ("physics", "hybrid"):
@@ -286,16 +314,27 @@ class SolverContext:
     def prior_center(self):
         return self._ctx.prior_center()
 
+    @property
+    def jacobian_available(self):
+        """True when ``jacobian`` is the simulator's exact Jacobian rather than finite differences."""
+        return self._ctx.jacobian_available
+
+    @property
+    def structure(self):
+        """Known problem geometry (e.g. resistor-network edges, boundary, depths), or None."""
+        s = getattr(self._ctx, "structure", None)
+        return copy.deepcopy(s) if s is not None else None
+
     def jacobian(self, theta, h=1e-5, transform="none"):
-        from .problem import fd_jacobian
-        return fd_jacobian(self._ctx.forward, np.atleast_2d(np.asarray(theta, float)), h, transform)
+        return self._ctx.jacobian(np.atleast_2d(np.asarray(theta, float)), h, transform)
 
 
 def _library_estimator(ms, task, feature_shape, n_features, context, device, seed, threads):
     cfg = {k: ms.get(k) for k in ("method", "params", "features", "scaler", "pca", "code_path", "module_name")}
     if ms.get("kind") == "custom_ml":
         cfg["method"] = "custom"
-    est = ML.build_pipeline(cfg, task, feature_shape, n_features, device=device, seed=seed, threads=threads)
+    est = ML.build_pipeline(cfg, task, feature_shape, n_features, device=device, seed=seed, threads=threads,
+                            structure=getattr(context, "structure", None) if context is not None else None)
     from .inversion import LogTargetRegressor, NoiseAugmented
     if ms.get("target_transform") == "log":
         est = LogTargetRegressor(est)

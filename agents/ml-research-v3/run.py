@@ -51,7 +51,7 @@ MAX_OUTPUT_BYTES = 45 * 1024 * 1024
 MAX_WORKERS = 6                    # parallel runner processes (~150 MiB each) within the 2,048 MiB job memory cap
 PRESETS = {"v3_example": "v3_example.yaml", "heat_v3_smoke": "heat_v3_smoke.yaml",
            "heat_v3_ablation": "heat_v3_ablation.yaml", "heat_v3_ablation_offline": "heat_v3_ablation_offline.yaml",
-           "autodata_fpt": "autodata_fpt.yaml"}
+           "autodata_fpt": "autodata_fpt.yaml", "calderon_dtn": "calderon_dtn_v3.yaml"}
 ROLE_TIERS = [f"{r}{s}" for r in ("orchestrator", "researcher", "critic", "specialist") for s in ("", "_escalated")]
 LEAD_ROLES = ("orchestrator", "orchestrator_escalated", "critic", "critic_escalated")
 RUN_FILES = ["report.md", "evidence_bundle.json", "research_trace_v3.json", "program_evaluation.json", "status.json",

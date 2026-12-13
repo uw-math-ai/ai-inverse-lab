@@ -45,6 +45,12 @@ def build_topology(graph: dict):
     if fam == "complete":
         n = int(graph.get("n", 5))
         return n, [(i, j) for i in range(n) for j in range(i + 1, n)], list(range(n))
+    if fam == "square":
+        # same Curtis–Morrow networks (and edge order) as the resistor_dtn simulator, so random-walk and
+        # DtN measurements of one conductivity vector can be compared directly
+        from .resistor_dtn import square_network
+        n, edges, boundary, _ = square_network(int(graph.get("n", 4)))
+        return n, edges, boundary
     if fam == "custom":
         n = int(graph["n"])
         edges = [tuple(map(int, e)) for e in graph["edges"]]

@@ -33,6 +33,8 @@ def cache_key(job: dict, data_key: str) -> str | None:
                         split_fingerprint=job.get("split_fingerprint"),
                         matching_policy=job.get("matching_policy"),
                         shared_computation=job.get("shared_computation"))
+            if job.get("variant") or job.get("transfer_key"):
+                blob.update(variant=job.get("variant"), transfer=job.get("transfer_key"))
         return hashlib.sha1(json.dumps(blob, sort_keys=True, default=str).encode()).hexdigest()[:16]
     if job["mode"] != "train_eval":
         return None

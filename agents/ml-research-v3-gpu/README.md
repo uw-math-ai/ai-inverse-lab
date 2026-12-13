@@ -54,6 +54,10 @@ agent's own CPUs.
   ```json
   {"preset": "heat_v3_ablation", "llm": "platform"}
   ```
+
+  For the discrete Calderón problem, `{"preset": "calderon_dtn", "llm": "platform"}`: the structured
+  `torch_dtn_operator` and `torch_dtn_gnn` arms run on the GPU subagents (see
+  [`../ml-research-v3/README.md`](../ml-research-v3/README.md#the-discrete-calderón-problem-calderon_dtn-preset)).
 - **Manifest:** like `ml-research-v3`: image `research-agent-runtime:v1`, network `internet`, connection
   `optional`, providers `claude`/`codex`/`openrouter`/`openai`, tier `sol`, no CPU cap, 2,048 MiB, 4 h.
   Its `"swarm": {"max_children": 4, "max_total": 400}` covers both the GPU jobs and the astra calls. There is no `gpus` field, because no Docker

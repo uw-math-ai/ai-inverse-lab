@@ -203,6 +203,96 @@ def _per_target(y, p):
             for j in range(y2.shape[1])]
 
 
+def _group_rel_l2(y, p, groups):
+    """rel_l2 restricted to each target group (e.g. edges at one depth from the boundary)."""
+    import numpy as np
+    if not groups:
+        return None
+    y2, p2 = np.asarray(y, float).reshape(len(y), -1), np.asarray(p, float).reshape(len(p), -1)
+    out = {}
+    for name, idx in groups.items():
+        idx = np.asarray(idx, int)
+        if idx.size == 0 or idx.max() >= y2.shape[1]:
+            continue
+        den = np.linalg.norm(y2[:, idx])
+        out[name] = float(np.linalg.norm(p2[:, idx] - y2[:, idx]) / (den if den > 0 else 1.0))
+    return out or None
+
+
+def _job_groups(job, ctx=None):
+    if ctx is not None and getattr(ctx, "target_groups", None):
+        return ctx.target_groups
+    try:
+        c = _make_context(job, authorized=False)
+        return getattr(c, "target_groups", None) if c is not None else None
+    except Exception:
+        return None
+
+
+def _load_transfer_targets(job):
+    """Read transfer targets' validation arrays and structure *before* any code sandbox is installed."""
+    import numpy as np
+
+    from .simulators import get_simulator
+    out = []
+    for target in job.get("transfer_targets") or []:
+        item = {"name": target.get("name")}
+        path = Path(target.get("data_path") or "")
+        if not path.exists():
+            item["error"] = {"status": "unavailable", "reason": "target data not present on this worker"}
+        else:
+            try:
+                with np.load(path) as z:        # validation arrays only; never the base test split
+                    item["X"], item["y"] = z["X_val"], z["y_val"]
+                sim = get_simulator(target["simulator"])
+                item["structure"] = sim.structure() if hasattr(sim, "structure") else None
+                item["groups"] = (sim.problem_info() or {}).get("target_groups")
+            except Exception as exc:
+                item["error"] = {"status": "error", "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+        out.append(item)
+    return out
+
+
+def _transfer_eval(targets, model, names, n_features_trained):
+    """Predict other problems' validation splits with the fitted model (development evidence only).
+
+    Structured (size-agnostic) members are re-pointed at the target network's structure; other models
+    are evaluated only when the feature dimension matches (e.g. a noise-level change)."""
+    import copy as _copy
+    import numpy as np
+
+    from . import metrics as M
+    from .operator_models import find_structured
+    out = {}
+    for t in targets:
+        name = t["name"]
+        if "error" in t:
+            out[name] = t["error"]
+            continue
+        try:
+            Xv, yv = t["X"], t["y"]
+            mover = model
+            if find_structured(model) is not None and t.get("structure"):
+                mover = _copy.deepcopy(model)
+                find_structured(mover).structure = t["structure"]
+            elif Xv.shape[1] != int(n_features_trained):
+                out[name] = {"status": "not_transferable",
+                             "reason": "feature dimension differs and the model is not structure-aware"}
+                continue
+            p = np.asarray(mover.predict(Xv)).reshape(yv.shape)
+            if not np.all(np.isfinite(p)):
+                out[name] = {"status": "invalid_prediction"}
+                continue
+            res = {"status": "ok", "n": int(len(yv)), **M.compute_all(names, yv, p)}
+            grp = _group_rel_l2(yv, p, t.get("groups"))
+            if grp:
+                res["group_rel_l2"] = grp
+            out[name] = res
+        except Exception as exc:                # a failed transfer is evidence, not an arm failure
+            out[name] = {"status": "error", "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+    return out
+
+
 def _uncertainty_report(model, y, p):
     import numpy as np
     fn = getattr(model, "predict_std", None)
@@ -263,6 +353,7 @@ def run_method_eval(job, data, out_dir: Path):
     for k in [k for k in data if k not in ("X_train", "y_train", "X_val", "y_val")]:
         del data[k]                       # test / shift splits never reach development jobs
     ms = _materialize_code(job["method"], out_dir, f"code_{job['exp_id'].replace('-', '_')}")
+    transfer_targets = _load_transfer_targets(job) if job.get("transfer_targets") else []
     if _has_code([ms]):
         _preload_and_guard([ms], [out_dir])
     ctx = _make_context(job)
@@ -297,6 +388,11 @@ def run_method_eval(job, data, out_dir: Path):
            "diagnostics": _model_diag(model)}
     if job["task"] == "regression":
         out["val_per_target_rel_l2"] = _per_target(yv, pv)
+        grp = _group_rel_l2(yv, pv, _job_groups(job, ctx))
+        if grp:
+            out["val_group_rel_l2"] = grp
+        if transfer_targets:
+            out["transfer"] = _transfer_eval(transfer_targets, model, names, int(Xs.shape[1]))
         _, unc = _uncertainty_report(model, yv, pv)
         if unc:
             out["uncertainty"] = unc
@@ -399,6 +495,9 @@ def run_final_v2(job, data, out_dir: Path):
                                         int(job.get("seed", 0)))}
     if job["task"] == "regression":
         out["test_per_target_rel_l2"] = _per_target(data["y_test"], pt)
+        grp = _group_rel_l2(data["y_test"], pt, _job_groups(job))
+        if grp:
+            out["test_group_rel_l2"] = grp
         out["member_test"] = [{"label": mi["label"], job["primary"]: M.compute(
             job["primary"], data["y_test"], np.asarray(p).reshape(data["y_test"].shape))}
             for mi, p in zip(member_info, preds)]
@@ -417,6 +516,10 @@ def run_final_v2(job, data, out_dir: Path):
         if job["task"] == "regression":
             ps = ps.reshape(ys_.shape)
         shifts[name] = M.compute_all(names, ys_, ps)
+        if job["task"] == "regression":
+            grp = _group_rel_l2(ys_, ps, _job_groups(job))
+            if grp:
+                shifts[name]["group_rel_l2"] = grp
     out["shift"] = shifts
     clean_specs = [{k: v for k, v in s.items() if k != "code"} for s in specs]
     fm = FinalModel(members, job["weights"], job["task"], clean_specs,
@@ -428,7 +531,7 @@ def run_final_v2(job, data, out_dir: Path):
     split_sha = hashlib.sha1(np.ascontiguousarray(data["X_test"]).tobytes()).hexdigest()[:16]
     manifest = {"pipeline": "v2", "members": clean_specs, "member_info": member_info, "weights": job["weights"],
                 "task": job["task"], "test": test, "test_bootstrap": out["test_bootstrap"], "shift": shifts,
-                "custom_modules": custom, "feature_dim": int(data["X_test"].shape[1]),
+                "test_group_rel_l2": out.get("test_group_rel_l2"), "custom_modules": custom, "feature_dim": int(data["X_test"].shape[1]),
                 "target_shape": list(data["y_test"].shape[1:]), "simulator": job.get("simulator"),
                 "simulator_copy": sim_copy.name if sim_copy else None,
                 "forward_access_members": job["forward_access_members"],
@@ -532,6 +635,9 @@ def run_final_v3(job, data, out_dir: Path):
         np.save(final_dir / "test_pred.npy", pt)
         if job["task"] == "regression":
             out["test_per_target_rel_l2"] = _per_target(data["y_test"], pt)
+            grp = _group_rel_l2(data["y_test"], pt, _job_groups(job))
+            if grp:
+                out["test_group_rel_l2"] = grp
             if len(canonical.members) == 1:
                 _, unc = _uncertainty_report(canonical.members[0], data["y_test"], pt)
                 if unc:
@@ -544,8 +650,12 @@ def run_final_v3(job, data, out_dir: Path):
                 out["shift"][name] = {"status": "invalid_prediction"}
             else:
                 out["shift"][name] = M.compute_all(names, ys, ps)
+                if job["task"] == "regression":
+                    grp = _group_rel_l2(ys, ps, _job_groups(job))
+                    if grp:
+                        out["shift"][name]["group_rel_l2"] = grp
         manifest["reproducibility"]["test_split_sha1"] = hashlib.sha1(np.ascontiguousarray(data["X_test"]).tobytes()).hexdigest()[:16]
-        for key in ("test", "shift", "test_bootstrap", "test_per_target_rel_l2", "test_uncertainty"):
+        for key in ("test", "shift", "test_bootstrap", "test_per_target_rel_l2", "test_group_rel_l2", "test_uncertainty"):
             if key in out:
                 manifest[key] = out[key]
         out["reload_max_abs_diff"] = cert["max_abs_differences"].get("reload", 0.0)

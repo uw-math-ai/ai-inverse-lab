@@ -17,10 +17,11 @@
           "heat_v3_smoke",
           "heat_v3_ablation",
           "heat_v3_ablation_offline",
-          "autodata_fpt"
+          "autodata_fpt",
+          "calderon_dtn"
         ],
         "title": "Preset",
-        "description": "v3_example: specs/v3_example.yaml (registered ridge study). heat_v3_smoke: the ablation's small live check. heat_v3_ablation: the V3 ablation benchmark, arm v3_full (TheoremSearch on). heat_v3_ablation_offline: the same, arm v3_offline. Default v3_example when no spec is given. autodata_fpt: a long run (up to 8 h, 400 actions) on an instance from the autodata input, with the autodata data tool (the default when autodata is given)."
+        "description": "v3_example: specs/v3_example.yaml (registered ridge study). heat_v3_smoke: the ablation's small live check. heat_v3_ablation: the V3 ablation benchmark, arm v3_full (TheoremSearch on). heat_v3_ablation_offline: the same, arm v3_offline. Default v3_example when no spec is given. autodata_fpt: a long run (up to 8 h, 400 actions) on an instance from the autodata input, with the autodata data tool (the default when autodata is given). calderon_dtn: the discrete Calderón problem (resistor-network DtN to edge conductivities, n=8 base); no registered studies, the orchestrator chooses methods, problem variants (size, noise, prior, partial data) and analysis tools (up to 8 h; torch graph/operator arms need ml-research-v3-gpu)."
       },
       "llm": {
         "type": "string",

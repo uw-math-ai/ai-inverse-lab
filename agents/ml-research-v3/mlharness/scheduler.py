@@ -22,6 +22,7 @@ import itertools
 import json
 import logging
 import math
+import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -69,7 +70,10 @@ class ResearchScheduler:
         self.resources = ResourceManager(spec.budget["compute_seconds"], spec.budget["wall_seconds"],
                                          hw["workers"], hw["gpu_devices"], spec.budget["llm_calls"])
         self.llm = llm if llm is not None else make_llm(spec.llm, workdir=self.run_dir / "llm_scratch")
-        self.available = ML.methods_for(spec.task, spec.constraints)
+        self.available = ML.methods_for(spec.task, spec.constraints, capabilities=self._sim_capabilities(spec))
+        from . import methods_v2 as _M2
+        _M2.set_accelerator(bool(hw.get("gpu_devices")) or bool((hw.get("remote") or {}).get("enabled"))
+                            or os.environ.get("MLH_REMOTE_TORCH") == "1")   # [agents/ml-research-v3] GPU subagents
         self.python_exe = python_exe
         self.ideas: dict[str, dict] = {}
         self.results: dict[str, dict[float, dict]] = {}
@@ -89,6 +93,18 @@ class ResearchScheduler:
         self.run_id = f"{spec.name}_{time.strftime('%Y%m%d_%H%M%S')}"
 
     # -- helpers -------------------------------------------------------------------------
+
+    @staticmethod
+    def _sim_capabilities(spec):
+        """Simulator capabilities offered to methods. Structured methods need the V2/V3 ProblemContext."""
+        if getattr(spec, "pipeline", "v1") == "v1":
+            return set()
+        try:
+            from .simulators import get_simulator
+            return set(getattr(get_simulator(spec.simulator), "capabilities", ()) or ())
+        except Exception:
+            return set()
+
     def new_idea_id(self) -> str:
         with self._lock:
             return f"idea-{next(self._ids):03d}"

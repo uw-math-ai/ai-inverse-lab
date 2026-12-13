@@ -11,3 +11,9 @@ ablation/*/runs/*/workspace/
 ablation/*/runs/*/llm_scratch/
 ablation/*/runs/*/final/*.pkl
 ablation/*/runs/*/final/*.npy
+# sweep points nest one level deeper (runs/sweeps/<sweep>/runs/<tag>/...)
+runs/sweeps/**/data/
+runs/sweeps/**/workspace/
+runs/sweeps/**/llm_scratch/
+runs/sweeps/**/final/*.pkl
+runs/sweeps/**/final/*.npy

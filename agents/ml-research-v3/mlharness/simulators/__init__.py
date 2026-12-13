@@ -15,6 +15,7 @@ GENERIC_FEATURE_SETS = ["raw", "log", "sqrt"]
 class Simulator(ABC):
     name = "base"
     task = "regression"
+    capabilities: frozenset = frozenset()   # e.g. {"dtn_structure", "exact_jacobian", "target_groups"}
 
     def __init__(self, **params):
         self.params = params
@@ -46,8 +47,15 @@ class Simulator(ABC):
         return None
 
     def problem_info(self) -> dict:
-        """Parameter bounds, noise level and structural facts (used by researchers, critic, gate)."""
+        """Parameter bounds, noise level and structural facts (used by researchers, critic, gate).
+
+        Optional keys read by the harness: ``structure`` (known geometry handed to structured models),
+        ``target_groups`` ({group name: [target indices]}, reported as grouped rel_l2 in results)."""
         return {}
+
+    def jacobian_model(self):
+        """Optional exact Jacobian ``theta (n, p) -> (n, m, p)`` of ``forward_model``; None = use finite differences."""
+        return None
 
     def config_hash(self) -> str:
         blob = json.dumps({"name": self.name, "params": self.params}, sort_keys=True, default=str)
@@ -56,9 +64,11 @@ class Simulator(ABC):
 
 def get_simulator(cfg: dict) -> Simulator:
     from .graph_fpt import GraphFPTSimulator
+    from .resistor_dtn import ResistorDtNSimulator
     from .tabular import ClassificationSimulator, FriedmanSimulator, LinearRegressionSimulator
     registry = {
         "graph_fpt": GraphFPTSimulator,
+        "resistor_dtn": ResistorDtNSimulator,
         "friedman": FriedmanSimulator,
         "regression": LinearRegressionSimulator,
         "classification": ClassificationSimulator,
@@ -75,6 +85,9 @@ def get_simulator(cfg: dict) -> Simulator:
 SIMULATOR_CATALOG = {
     "graph_fpt": "First-passage-time distributions of random walks on a weighted graph observed on a "
                  "vertex subset B; targets are edge weights and/or vertex potential (inverse problem).",
+    "resistor_dtn": "Discrete Calderón problem: Dirichlet-to-Neumann matrix of a resistor network (square "
+                    "Curtis–Morrow lattice, grid or custom) -> edge conductivities; uniform / GRF (dimension k) / "
+                    "inclusion priors, noise, partial data, exact Jacobian, depth-grouped targets.",
     "friedman": "Friedman #1 nonlinear regression benchmark.",
     "regression": "Linear multi-output regression (sklearn make_regression).",
     "classification": "Synthetic multi-class classification (sklearn make_classification).",
@@ -119,6 +132,13 @@ class PythonFileSimulator(Simulator):
 
     def describe(self):
         return getattr(self.module, "DESCRIPTION", super().describe())
+
+    def jacobian_model(self):
+        fn = getattr(self.module, "jacobian", None)
+        if not callable(fn):
+            return None
+        kwargs = dict(self.kwargs)
+        return lambda theta: np.asarray(fn(np.asarray(theta, dtype=float), **kwargs), dtype=float)
 
     def forward_model(self):
         fn = getattr(self.module, getattr(self.module, "FORWARD_FUNCTION", "forward"), None)

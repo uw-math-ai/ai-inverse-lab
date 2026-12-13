@@ -104,9 +104,16 @@ class ReporterV2(Agent):
             ci = (fr.get("test_bootstrap") or {}).get("ci95")
             L.append("- **Test (held out, evaluated once):** " + ", ".join(f"{k} = **{_f(v)}**" for k, v in fin["test"].items())
                      + (f" · bootstrap 95% CI for {P}: [{_f(ci[0], 4)}, {_f(ci[1], 4)}]" if ci else ""))
-            if fr.get("test_per_target_rel_l2"):
+            ptr = fr.get("test_per_target_rel_l2")
+            if ptr and len(ptr) <= 24:
                 L.append("- Per-target test rel_l2: " + ", ".join(f"{n} {v:.4f}" for n, v in
-                                                                 zip(pr.get("param_names") or range(99), fr["test_per_target_rel_l2"])))
+                                                                 zip(pr.get("param_names") or range(99), ptr)))
+            elif ptr:
+                q = sorted(ptr)
+                L.append(f"- Per-target test rel_l2 over {len(ptr)} targets: min {q[0]:.4f}, median "
+                         f"{q[len(q) // 2]:.4f}, max {q[-1]:.4f} (full list in the final-evaluation artifact)")
+            if fr.get("test_group_rel_l2"):
+                L.append("- Grouped test rel_l2: " + ", ".join(f"{k} {v:.4f}" for k, v in fr["test_group_rel_l2"].items()))
             if d.get("available"):
                 L.append(f"- Relative to the Cramér–Rao floor estimate: {fin['test'][P] / d['crb_rel_l2_estimate']:.2f}× "
                          f"(the floor is an estimate at random prior draws, not at the test parameters)")
