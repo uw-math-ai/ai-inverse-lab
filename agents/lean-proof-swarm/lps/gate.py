@@ -73,12 +73,23 @@ def mentions(text: str, name: str) -> bool:
     return re.search(r"(?<![A-Za-z0-9_'.])" + re.escape(name) + r"(?![A-Za-z0-9_'])", text) is not None
 
 
+# A proof search kept as the last alternative of `first` (`first | exact foo | exact?`). In a proof that compiles
+# it never ran, since an earlier alternative closed the goal, but the final gate rejects any search left in the
+# file, so one such lemma blocked every result built on it (run 2540ae32: 11 proved lemmas, R35 among them).
+# Dropping the alternative keeps the proof; if the search was what closed the goal, the proof no longer compiles.
+_SEARCH_FALLBACK = re.compile(r"[ \t]*\n?[ \t]*\|[ \t]*(?:exact|apply|rw|simp_all|aesop|hint)\?[ \t]*(?=\n|\)|$)")
+
+
+def drop_search_fallbacks(proof: str) -> str:
+    return _SEARCH_FALLBACK.sub("", proof)
+
+
 _FENCE = re.compile(r"^```[a-zA-Z0-9]*\s*\n(.*?)\n?```\s*$", re.S)
 
 
 def normalize_proof(proof: str) -> str:
     """Proof text that follows ':=' in a declaration, indented so no line starts at column 0."""
-    p = strip_comments(proof or "").strip()
+    p = drop_search_fallbacks(strip_comments(proof or "")).strip()
     m = _FENCE.match(p)
     if m:
         p = m.group(1).strip()
