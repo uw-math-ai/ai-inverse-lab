@@ -98,6 +98,19 @@ class GateTests(unittest.TestCase):
         self.assertEqual(gate.parse_axioms("'t' does not depend on any axioms"), ("t", []))
         self.assertEqual(gate.disallowed_axioms(["sorryAx"]), ["sorryAx"])
 
+    def test_search_fallbacks_are_dropped(self):
+        inline = gate.normalize_proof("by\n  first | exact abs_sub_comm _ _ | exact?\n  linarith")
+        block = gate.normalize_proof("by\n  first\n    | exact h\n    | apply?\n  simp")
+        nested = gate.normalize_proof("by\n  refine (first | simp | exact?)")
+        for p in (inline, block, nested):
+            self.assertNotIn("?", p)
+        self.assertIn("first | exact abs_sub_comm _ _", inline)
+        self.assertIn("| exact h", block)
+        self.assertIn("(first | simp)", nested)
+        # a search that is the whole proof stays, so the final gate still refuses it
+        self.assertEqual(gate.normalize_proof("by exact?"), "by exact?")
+        self.assertIn("a | b", gate.normalize_proof("by\n  rcases h with a | b\n  exact a"))
+
     def test_normalize(self):
         self.assertEqual(gate.normalize_proof("```lean\nby\n  simp\n```"), "by\n      simp")
         self.assertEqual(gate.normalize_proof(":= rfl"), "rfl")
