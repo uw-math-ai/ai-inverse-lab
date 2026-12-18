@@ -127,13 +127,14 @@ class LedgerPipeline(Pipeline):
             if name in self.nodes and name not in self.order and self.nodes[name].kind == "lemma":
                 self.order.append(name)
         m = self.main
-        retry = [f["proof"] for f in m.failures
-                 if "proof search left" in str(f.get("error") or "") and f.get("proof")]
-        if retry and m.status in ("open", "escalated"):
+        last = m.failures[-1] if m.failures else {}
+        # only when that refusal is the latest failure: once the retry has failed, the node keeps its state
+        if ("proof search left" in str(last.get("error") or "") and last.get("proof")
+                and m.status in ("open", "escalated")):
             # the final gate refused this main proof only for a search left in the file, which now comes from
             # an `exact?` fallback in a lemma that normalize_proof drops: check the proof again
             m.status, m.level = "open", 0
-            self.pending.append(Cand(m, "prove", retry[-1], "gate-retry", self.available_lemmas(m)))
+            self.pending.append(Cand(m, "prove", last["proof"], "gate-retry", self.available_lemmas(m)))
             self.log(f"{self.rid}: main proof refused only for a proof search; checking it again")
         own = [n for n in self.lemma_nodes() if n.closed_by != "library"]
         self.log(f"{self.rid}: resumed blueprint with {len(own)} lemmas "
