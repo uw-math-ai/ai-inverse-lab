@@ -126,6 +126,13 @@ class LedgerPipeline(Pipeline):
         for name in bp.get("order") or []:
             if name in self.nodes and name not in self.order and self.nodes[name].kind == "lemma":
                 self.order.append(name)
+        if self.rid in (self.cfg.get("reopen") or []):
+            # a person asked for it, usually after a harness bug escalated nodes whose proofs were never judged
+            back = [n for n in self.nodes.values() if n.status == "escalated"]
+            for n in back:
+                n.status, n.level, n.attempts = "open", 0, 0
+            if back:
+                self.log(f"{self.rid}: reopened {len(back)} escalated node(s) (input reopen)")
         m = self.main
         last = m.failures[-1] if m.failures else {}
         # only when that refusal is the latest failure: once the retry has failed, the node keeps its state

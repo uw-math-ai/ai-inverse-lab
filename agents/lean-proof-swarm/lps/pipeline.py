@@ -269,7 +269,12 @@ class Pipeline:
                 c.verdict, c.error = "rejected", "uses sorry"
             else:
                 c.verdict = "accepted"
-                sugg = next((TRY_THIS.search(m.text) for m in msgs if "Try this" in m.text), None)
+                # only a search in the proof turns into its suggestion. Linters also say "Try this" (run 1826cb3a:
+                # the haveI and intro linters), and taking their hint replaced compiled main proofs of R63, R89 and
+                # R90 with the linter's prose, which the gate then refused for `set_option`
+                searched = bool(SEARCH_TACTIC.search(gate.strip_comments(c.proof or "")))
+                sugg = next((TRY_THIS.search(m.text) for m in msgs
+                             if "Try this" in m.text and "linter" not in m.text), None) if searched else None
                 if sugg:
                     # keep every line: run 26417cd9 stored only `exact let s := fun x => ∑ y, w x y;` of a
                     # multi-line suggestion, a proof that does not re-check

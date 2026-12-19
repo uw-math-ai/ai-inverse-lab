@@ -552,6 +552,12 @@ class VerifyWorker(unittest.TestCase):
         r2, d2 = self.run_verify(Script(plan={**PLAN, "main_proof": None}), 1)
         self.assertNotIn("L_hard", [b.get("node") for role, b in d2.calls if role in ("prover", "prover_strong",
                                                                                       "decomposer")])
+        # input reopen gives it fresh attempts (after a harness fix), and a working proof then proves it
+        r3, d3 = self.run_verify(Script(plan={**PLAN, "main_proof": None}, proofs={"L_hard": ["by simp"]}), 2,
+                                 reopen=[rid])
+        self.assertIn("L_hard", [b.get("node") for role, b in d3.calls if role == "prover"])
+        nodes = {n["name"]: n for n in self.led.reload()["results"][rid]["lean"]["blueprint"]["nodes"]}
+        self.assertEqual(nodes["L_hard"]["status"], "proved")
 
     def test_disproved_lemma_flags_the_informal_proof(self):
         rid, _ = self.led.add("claim", fixed=True, lean_statement="theorem t (n : ℕ) : n * 1 = n")

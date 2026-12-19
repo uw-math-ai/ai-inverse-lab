@@ -659,3 +659,34 @@ class MathlibCache(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TryThisOnlyForSearches(unittest.TestCase):
+    """Run 1826cb3a: linters also print "Try this"; their hint replaced compiled main proofs (R63, R89, R90)."""
+
+    def test_linter_hint_keeps_the_proof_and_search_takes_its_suggestion(self):
+        from lps.pipeline import Cand, Node, Pipeline
+        from lps.statement import from_parts
+
+        class HintLean(FakeLean):
+            def compile(self, source, timeout=600):
+                res = super().compile(source, timeout)
+                for i, line in enumerate(source.splitlines(), 1):
+                    if "haveI" in line:
+                        res.messages.append(Message("warning", i, 2, i, 7, "Try this: have\nNote: This linter can be "
+                                                    "disabled with `set_option linter.style.haveILetI false`"))
+                    if "exact?" in line:
+                        res.messages.append(Message("info", i, 2, i, 8, "Try this: exact trivial"))
+                return res
+
+        cfg = {"problem": "p", "theorem_name": "t", "literature": False, "automation": False}
+        with tempfile.TemporaryDirectory() as d:
+            p = Pipeline(cfg, Path(d), HintLean(), FakeD([[]]), log=QUIET)
+            lint = Cand(Node("t", from_parts("t", "", "True")), "prove", "by\n  haveI h : True := trivial\n  exact h", "x")
+            search = Cand(Node("u", from_parts("u", "", "True")), "prove", "by exact?", "y")
+            p.check([lint, search], with_lemmas=False)
+            p.records.close()
+        self.assertEqual(lint.verdict, "accepted")
+        self.assertEqual(lint.proof, "by\n  haveI h : True := trivial\n  exact h")
+        self.assertEqual(search.verdict, "accepted")
+        self.assertEqual(search.proof, "by\n  exact trivial")

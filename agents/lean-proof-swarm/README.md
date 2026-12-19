@@ -325,6 +325,7 @@ All inputs are optional except that a run needs a `topic`, a `problem` or a `lea
 | `refuters`, `implementers` | 2, 1 | Adversarial searches per accepted proof; implementation runs per target |
 | `promote_min_relevance` | 3 | Least `constructive` score for the verification queue |
 | `approve`, `confirm` | — | Verify runs: `[{id, sha256}]` freezes an audited statement; `[id]` marks a result checked by a person |
+| `reopen` | — | Verify runs: `[id]` gives that result's escalated nodes fresh prover attempts (after a harness fix) |
 | `auto_freeze` | false | Freeze agreeing formalizations without a person (unsigned; tests) |
 | `split_after`, `max_decompose_depth` | 3, 2 | Prover attempts per escalation level; decomposition depth |
 | `audit_formalizers`, `audit_equiv_provers` | 2, 2 | Statement audit |
