@@ -118,7 +118,7 @@ DEFAULTS = {"preset": "custom", "llm": "platform", "lead_tier": "astra", "astra_
             # research-focused harness: ledger, discovery without Lean, verification backend
             "mode": "auto", "study": "", "ledger_dir": "", "ledger_seed": None, "verification": "queue", "targets": None,
             "director": True, "librarian": True, "analyst": True, "refuters": 2, "implementers": 1,
-            "implement_seconds": None, "promote_min_relevance": 3, "approve": None, "confirm": None,
+            "implement_seconds": None, "promote_min_relevance": 3, "approve": None, "confirm": None, "reopen": None,
             "auto_freeze": False, "split_after": 3, "max_decompose_depth": 2, "audit_formalizers": 2,
             "audit_equiv_provers": 2, "verify_slice_seconds": 3600, "mathlib_search": True, "diverse": False,
             "lean_repl": "auto", "run_label": ""}
@@ -187,7 +187,7 @@ def config(inputs: dict) -> dict:
             raise ValueError("give a topic, a problem or a lean_statement")
         if not (cfg.get("lean_statement") or "").strip() and cfg["llm"] == "none":
             raise ValueError("llm none needs a lean_statement")
-    for key in ("approve", "confirm"):
+    for key in ("approve", "confirm", "reopen"):
         if cfg.get(key) is not None and not isinstance(cfg[key], list):
             raise ValueError(f"{key} must be a list")
     cfg["max_concurrent"] = max(1, min(20, int(cfg["max_concurrent"])))
